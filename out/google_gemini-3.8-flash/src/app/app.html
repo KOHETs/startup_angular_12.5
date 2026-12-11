@@ -1,0 +1,70 @@
+<app-header
+  [showDualPanel]="showDualPanel()"
+  [showGuide]="showGuide()"
+  (toggleDualPanel)="toggleDualPanel()"
+  (toggleGuide)="toggleGuide()"
+/>
+
+<main class="main-content container">
+  <!-- 90-sec Demo & Stepper Guide -->
+  @if (showGuide()) {
+    <app-stepper-guide />
+  }
+
+  <!-- View Mode Content -->
+  @if (showDualPanel()) {
+    <!-- Dual-Panel Simulator -->
+    <app-dual-panel />
+  } @else {
+    <!-- Single-View Mode with View Selector -->
+    <div class="single-view-container">
+      <div class="view-selector-bar card">
+        <div class="role-tabs">
+          <button
+            class="role-btn"
+            [class.active]="singleViewRole() === 'attendee'"
+            (click)="setSingleRole('attendee')"
+          >
+            👤 参加者画面 (申込・繰り上げ・通知)
+          </button>
+          <button
+            class="role-btn"
+            [class.active]="singleViewRole() === 'organizer'"
+            (click)="setSingleRole('organizer')"
+          >
+            🛡️ 運営スタッフ画面 (枠管理・抽選・受付・履歴)
+          </button>
+        </div>
+
+        <div class="switch-note">
+          <span class="mini-text text-muted">
+            ※ヘッダーの「並列操作 (デュアル)」を押すと、運営と参加者を左右に並べて競合や波及を同時に試せます。
+          </span>
+        </div>
+      </div>
+
+      <div class="active-role-content">
+        @if (singleViewRole() === 'attendee') {
+          <app-attendee-panel [userId]="store.currentActorId()" />
+        } @else {
+          <app-organizer-panel [staffId]="'staff-1'" />
+        }
+      </div>
+    </div>
+  }
+</main>
+
+<!-- Code Inspector Drawer / Modal -->
+<app-code-inspector />
+
+<!-- Footer -->
+<footer class="app-footer">
+  <div class="container footer-container">
+    <div>
+      <strong>TechMeetup Pro</strong> - Angular 22.3.3 / pnpm 12.28.0 / Node.js 24.x
+    </div>
+    <div class="footer-links">
+      <span>技術勉強会 募集〜当日受付 フルライフサイクル管理システム</span>
+    </div>
+  </div>
+</footer>

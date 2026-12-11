@@ -1,0 +1,135 @@
+@if (message(); as msg) {
+  <div class="flash" [class.flash-ok]="msg.ok" [class.flash-error]="!msg.ok">
+    {{ msg.message }}
+  </div>
+}
+
+<section class="card">
+  <div class="card-head">
+    <div>
+      <h2>古い画面・競合操作シミュレータ</h2>
+      <p class="muted">画面内の2つの操作パネル（または別タブ）で、古い通知・古いプレビュー・欠席確認の競合を再現します。実行時に必ず最新状態を検証します。</p>
+    </div>
+    <div class="chip-row">
+      <span class="chip">シナリオ: {{ scenario() }}</span>
+      <span class="chip">現在 {{ store.nowLabel() }}</span>
+      <span class="chip" [class.chip-on]="checkInOpen()">受付 {{ checkInOpen() ? '中' : '前' }}</span>
+      <span class="chip" [class.chip-on]="daySlotOpen()">当日枠 {{ daySlotOpen() ? '開放' : '前' }}</span>
+    </div>
+  </div>
+  <p class="small muted">
+    補足: 同一ブラウザの別タブは BroadcastChannel / storage イベントで同期します。
+    古いトークン・古いプレビューkey・確認画面を開いた時点の受付状態を保持して操作するため、最新状態と食い違うと拒否理由が表示されます。
+  </p>
+</section>
+
+<section class="card">
+  <div class="card-head">
+    <div>
+      <h3>90秒デモ: Aキャンセル → C案内 → 10分 → Cの古い案内拒否 → D承諾</h3>
+      <p class="muted">シナリオ「デモ」の初期状態から、この順に押すだけで試せます。</p>
+    </div>
+    <span class="badge">所要 約90秒</span>
+  </div>
+  <ol class="steps">
+    <li>
+      <div>
+        <strong>1. Aが現地一般枠をキャンセル</strong>
+        <p class="small muted">空席がCへ案内され、Cの取り置き期限が10分後になります。AのハンズオンXも解放されます。</p>
+        <button class="btn btn-primary btn-small" (click)="demoCancelA()">Aがキャンセル</button>
+      </div>
+    </li>
+    <li>
+      <div>
+        <strong>2. デモ時刻を10分進める</strong>
+        <p class="small muted">Cの案内が期限切れになり、次のDへ自動で案内されます。</p>
+        <button class="btn btn-small" (click)="demoAdvance10()">10分進める</button>
+      </div>
+    </li>
+    <li>
+      <div>
+        <strong>3. Cの古い案内で承諾を試す</strong>
+        <p class="small muted">Cの通知トークン: <span class="mono">{{ offerTokenC() ?? '未取得' }}</span></p>
+        <button class="btn btn-small btn-danger" (click)="demoOldAcceptC()">Cの古い案内で承諾</button>
+        <span class="small muted">→ 期限切れとして拒否される</span>
+      </div>
+    </li>
+    <li>
+      <div>
+        <strong>4. Dが新しい案内を承諾</strong>
+        <p class="small muted">Dの現在の案内トークン: <span class="mono">{{ offerTokenD() ?? '（10分進めると取得）' }}</span></p>
+        <button class="btn btn-small btn-primary" (click)="demoAcceptD()">Dが承諾</button>
+      </div>
+    </li>
+  </ol>
+  <app-code-ref file="src/app/core/engine.ts" symbol="cancelEventRegistration() / processMinute() / acceptOffer()" />
+</section>
+
+<section class="card">
+  <div class="card-head">
+    <div>
+      <h3>古い抽選プレビューの拒否</h3>
+      <p class="muted">プレビュー作成 → 応募者変更 → 古いkeyで公開、を試します。シナリオ「抽選」で使えます。</p>
+    </div>
+    <span class="badge">抽選シナリオ</span>
+  </div>
+  <div class="form-row">
+    <label>シード <input type="text" [value]="lotterySeed()" (input)="setText(lotterySeed, $event)" /></label>
+    <label>定員 <input type="number" min="0" [value]="lotteryCapacity()" (input)="setNumber(lotteryCapacity, $event)" /></label>
+    <button class="btn btn-small" (click)="lotteryPreview()">1. プレビュー作成</button>
+    <button class="btn btn-small" (click)="lotteryChangeApplicants()">2. 応募者を変更</button>
+    <button class="btn btn-small btn-danger" (click)="lotteryPublishOld()">3. 古いkeyで公開</button>
+  </div>
+  <p class="small muted">プレビューkey: <span class="mono">{{ lotteryKey() ?? '未作成' }}</span> / 応募者 {{ currentApplied().length }}名</p>
+  <app-code-ref file="src/app/core/engine.ts" symbol="previewLottery() / publishLottery()" />
+</section>
+
+<section class="card">
+  <div class="card-head">
+    <div>
+      <h3>古い開催変更プレビューの拒否</h3>
+      <p class="muted">影響プレビュー取得 → 対象者変更 → 古いkeyで確定、を試します。受付開始前のみ。</p>
+    </div>
+    <span class="badge">受付開始前</span>
+  </div>
+  <div class="button-row">
+    <button class="btn btn-small" [disabled]="checkInOpen() || event().venueOnlineOnly" (click)="runVenuePreview()">1. 影響プレビュー取得</button>
+    <button class="btn btn-small" (click)="venueChangeTarget()">2. 対象を変更（Aキャンセル）</button>
+    <button class="btn btn-small btn-danger" [disabled]="checkInOpen() || event().venueOnlineOnly" (click)="venueConfirmOld()">3. 古いkeyで確定</button>
+  </div>
+  <p class="small muted">
+    プレビューkey: <span class="mono">{{ venueKey() ?? '未取得' }}</span> /
+    現在の対象key: <span class="mono">{{ liveVenueKey() }}</span>
+    @if (venuePreview(); as preview) {
+      <span class="tag">最新プレビュー通知対象 {{ preview.notifyUserIds.length }}名</span>
+    }
+  </p>
+  <p class="small muted">人数が同じでも対象者が入れ替われば key が変わり、再確認が必要になります。</p>
+  <app-code-ref file="src/app/core/engine.ts" symbol="computeVenueOnlinePreview() / confirmVenueOnline()" />
+</section>
+
+<section class="card">
+  <div class="card-head">
+    <div>
+      <h3>受付と欠席扱いの競合</h3>
+      <p class="muted">欠席確認を開く → 別スタッフが受付 → 古い確認で欠席確定、を試します。当日枠開放後（19:30）に使えます。</p>
+    </div>
+    <span class="badge">19:30以降</span>
+  </div>
+  @if (!daySlotOpen()) {
+    <p class="text-warn small">現在 {{ store.nowLabel() }}。デモ時刻を進めて 19:30 以降にしてください（受付シナリオは 19:10 開始）。</p>
+  }
+  <div class="button-row">
+    <button class="btn btn-small" [disabled]="!daySlotOpen()" (click)="noShowOpen()">1. 欠席確認を開く</button>
+    <button class="btn btn-small" [disabled]="!checkInOpen()" (click)="noShowCheckInAsOther()">2. 別スタッフ（運営2）が受付</button>
+    <button class="btn btn-small btn-danger" [disabled]="!daySlotOpen()" (click)="noShowConfirmOld()">3. 古い確認で欠席確定</button>
+  </div>
+  @if (noShowTarget(); as target) {
+    <p class="small">
+      対象: {{ target.name }}（{{ target.registrationId }}）/
+      確認画面を開いた時点の受付状態: <strong>{{ target.expectedCheckedIn ? '受付済み' : '未受付' }}</strong>
+    </p>
+  }
+  <p class="small muted">手順2で受付が入ると、手順3は「別のスタッフが受付済み」として拒否されます。欠席扱いにした後に当日枠へ別の人を入れた場合も、元の参加者は復活できません。</p>
+  <app-code-ref file="src/app/core/engine.ts" symbol="markNoShow() / checkIn()" />
+</section>

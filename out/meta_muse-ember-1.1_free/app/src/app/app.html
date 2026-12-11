@@ -1,0 +1,485 @@
+@let s = state();
+<header class="topbar">
+  <div>
+    <h1>技術勉強会 運営デモ</h1>
+    <p class="sub">募集開始から当日受付まで — 画面の操作名から <code>src/app/domain.ts</code> の関数へ辿れます</p>
+  </div>
+  <div class="clockbox">
+    <div class="clock">{{ D.fmt(s.nowMin) }}</div>
+    <div class="phase">{{ phaseLabel(s) }}</div>
+    <div class="row">
+      <button (click)="advance(1)">+1分 <code>advanceTime</code></button>
+      <button (click)="advance(10)">+10分 <code>advanceTime</code></button>
+      <button (click)="advance(30)">+30分 <code>advanceTime</code></button>
+    </div>
+  </div>
+  <div class="actorbox">
+    <label>操作する人
+      <select [value]="s.actorId" (change)="onActorChange($any($event.target).value)">
+        @for (p of s.persons; track p.id) { <option [value]="p.id">{{ p.id }}・{{ p.name }}{{ p.role === 'staff' ? '（運営）' : '' }}</option> }
+      </select>
+    </label>
+    <code>setActor</code>
+    <div class="row">
+      <button (click)="resetAll()">初期データに戻す <code>seedInitialState</code></button>
+      <button (click)="resetLottery()">抽選デモに戻す <code>seedLotteryState</code></button>
+    </div>
+  </div>
+</header>
+
+@if (lastResult(); as msg) {
+  <div class="banner" [class.err]="!msg.ok" [class.ok]="msg.ok">
+    <strong>{{ msg.ok ? 'OK' : 'できませんでした' }}:</strong> {{ msg.message }}
+    @if (msg.effects?.length) { <div class="effects">@for (e of msg.effects; track $index) { <div>・{{ e }}</div> }</div> }
+    <button class="linklike" (click)="lastResult.set(null)">閉じる</button>
+  </div>
+}
+
+<section class="card times">
+  <h2>局面と「今できること」</h2>
+  <div class="chips">
+    <span>募集開始 {{ D.fmt(s.recruitStartMin) }} {{ s.nowMin >= s.recruitStartMin ? '✓' : '' }}</span>
+    <span>募集締切 {{ D.fmt(s.recruitDeadlineMin) }} {{ s.nowMin >= s.recruitDeadlineMin ? '✓' : '' }}（新規申込・変更・新しい案内はここで終了）</span>
+    <span>受付開始 {{ D.fmt(s.receptionStartMin) }} {{ s.nowMin >= s.receptionStartMin ? '✓' : '' }}</span>
+    <span>当日枠開放可能 {{ D.fmt(s.sameDayReleaseMin) }} {{ s.nowMin >= s.sameDayReleaseMin ? '✓' : '' }}</span>
+    <span>会場: {{ s.venueName }}@if (s.venueClosed) { <b>（現地取りやめ・オンラインのみ）</b> }</span>
+    <span>現地一般方式: {{ s.generalMode === 'lottery' ? '抽選' : '先着' }} <code>setGeneralMode</code></span>
+  </div>
+  <ul>
+    @for (a of availableNow(s); track $index) { <li>{{ a }}</li> }
+  </ul>
+  <p class="hint">設定・デモ時刻・申込・通知・履歴・受付状態は再読み込み後も復元されます（localStorage）。別タブの更新も <code>reloadFromStorage</code> で読み込みます。</p>
+</section>
+
+<div class="grid2">
+  <!-- 参加者パネル -->
+  <section class="card">
+    <h2>参加者パネル（自分の申込）</h2>
+    @if (currentActor()?.role === 'staff') {
+      <p>現在は運営スタッフとして操作中です。申込・承諾などの参加者操作を試すには、上の「操作する人」から参加者 A〜H に切り替えてください。</p>
+    } @else {
+      @let mine = myMain(s);
+      @let latest = myLatest(s);
+      @let offer = myOffer(s);
+      <p>操作者: <b>{{ s.actorId }}・{{ currentActor()?.name }}</b></p>
+      @if (mine) {
+        <div class="statusbox">
+          <div>現在の申込: <b>{{ D.POOL_LABEL[mine.pool] }}</b>（{{ mine.ticketNo }}）— {{ statusLabel(mine.status) }}
+            @if (mine.checkedInAtMin !== null) { ／ 受付済み {{ D.fmt(mine.checkedInAtMin) }} }
+            @if (mine.noShow) { ／ 欠席扱い }
+            @if (mine.lotteryRank) { ／ 抽選順位 {{ mine.lotteryRank }} }
+          </div>
+          <div class="row wrap">
+            <button (click)="cancelMine()">申込をキャンセル <code>cancelMainApplication</code></button>
+            @if (mine.pool === 'venueGeneral' || mine.pool === 'venueReserved') {
+              <button (click)="changeOnline()">オンラインへ変更 <code>changeParticipation</code></button>
+            }
+            @if (mine.pool === 'online') {
+              <button (click)="changeVenue()">現地一般へ変更 <code>changeParticipation</code></button>
+            }
+          </div>
+        </div>
+      } @else if (latest) {
+        <div class="statusbox">直近の申込: {{ D.POOL_LABEL[latest.pool] }}（{{ latest.ticketNo }}）— {{ statusLabel(latest.status) }}</div>
+      } @else {
+        <p>まだ申込はありません。</p>
+      }
+      @if (offer) {
+        <div class="offerbox">
+          <b>案内が来ています:</b> {{ D.POOL_LABEL[offer.pool] }}（{{ offer.id }}・期限 {{ D.fmt(offer.expiresAtMin) }}）
+          <div class="row">
+            <button class="primary" (click)="acceptOffer(s.actorId, offer.id)">承諾する <code>acceptOffer</code></button>
+            <button (click)="declineOffer(s.actorId, offer.id)">辞退する <code>declineOffer</code></button>
+          </div>
+          <p class="hint">期限は案内から10分後と募集締切の早い方です。期限ちょうどの承諾はできません。辞退・期限切れ後は並び直すと最後尾になります。</p>
+        </div>
+      }
+      @if (canRejoinMain(s)) {
+        <div class="row">
+          <button (click)="rejoin(myLatest(s)!.pool)">待ち列の最後尾に並び直す <code>rejoinWaitlist</code></button>
+        </div>
+      }
+      <h3>新規申込</h3>
+      <div class="row wrap">
+        <button (click)="applyVenue()">現地一般に申込 <code>applyMain</code></button>
+        <button (click)="applyOnline()">オンラインに申込 <code>applyMain</code></button>
+      </div>
+      <p class="hint">先着枠は空席があれば確定、満席なら申込順で待ちに入ります。抽選モードでは公開まで「抽選応募中」になります。一人が現地・オンライン・招待を同時に複数持てません。</p>
+
+      <h3>ハンズオン（現地確定者だけ）</h3>
+      @for (pool of handsPools; track pool) {
+        @let h = myHands(s, pool);
+        <div class="handsrow">
+          <span><b>{{ D.POOL_LABEL[pool] }}</b>（定員{{ s.capacities[pool] }}）:
+            @if (s.handsCancelled[pool]) { 中止 }
+            @else if (h) { {{ statusLabel(h.status) }}（{{ h.ticketNo }}） }
+            @else { 未申込 }
+          </span>
+          <span class="row">
+            <button (click)="applyHands(pool)">申込 <code>applyForHandsOn</code></button>
+            <button (click)="cancelHands(pool)">ハンズオンだけ取消 <code>cancelHandsOnOnly</code></button>
+            @if (canRejoinHands(s, pool)) { <button (click)="rejoin(pool)">並び直す <code>rejoinWaitlist</code></button> }
+          </span>
+        </div>
+      }
+      <p class="hint">X・Y両方で待てますが、確定できるのは片方だけです。片方が確定すると、もう片方の待ち・取り置きは解放され、次の人へ案内されます。</p>
+    }
+  </section>
+
+  <!-- 通知 -->
+  <section class="card">
+    <h2>アプリ内通知（{{ s.actorId }}）<span class="badge">未読 {{ unreadCount(s) }}件</span></h2>
+    <p class="hint">「既読」と「回答済み」は別に扱います。案内通知の承諾ボタンは、その通知が作られた時点の案内IDで判定します（古い通知からは新しい案内を承諾できません）。通知を表示するには参加者として切り替えてください。</p>
+    @for (n of myNotifications(s); track n.id) {
+      <div class="notif" [class.unread]="!n.read">
+        <div class="row space">
+          <span><b>{{ n.title }}</b> <small>{{ D.fmt(n.createdAtMin) }}・{{ n.id }}</small></span>
+          <span>
+            @if (!n.read) { <span class="badge red">未読</span> } @else { <span class="badge">既読</span> }
+            @if (n.relatedOfferId) { <span class="badge" [class.green]="n.responded">{{ n.responded ? '回答済み' : '未回答' }}</span> }
+          </span>
+        </div>
+        <div>{{ n.body }}</div>
+        @if (n.relatedOfferId) {
+          <div class="row">
+            <button (click)="acceptOffer(n.personId, n.relatedOfferId)">この通知の案内を承諾 <code>acceptOffer</code></button>
+            <button (click)="declineOffer(n.personId, n.relatedOfferId)">辞退 <code>declineOffer</code></button>
+          </div>
+        }
+        @if (!n.read) { <button class="small" (click)="markRead(n.id)">既読にする <code>markNotificationRead</code></button> }
+      </div>
+    } @empty { <p>通知はありません。</p> }
+  </section>
+</div>
+
+<!-- 枠の状況 -->
+<section class="card">
+  <h2>枠の状況（定員・確定・取り置き・待ち順）</h2>
+  <div class="poolgrid">
+    @for (pool of pools; track pool) {
+      <div class="poolcard">
+        <h3>{{ D.POOL_LABEL[pool] }} <small>定員 {{ s.capacities[pool] }} ／ 確定 {{ D.poolConfirmedCount(s, pool) }} ／ 取り置き {{ D.pendingOffers(s, pool).length }}</small></h3>
+        @if (D.overCapacity(s, pool) > 0) { <div class="warn">超過 {{ D.overCapacity(s, pool) }}席（既存の確定・取り置きは維持。空きができるまで新規確定と追加の繰り上げは停止）</div> }
+        @if (pool === 'venueGeneral' && s.venueClosed) { <div class="warn">現地開催は取りやめられています</div> }
+        @if ((pool === 'handsX' || pool === 'handsY') && s.handsCancelled[pool]) { <div class="warn">中止されました（本体申込は維持）</div> }
+        <div>
+          <b>確定:</b>
+          @if (pool === 'handsX' || pool === 'handsY') {
+            @for (a of poolConfirmedHands(s, pool); track a.id) { <span class="chip">{{ a.ticketNo }} {{ a.personId }}</span> } @empty { <span>なし</span> }
+          } @else {
+            @for (a of poolConfirmedMain(s, pool); track a.id) {
+              <span class="chip">{{ a.ticketNo }} {{ a.personId }}・{{ D.personOf(s, a.personId)?.name }}
+                @if (a.checkedInAtMin !== null) { <b class="greenText">受付済</b> }
+                @if (a.noShow) { <b class="redText">欠席扱い</b> }
+              </span>
+            } @empty { <span>なし</span> }
+          }
+        </div>
+        <div>
+          <b>回答待ち（取り置き）:</b>
+          @for (o of poolOffers(s, pool); track o.id) { <span class="chip offer">{{ o.id }} {{ o.personId }}（期限 {{ D.fmt(o.expiresAtMin) }}）</span> } @empty { <span>なし</span> }
+        </div>
+        <div>
+          <b>待ち順:</b>
+          @if (pool === 'handsX' || pool === 'handsY') {
+            @for (a of poolWaitersHands(s, pool); track a.id; let i = $index) { <span class="chip">{{ i + 1 }}. {{ a.personId }}（{{ a.ticketNo }}）</span> } @empty { <span>なし</span> }
+          } @else {
+            @for (a of poolWaitersMain(s, pool); track a.id; let i = $index) { <span class="chip">{{ i + 1 }}. {{ a.personId }}（{{ a.ticketNo }}@if (a.lotteryRank) { ・抽選{{ a.lotteryRank }}位 }）</span> } @empty { <span>なし</span> }
+          }
+        </div>
+        @if (pool === 'venueGeneral') {
+          <div>
+            <b>抽選応募中:</b>
+            @for (a of D.currentLotteryApplicants(s); track a.id) { <span class="chip">{{ a.personId }}（{{ a.ticketNo }}）</span> } @empty { <span>なし</span> }
+          </div>
+        }
+      </div>
+    }
+  </div>
+</section>
+
+@if (isStaffActor()) {
+  <!-- 運営設定 -->
+  <section class="card">
+    <h2>運営設定</h2>
+    <h3>時刻設定 <code>updateSettingTime</code></h3>
+    <div class="row wrap">
+      <label>募集開始 <input type="time" [(ngModel)]="timeStart"></label>
+      <label>募集締切 <input type="time" [(ngModel)]="timeDeadline"></label>
+      <label>受付開始 <input type="time" [(ngModel)]="timeReception"></label>
+      <label>当日枠の開放可能時刻 <input type="time" [(ngModel)]="timeSameDay"></label>
+      <button (click)="applyTimes()">時刻を反映</button>
+    </div>
+    <h3>定員変更 <code>setCapacity</code>（減員でも既存の確定・取り置きは残ります）</h3>
+    <div class="row wrap">
+      @for (pool of pools; track pool) {
+        <label>{{ D.POOL_LABEL[pool] }} <input type="number" min="0" [ngModel]="capInputs[pool]" (ngModelChange)="capInputs[pool] = $event"></label>
+        <button (click)="setCapacity(pool)">設定</button>
+      }
+    </div>
+    <h3>現地一般枠の方式（募集開始前にだけ選べます） <code>setGeneralMode</code></h3>
+    <div class="row">
+      <button (click)="setMode('fcfs')">先着</button>
+      <button (click)="setMode('lottery')">抽選</button>
+      <span>現在: <b>{{ s.generalMode === 'lottery' ? '抽選' : '先着' }}</b>（開始 {{ D.fmt(s.recruitStartMin) }}）</span>
+    </div>
+    <div class="row wrap">
+      <button (click)="transferReserved()">使われていない確保枠を一般枠へ移管 <code>transferReservedToGeneral</code></button>
+      <span class="hint">確保枠 {{ s.capacities.venueReserved }}席（使用中 {{ D.poolOccupied(s, 'venueReserved') }}）</span>
+    </div>
+  </section>
+
+  <div class="grid2">
+    <!-- 抽選 -->
+    <section class="card">
+      <h2>抽選（プレビュー→公開）</h2>
+      <p class="hint">同じ応募者・定員・シードなら同じ結果になります。応募者・定員・シードが変わった後は古いプレビューを公開できません。公開を繰り返しても結果と通知は二重になりません。</p>
+      <div class="row wrap">
+        <label>シード <input type="number" [(ngModel)]="seedInput"></label>
+        <button (click)="doPreviewLottery()">プレビュー <code>previewLottery</code></button>
+        <button class="primary" (click)="doPublishLottery()">公開して確定 <code>publishLotteryPreview</code></button>
+      </div>
+      @if (lotteryStaleReason(s)) { <div class="warn">{{ lotteryStaleReason(s) }}</div> }
+      @if (s.lotteryPreview; as p) {
+        <div>
+          <div>プレビュー {{ p.id }}（シード{{ p.seed }}・定員{{ p.capacitySnapshot }}・{{ p.published ? '公開済み' : '未公開' }}）</div>
+          <div><b>当選（確定）:</b> @for (pid of p.winners; track pid) { <span class="chip">{{ pid }}（{{ p.rankings.find(r => r.personId === pid)?.rank }}位）</span> } @empty { <span>なし</span> }</div>
+          <div><b>落選（抽選順位順の待ち）:</b> @for (pid of p.losersOrdered; track pid) { <span class="chip">{{ pid }}（{{ p.rankings.find(r => r.personId === pid)?.rank }}位）</span> } @empty { <span>なし</span> }</div>
+        </div>
+      } @else { <p>プレビューはまだありません。「抽選デモに戻す」ボタンで応募済みデータにしてから試してください。</p> }
+    </section>
+
+    <!-- 招待 -->
+    <section class="card">
+      <h2>登壇者・スタッフ招待</h2>
+      <p class="hint">確保枠から期限付きで席を取り置きします。辞退・期限切れで解放されます。</p>
+      <div class="row wrap">
+        <label>対象
+          <select [(ngModel)]="inviteTarget">
+            @for (p of inviteCandidates(s); track p.id) { <option [value]="p.id">{{ p.id }}・{{ p.name }}</option> }
+          </select>
+        </label>
+        <button (click)="sendInvite()">招待を出す <code>sendSpeakerStaffInvitation</code></button>
+      </div>
+      <div><b>確保枠の使用:</b> 占有 {{ D.poolOccupied(s, 'venueReserved') }} / 定員 {{ s.capacities.venueReserved }}</div>
+    </section>
+  </div>
+
+  <!-- ハンズオン運営 -->
+  <section class="card">
+    <h2>ハンズオン運営</h2>
+    <div class="row wrap">
+      <label>中止理由 <input [(ngModel)]="handsCancelReason" placeholder="例: 機材故障のため"></label>
+      <button (click)="cancelHandsSession('handsX')">ハンズオンXを中止 <code>staffCancelHandsOnSession</code></button>
+      <button (click)="cancelHandsSession('handsY')">ハンズオンYを中止 <code>staffCancelHandsOnSession</code></button>
+    </div>
+    <p class="hint">中止すると確定・待ち・回答待ちの人へ通知し、その枠への操作を終了します。イベント本体の申込は維持します。</p>
+  </section>
+
+  <!-- 会場変更 -->
+  <div class="grid2">
+    <section class="card">
+      <h2>会場変更のお知らせ（下書き→プレビュー→公開）</h2>
+      <label>タイトル <input [(ngModel)]="annTitle"></label>
+      <label>新しい会場名 <input [(ngModel)]="annVenue"></label>
+      <label>本文 <textarea rows="2" [(ngModel)]="annMessage"></textarea></label>
+      <div class="row"><button (click)="createDraft()">下書きを作成 <code>createVenueAnnouncementDraft</code></button></div>
+      @for (a of s.announcements; track a.id) {
+        <div class="subcard">
+          <b>{{ a.id }} {{ a.title }}</b>（{{ a.status === 'published' ? '公開済み' : a.status === 'previewed' ? 'プレビュー済み' : '下書き' }}）
+          <div>参加者に見える内容: 「{{ a.message }}」新しい会場: {{ a.newVenueName }}</div>
+          @if (a.previewTargetIds) { <div>通知対象（プレビュー時点）: {{ a.previewTargetIds.join(', ') || 'なし' }}</div> }
+          <div class="row">
+            <button (click)="previewAnn(a.id)">プレビュー <code>previewVenueAnnouncement</code></button>
+            <button (click)="publishAnn(a.id)">公開 <code>publishVenueAnnouncement</code></button>
+            <span class="hint">同じ公開操作で通知は重複しません</span>
+          </div>
+        </div>
+      } @empty { <p>お知らせはまだありません。</p> }
+    </section>
+
+    <section class="card">
+      <h2>現地開催を取りやめてオンラインのみに切替</h2>
+      <p class="hint">受付開始前だけ可能です。確定前に影響を受ける人を必ずプレビューで確認します。対象が変わったら（人数が同じでもメンバーが入れ替わったら）再確認が必要です。</p>
+      <label>理由 <input [(ngModel)]="venueSwitchReason"></label>
+      <div class="row wrap">
+        <button (click)="previewSwitch()">影響をプレビュー <code>previewVenueOnlineOnlySwitch</code></button>
+        <button class="danger" (click)="confirmSwitch()">確定する <code>confirmVenueOnlineOnlySwitch</code></button>
+      </div>
+      @if (switchStale(s)) { <div class="warn">{{ switchStale(s) }}</div> }
+      @if (s.venueSwitchPreview; as p) {
+        <div class="subcard">
+          <div>プレビュー {{ p.id }}（{{ D.fmt(p.createdAtMin) }}）</div>
+          <div>現地確定者: {{ p.venueConfirmed.join(', ') || 'なし' }}</div>
+          <div>現地の待ち・回答待ち: {{ p.venueWaitingOffered.join(', ') || 'なし' }}</div>
+          <div>招待（確保枠）: {{ p.invites.join(', ') || 'なし' }}</div>
+          <div>ハンズオン対象者: {{ p.handsPersons.join(', ') || 'なし' }}</div>
+          <div><b>通知対象:</b> {{ p.notifyTargets.join(', ') || 'なし' }}</div>
+          <p class="hint">確定すると対象の現地申込・ハンズオン・案内を終了し、理由を履歴に残します。既存のオンライン確定者と待ち順は維持され、自動ではオンライン枠を消費しません（対象者は募集締切前なら自分で申込できます）。</p>
+        </div>
+      }
+    </section>
+  </div>
+
+  <!-- 当日受付 -->
+  <section class="card">
+    <h2>当日受付</h2>
+    <p class="hint">受付開始（{{ D.fmt(s.receptionStartMin) }}）後に現地確定者を申込番号または名前で検索して受付できます。同姓同名の場合は名前だけでは決められないため、候補から申込番号で選んでください。</p>
+    <div class="row wrap">
+      <input [(ngModel)]="checkinQuery" (ngModelChange)="searchCheckin($event)" placeholder="申込番号（V-001）か名前（田中）で検索">
+      <button (click)="checkInByNameOnly(checkinQuery())">名前だけで受付を試す <code>checkInVenueParticipant</code></button>
+      <button (click)="downloadCsv()">受付名簿CSV <code>buildCheckInCsv</code></button>
+    </div>
+    @if (searchResults().length > 1 && searchResults().every(c => c.name === searchResults()[0].name)) {
+      <div class="warn">同姓同名です。名前だけでは1人に決められません。下の候補から申込番号で選んで受付してください。</div>
+    }
+    <table>
+      <thead><tr><th>申込番号</th><th>名前</th><th>枠</th><th>状態</th><th>判定</th><th>操作</th></tr></thead>
+      <tbody>
+        @for (c of searchResults(); track c.personId + c.ticketNo) {
+          <tr>
+            <td>{{ c.ticketNo ?? '—' }}</td><td>{{ c.name }}（{{ c.personId }}）</td><td>{{ c.poolLabel ?? '—' }}</td>
+            <td>{{ c.statusLabel }}</td><td>{{ c.reason }}</td>
+            <td>
+              <button (click)="checkInPerson(c.personId)">受付 <code>checkInVenueParticipant</code></button>
+              @if (c.ticketNo) { <button (click)="checkInTicket(c.ticketNo!)">番号で受付</button> }
+            </td>
+          </tr>
+        } @empty { <tr><td colspan="6">検索結果はありません（申込番号か名前を入力してください。例: V-001 / 田中）</td></tr> }
+      </tbody>
+    </table>
+
+    <h3>一括受付（申込番号を複数行貼り付け）</h3>
+    <textarea rows="4" [(ngModel)]="bulkText" placeholder="V-001&#10;V-002"></textarea>
+    <div class="row">
+      <button (click)="bulkPreview()">プレビュー <code>classifyBulkCheckIn</code></button>
+      <button class="primary" (click)="bulkExecute()">実行（最新状態で再判定） <code>executeBulkCheckIn</code></button>
+    </div>
+    @if (bulkPreviewRows().length) {
+      <h4>プレビュー結果</h4>
+      <table><tbody>
+        @for (r of bulkPreviewRows(); track $index) { <tr><td>{{ r.ticketNo }}</td><td>{{ r.classification }}</td><td>{{ r.reason }}</td></tr> }
+      </tbody></table>
+    }
+    @if (bulkResultRows().length) {
+      <h4>実行結果（行ごと）</h4>
+      <table><tbody>
+        @for (r of bulkResultRows(); track $index) { <tr><td>{{ r.ticketNo }}</td><td>{{ r.classification }}</td><td>{{ r.reason }}</td></tr> }
+      </tbody></table>
+    }
+
+    <h3>受付名簿と受付取消</h3>
+    <label>取消理由 <input [(ngModel)]="undoReason" placeholder="例: 誤登録のため"></label>
+    <table>
+      <thead><tr><th>申込番号</th><th>名前</th><th>枠</th><th>受付状態</th><th>操作</th></tr></thead>
+      <tbody>
+        @for (a of D.venuesConfirmedForCsv(s); track a.id) {
+          <tr>
+            <td>{{ a.ticketNo }}</td><td>{{ D.personOf(s, a.personId)?.name }}（{{ a.personId }}）</td><td>{{ D.POOL_LABEL[a.pool] }}</td>
+            <td>@if (a.noShow) { 欠席扱い } @else if (a.checkedInAtMin !== null) { 受付済み {{ D.fmt(a.checkedInAtMin) }} } @else { 未受付 }</td>
+            <td>@if (a.checkedInAtMin !== null) { <button (click)="doUndo(a.personId)">受付取消 <code>undoCheckIn</code></button> }</td>
+          </tr>
+        } @empty { <tr><td colspan="5">現地確定者はいません。</td></tr> }
+      </tbody>
+    </table>
+  </section>
+
+  <!-- 欠席・当日枠 -->
+  <section class="card">
+    <h2>欠席扱いと当日受付枠</h2>
+    <p class="hint">開放可能時刻（{{ D.fmt(s.sameDayReleaseMin) }}）後に、未受付の一般参加者を選び理由を添えて欠席扱いにできます。受付済み・登壇者/スタッフ・欠席扱い済みの人は対象外です。空いた席だけが「当日受付枠」になり、その場の未申込者を確定・受付できます（募集時の待ち列は再開しません）。</p>
+    <div class="row"><span>当日に使える空き席: <b>{{ D.sameDayFreeSeats(s) }}</b>（欠席 {{ D.noShowApps(s).length }} − 当日登録済み {{ D.walkInApps(s).length }}）</span></div>
+
+    <h3>欠席扱いにする（確認画面を開いてから確定）</h3>
+    <label>理由 <input [(ngModel)]="noShowReason"></label>
+    <div class="row wrap">
+      @for (a of D.noShowEligible(s); track a.id) {
+        <button (click)="openNoShow(a.personId)">欠席確認を開く: {{ a.personId }}・{{ D.personOf(s, a.personId)?.name }}（{{ a.ticketNo }}）</button>
+      } @empty { <span>対象者なし（受付済み・確定でない・時刻前）</span> }
+    </div>
+    @if (noShowSnap(); as snap) {
+      <div class="subcard warnbox">
+        <div>確認画面: <b>{{ snap.personLabel }}</b> を欠席扱いにしますか？（スナップショット時点の受付時刻: {{ snap.checkedInAtMin === null ? '未受付' : D.fmt(snap.checkedInAtMin) }}）</div>
+        <div class="row">
+          <button class="danger" (click)="confirmNoShow()">欠席扱いを確定 <code>markNoShow</code></button>
+          <button (click)="noShowSnap.set(null)">やめる</button>
+        </div>
+        <p class="hint">この間に別のスタッフが受付していたら、確定時点で拒否されます。</p>
+      </div>
+    }
+    @if (D.noShowApps(s).length) {
+      <div><b>欠席扱い中の人:</b>
+        @for (a of D.noShowApps(s); track a.id) {
+          <span class="chip">{{ a.personId }}（{{ a.ticketNo }}・{{ a.noShowReason }}）</span>
+          <button class="small" (click)="restoreNoShow(a.personId)">復活 <code>restoreNoShowParticipant</code></button>
+        }
+      </div>
+    }
+    <h3>当日枠にその場の人を入れる</h3>
+    <div class="row wrap">
+      <label>対象（未申込者）
+        <select [(ngModel)]="walkInTarget">
+          @for (p of unappliedParticipants(s); track p.id) { <option [value]="p.id">{{ p.id }}・{{ p.name }}</option> }
+        </select>
+      </label>
+      <button (click)="registerWalkIn()">当日枠で確定・受付 <code>registerSameDayWalkIn</code></button>
+    </div>
+    <p class="hint">当日枠に別の人を入れた後、元の参加者は定員を超えて復活できません。</p>
+  </section>
+} @else {
+  <section class="card">
+    <h2>運営パネルについて</h2>
+    <p>抽選・招待・定員変更・受付・欠席扱いなどの運営操作は、運営スタッフ（STAFF1 / STAFF2）に切り替えると表示されます。参加者として操作する場合は A〜H を選んでください。</p>
+  </section>
+}
+
+<!-- 2つの操作パネル -->
+<section class="card">
+  <h2>古い画面の再現（操作パネル×2）</h2>
+  <p class="hint">各パネルで「スナップショット取得」を押すと、その時点の版・案内ID・開催変更プレビュー・欠席対象を固定します。その後、参加者や別のスタッフが操作して状態が変わってからパネル側の操作を確定すると、最新状態で確認され、何が変わって拒否されたかが表示されます。別タブで同じURLを開いても同様に試せます。</p>
+  <div class="grid2">
+    @for (entry of [[panel1(), panel1Msg(), 1], [panel2(), panel2Msg(), 2]]; track $index) {
+      @let snap = $any(entry[0]);
+      @let msg = $any(entry[1]);
+      @let which = $any(entry[2]);
+      <div class="subcard">
+        <h3>{{ which === 1 ? 'パネル1' : 'パネル2' }}</h3>
+        <button (click)="capturePanel(which)">スナップショット取得 <code>capturePanelSnapshot</code></button>
+        @if (snap) {
+          <div class="snapinfo">
+            <div>版 v{{ snap.version }}（{{ snap.nowLabel }}時点）</div>
+            @if (snap.offerId) { <div>案内: {{ snap.offerId }}（{{ snap.offerPerson }}・{{ snap.offerPool }}・期限 {{ snap.offerExpires }}）</div> }
+            @if (snap.venuePreviewId) { <div>開催変更プレビュー: {{ snap.venuePreviewId }}（対象: {{ snap.venueTargets?.join(', ') || 'なし' }}）</div> }
+            @if (snap.noShowPersonId) { <div>欠席候補: {{ snap.noShowPersonId }}（取得時の受付: {{ snap.noShowCheckedInAtMin === null ? '未受付' : D.fmt(snap.noShowCheckedInAtMin) }}）</div> }
+            <div class="hint">現在との差分: {{ panelDiff(snap) }}</div>
+          </div>
+          <div class="row wrap">
+            <button (click)="panelAccept(which)">スナップショットの案内を承諾 <code>acceptOffer</code></button>
+            <button (click)="panelVenueSwitch(which)">スナップショットで開催変更を確定 <code>confirmVenueOnlineOnlySwitch</code></button>
+            <button (click)="panelNoShow(which)">スナップショットで欠席扱い <code>markNoShow</code></button>
+          </div>
+        } @else { <p>スナップショットはまだ取得していません。</p> }
+        @if (msg) { <div class="panelmsg">{{ msg }}</div> }
+      </div>
+    }
+  </div>
+</section>
+
+<!-- 履歴 -->
+<section class="card">
+  <h2>操作履歴（誰が・いつ・何を・どの枠がどう変わったか）</h2>
+  <div class="history">
+    <table>
+      <thead><tr><th>#</th><th>時刻</th><th>操作者</th><th>操作</th><th>内容（枠・案内の変化）</th></tr></thead>
+      <tbody>
+        @for (h of reverseHistory(s); track h.seq) {
+          <tr><td>{{ h.seq }}</td><td>{{ D.fmt(h.atMin) }}</td><td>{{ h.actorId }}</td><td><code>{{ h.action }}</code></td><td>{{ h.detail }}</td></tr>
+        }
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<footer class="footer">
+  <p>コードマップ: 申込・繰り上げ・抽選・招待・ハンズオン・開催変更・受付・欠席は <code>src/app/domain.ts</code>、保存と切替は <code>src/app/store.ts</code>、画面は <code>src/app/app.ts</code> / <code>app.html</code>。テストは <code>src/app/domain.spec.ts</code>。</p>
+</footer>

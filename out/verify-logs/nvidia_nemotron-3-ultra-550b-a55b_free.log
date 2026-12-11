@@ -1,0 +1,103 @@
+Progress: resolved 1, reused 0, downloaded 0, added 0
+Update available! 12.28.0 → 12.29.0.
+Changelog: https://pnpm.io/v/12.29.0
+To update, run: curl -fsSL https://get.pnpm.io/install.sh | sh -
+Packages are hard linked from the content-addressable store to the virtual store.
+  Content-addressable store is at: /home/node/.local/share/pnpm/store/v11
+  Virtual store is at:             node_modules/.pnpm
+Progress: resolved 293, reused 0, downloaded 66, added 58
+Progress: resolved 293, reused 0, downloaded 134, added 119
+Progress: resolved 293, reused 0, downloaded 209, added 201
+Progress: resolved 293, reused 0, downloaded 275, added 271
+Downloading @rolldown/binding-linux-arm64-gnu@1.2.19: 8.34 MB/8.34 MB, done
+Progress: resolved 293, reused 0, downloaded 290, added 288
+Downloading @rolldown/binding-linux-arm64-gnu@1.3.1: 8.51 MB/8.51 MB, done
+Progress: resolved 293, reused 0, downloaded 293, added 293, done
+Packages: +293 (100% downloaded)
+↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓
+
+✓ Lockfile passes supply-chain policies
+· Lockfile is up to date, resolution step is skipped
+
+Done in 9.1s using pnpm v12.28.0
+@@ install OK
+$ ng build
+❯ Building...
+▲ [WARNING] NG8113: RouterOutlet is not used within the template of App [plugin angular-compiler]
+
+    /tmp/app/src/app/app.ts:11:39:
+      11 │ ...ommonModule, FormsModule, RouterOutlet, ParticipantViewComponen...
+         ╵                              ~~~~~~~~~~~~
+
+
+✔ Building...
+Initial chunk files | Names         |  Raw size | Estimated transfer size
+main-FW2YU6FH.js    | main          | 431.37 kB |                96.99 kB
+styles-GQCVYC4Y.css | styles        | 208 bytes |               208 bytes
+
+                    | Initial total | 431.58 kB |                97.20 kB
+
+Application bundle generation complete. [8.718 seconds] - 2026-12-11T09:23:53.724Z
+
+Output location: /tmp/app/dist/event-management
+
+@@ build OK
+$ ng test --watch=false
+❯ Building...
+✔ Building...
+Initial chunk files  | Names             |  Raw size
+spec-app-app.js      | spec-app-app      | 363.07 kB | 
+chunk-RSTWSNOR.js    | -                 |   4.80 kB | 
+init-testbed.js      | init-testbed      |   2.41 kB | 
+vitest-mock-patch.js | vitest-mock-patch | 988 bytes | 
+styles.css           | styles            | 344 bytes | 
+init-compiler.js     | init-compiler     | 166 bytes | 
+
+                     | Initial total     | 371.78 kB
+
+Application bundle generation complete. [4.140 seconds] - 2026-12-11T09:23:58.402Z
+
+▲ [WARNING] NG8113: RouterOutlet is not used within the template of App [plugin angular-compiler]
+
+    /tmp/app/src/app/app.ts:11:39:
+      11 │ ...ommonModule, FormsModule, RouterOutlet, ParticipantViewComponen...
+         ╵                              ~~~~~~~~~~~~
+
+
+
+[1m[30m[46m RUN [49m[39m[22m [36mv5.1.2 [39m[90m/tmp/app[39m
+
+ [31m❯[39m [30m[43m event-management (chromium) [49m[39m src/app/app.spec.ts [2m([22m[2m2 tests[22m[2m | [22m[31m1 failed[39m[2m)[22m[33m 573[2mms[22m[39m
+   [31m❯[39m App [2m(2)[22m
+     [32m✓[39m should create the app[32m 44[2mms[22m[39m
+[31m     [31m×[31m should render title[39m[33m 526[2mms[22m[39m
+
+[31m⎯⎯⎯⎯⎯⎯⎯[39m[1m[41m Failed Tests 1 [49m[22m[31m⎯⎯⎯⎯⎯⎯⎯[39m
+
+[41m[1m FAIL [22m[49m [30m[43m event-management (chromium) [49m[39m src/app/app.spec.ts[2m > [22mApp[2m > [22mshould render title
+[31m[1mAssertionError[22m: expected 'Tech Study Meetup 2026' to contain 'Hello, event-management'[39m
+
+Failure screenshot:
+  - [2m.vitest/attachments/failure-screenshots/app.spec.ts/event-management--chromium--App---should-render-title.png[22m
+
+Expected: [32m"Hello, event-management"[39m
+Received: [31m"Tech Study Meetup 2026"[39m
+
+[36m [2m❯[22m src/app/app.spec.ts:[2m22:55[22m[39m
+    [90m 20|[39m     [35mawait[39m fixture[33m.[39m[34mwhenStable[39m()[33m;[39m
+    [90m 21|[39m     [35mconst[39m compiled [33m=[39m fixture[33m.[39mnativeElement [35mas[39m [33mHTMLElement[39m[33m;[39m
+    [90m 22|[39m     expect(compiled.querySelector('h1')?.textContent).toContain('Hello…
+    [90m   |[39m                                                       [31m^[39m
+    [90m 23|[39m   })[33m;[39m
+    [90m 24|[39m })[33m;[39m
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯[22m[39m
+
+
+[2m Test Files [22m [1m[31m1 failed[39m[22m[90m (1)[39m
+[2m      Tests [22m [1m[31m1 failed[39m[22m[2m | [22m[1m[32m1 passed[39m[22m[90m (2)[39m
+[2m   Start at [22m 09:23:58
+[2m   Duration [22m 4.04s[2m (worker 45%, setup 26%, tests 23%, import 6%)[22m
+
+[ELIFECYCLE] Test failed. See above for more details.
+@@ test FAIL

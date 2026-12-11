@@ -1,0 +1,725 @@
+[0m
+> build · xiaomi/mimo-v2.6-flash
+[0m
+[0m$ [0mwhich node pnpm npm; node --version 2>/dev/null; ls /usr/local/bin 2>/dev/null | head -50; ls ~/.nvm 2>/dev/null
+/usr/local/bin/node
+/usr/local/bin/pnpm
+/usr/local/bin/npm
+v24.24.0
+corepack
+docker-entrypoint.sh
+ng
+node
+nodejs
+npm
+npx
+opencode
+pn
+pnpm
+pnpx
+pnx
+yarn
+yarnpkg
+[0m
+[0m$ [0mnode -v; pnpm -v; ls -la /work
+v24.24.0
+12.28.0
+total 4
+drwxr-xr-x 2 node node   64 Dec 11 08:34 .
+drwxr-xr-x 1 root root 4096 Dec 11 08:34 ..
+[0m
+[0m# [0mTodos
+[•] 環境確認とAngularプロジェクトのスキャフォールド (Angular 22.3.3, pnpm 12.28.0)
+[ ] データモデル・状態管理・ロジック層の実装 (申込/抽選/招待/待ち/受付)
+[ ] 画面実装 (運営/参加者パネル、設定、デモ時刻、受付、履歴、通知)
+[ ] デモデータ初期化・永続化・リセット機能
+[ ] 自動テスト実装 (要件9の8ケース以上)
+[ ] README作成 (版数・手順・90秒デモ・レビュー候補3件・未実装区分)
+[ ] ビルド・テスト実行と結果記録
+[0m
+[0m$ [0mnpm view @angular/core@22.3.3 version 2>&1 | tail -3; npm view @angular/cli versions --json 2>/dev/null | tail -30
+npm notice Changelog: https://github.com/npm/cli/releases/tag/v12.2.3
+npm notice To update run: npm install -g npm@12.2.3
+npm notice
+  "22.1.9",
+  "22.2.0-next.0",
+  "22.2.0-next.1",
+  "22.2.0-next.2",
+  "22.2.0-next.3",
+  "22.2.0-next.4",
+  "22.2.0-next.5",
+  "22.2.0-next.6",
+  "22.2.0-next.7",
+  "22.2.0-rc.0",
+  "22.2.0",
+  "22.2.1",
+  "22.2.2",
+  "22.2.3",
+  "22.2.4",
+  "22.2.5",
+  "22.2.6",
+  "22.2.7",
+  "22.2.8",
+  "22.3.0-next.0",
+  "22.3.0-next.1",
+  "22.3.0-next.2",
+  "22.3.0-next.3",
+  "22.3.0-next.4",
+  "22.3.0-next.5",
+  "22.3.0-rc.0",
+  "22.3.0",
+  "22.3.1",
+  "22.4.0-next.0"
+]
+[0m
+[0m$ [0mnpm view @angular/core versions --json 2>/dev/null | grep -E '"22\.(2|3)' | tail -30; echo "---cli---"; npm view @angular/cli version; echo "---latest core---"; npm view @angular/core version
+"22.2.0-next.0",
+  "22.2.0-next.1",
+  "22.2.0-next.2",
+  "22.2.0-next.3",
+  "22.2.0-next.4",
+  "22.2.0-next.5",
+  "22.2.0-next.6",
+  "22.2.0-next.7",
+  "22.2.0-rc.0",
+  "22.2.0",
+  "22.2.1",
+  "22.2.2",
+  "22.2.3",
+  "22.2.4",
+  "22.2.5",
+  "22.2.6",
+  "22.2.7",
+  "22.3.0-next.0",
+  "22.3.0-next.1",
+  "22.3.0-next.2",
+  "22.3.0-next.3",
+  "22.3.0-next.4",
+  "22.3.0-rc.0",
+  "22.3.0",
+  "22.3.2",
+  "22.3.3",
+---cli---
+22.3.1
+---latest core---
+22.3.3
+[0m
+[0m$ [0mnpm view @angular/cli versions --json 2>/dev/null | grep '"22.3'; echo "---"; npm view @angular/build version 2>/dev/null; npm view @angular/build versions --json 2>/dev/null | grep '"22.3'
+"22.3.0-next.0",
+  "22.3.0-next.1",
+  "22.3.0-next.2",
+  "22.3.0-next.3",
+  "22.3.0-next.4",
+  "22.3.0-next.5",
+  "22.3.0-rc.0",
+  "22.3.0",
+  "22.3.1",
+---
+22.3.1
+  "22.3.0-next.0",
+  "22.3.0-next.1",
+  "22.3.0-next.2",
+  "22.3.0-next.3",
+  "22.3.0-next.4",
+  "22.3.0-next.5",
+  "22.3.0-rc.0",
+  "22.3.0",
+  "22.3.1",
+[0m
+[0m$ [0mwhich google-chrome chromium chromium-browser google-chrome-stable 2>/dev/null; ls /usr/bin | grep -i chrom; echo "---"; pnpm dlx @angular/cli@22.3.1 version 2>&1 | tail -5
+/usr/bin/chromium
+chromium
+---
+Package Manager   : npm 11.21.3
+Operating System  : linux arm64
+
+
+Done in 5.5s using pnpm v12.28.0
+[0m
+[0m$ [0mpnpm dlx @angular/cli@22.3.1 new tech-meetup --directory=tech-meetup --routing --style=css --ssr=false --skip-git --skip-tests=false --package-manager=pnpm --defaults 2>&1 | tail -30
+CREATE tech-meetup/.prettierrc (161 bytes)
+CREATE tech-meetup/README.md (1463 bytes)
+CREATE tech-meetup/.editorconfig (314 bytes)
+CREATE tech-meetup/.gitignore (622 bytes)
+CREATE tech-meetup/angular.json (1919 bytes)
+CREATE tech-meetup/package.json (788 bytes)
+CREATE tech-meetup/pnpm-workspace.yaml (116 bytes)
+CREATE tech-meetup/tsconfig.json (908 bytes)
+CREATE tech-meetup/tsconfig.app.json (398 bytes)
+CREATE tech-meetup/tsconfig.spec.json (409 bytes)
+CREATE tech-meetup/.vscode/extensions.json (130 bytes)
+CREATE tech-meetup/.vscode/launch.json (470 bytes)
+CREATE tech-meetup/.vscode/tasks.json (978 bytes)
+CREATE tech-meetup/src/main.ts (222 bytes)
+CREATE tech-meetup/src/index.html (296 bytes)
+CREATE tech-meetup/src/styles.css (80 bytes)
+CREATE tech-meetup/src/app/app.css (0 bytes)
+CREATE tech-meetup/src/app/app.spec.ts (685 bytes)
+CREATE tech-meetup/src/app/app.ts (294 bytes)
+CREATE tech-meetup/src/app/app.html (20144 bytes)
+CREATE tech-meetup/src/app/app.config.ts (312 bytes)
+CREATE tech-meetup/src/app/app.routes.ts (77 bytes)
+CREATE tech-meetup/public/favicon.ico (15086 bytes)
+- Installing packages (pnpm)...
+✔ Packages installed successfully.
+Done in 1m 40.2s using pnpm v12.28.0
+[0m
+[0m$ [0mcat package.json; echo "=== angular.json ==="; cat angular.json; echo "=== pnpm-workspace ==="; cat pnpm-workspace.yaml; echo "=== ng version ==="; pnpm ng version 2>&1 | head -30
+{
+  "name": "tech-meetup",
+  "version": "0.0.0",
+  "scripts": {
+    "ng": "ng",
+    "start": "ng serve",
+    "build": "ng build",
+    "watch": "ng build --watch --configuration development",
+    "test": "ng test"
+  },
+  "private": true,
+  "packageManager": "pnpm@12.28.0",
+  "dependencies": {
+    "@angular/common": "^22.3.0",
+    "@angular/compiler": "^22.3.0",
+    "@angular/core": "^22.3.0",
+    "@angular/forms": "^22.3.0",
+    "@angular/platform-browser": "^22.3.0",
+    "@angular/router": "^22.3.0",
+    "rxjs": "~7.8.0",
+    "tslib": "^2.3.0"
+  },
+  "devDependencies": {
+    "@angular/build": "^22.3.1",
+    "@angular/cli": "^22.3.1",
+    "@angular/compiler-cli": "^22.3.0",
+    "jsdom": "^31.0.0",
+    "prettier": "^3.8.1",
+    "typescript": "~6.0.2",
+    "vitest": "^5.0.0"
+  }
+}=== angular.json ===
+{
+  "$schema": "./node_modules/@angular/cli/lib/config/schema.json",
+  "version": 1,
+  "cli": {
+    "packageManager": "pnpm"
+  },
+  "newProjectRoot": "projects",
+  "projects": {
+    "tech-meetup": {
+      "projectType": "application",
+      "schematics": {},
+      "root": "",
+      "sourceRoot": "src",
+      "prefix": "app",
+      "architect": {
+        "build": {
+          "builder": "@angular/build:application",
+          "options": {
+            "browser": "src/main.ts",
+            "tsConfig": "tsconfig.app.json",
+            "assets": [
+              {
+                "glob": "**/*",
+                "input": "public"
+              }
+            ],
+            "styles": [
+              "src/styles.css"
+            ]
+          },
+          "configurations": {
+            "production": {
+              "budgets": [
+                {
+                  "type": "initial",
+                  "maximumWarning": "500kB",
+                  "maximumError": "1MB"
+                },
+                {
+                  "type": "anyComponentStyle",
+                  "maximumWarning": "4kB",
+                  "maximumError": "8kB"
+                }
+              ],
+              "outputHashing": "all"
+            },
+            "development": {
+              "optimization": false,
+              "extractLicenses": false,
+              "sourceMap": true
+            }
+          },
+          "defaultConfiguration": "production"
+        },
+        "serve": {
+          "builder": "@angular/build:dev-server",
+          "configurations": {
+            "production": {
+              "buildTarget": "tech-meetup:build:production"
+            },
+            "development": {
+              "buildTarget": "tech-meetup:build:development"
+            }
+          },
+          "defaultConfiguration": "development"
+        },
+        "test": {
+          "builder": "@angular/build:unit-test"
+        }
+      }
+    }
+  }
+}
+=== pnpm-workspace ===
+packages:
+  - '.'
+
+allowBuilds:
+  '@parcel/watcher': false
+  esbuild: false
+  lmdb: false
+  msgpackr-extract: false
+=== ng version ===
+$ ng version
+
+     _                      _                 ____ _     ___
+    / \   _ __   __ _ _   _| | __ _ _ __     / ___| |   |_ _|
+   / △ \ | '_ \ / _` | | | | |/ _` | '__|   | |   | |    | |
+  / ___ \| | | | (_| | |_| | | (_| | |      | |___| |___ | |
+ /_/   \_\_| |_|\__, |\__,_|_|\__,_|_|       \____|_____|___|
+                |___/
+    
+
+Angular CLI       : 22.3.1
+Angular           : 22.3.3
+Node.js           : 24.24.0
+Package Manager   : pnpm 12.28.0
+Operating System  : linux arm64
+
+┌───────────────────────────┬───────────────────┬───────────────────┐
+│ Package                   │ Installed Version │ Requested Version │
+├───────────────────────────┼───────────────────┼───────────────────┤
+│ @angular/build            │ 22.3.1            │ ^22.3.1           │
+│ @angular/cli              │ 22.3.1            │ ^22.3.1           │
+│ @angular/common           │ 22.3.3            │ ^22.3.0           │
+│ @angular/compiler         │ 22.3.3            │ ^22.3.0           │
+│ @angular/compiler-cli     │ 22.3.3            │ ^22.3.0           │
+│ @angular/core             │ 22.3.3            │ ^22.3.0           │
+│ @angular/forms            │ 22.3.3            │ ^22.3.0           │
+│ @angular/platform-browser │ 22.3.3            │ ^22.3.0           │
+│ @angular/router           │ 22.3.3            │ ^22.3.0           │
+│ rxjs                      │ 7.8.2             │ ~7.8.0            │
+│ typescript                │ 6.0.3             │ ~6.0.2            │
+[0m
+[0m$ [0mtimeout 180 pnpm test 2>&1 | tail -25; echo "EXIT:$?"
+$ ng test
+❯ Building...
+✔ Building...
+Application bundle generation complete. [6.709 seconds] - 2026-12-11T08:40:32.074Z
+
+
+[1m[30m[46m RUN [49m[39m[22m [36mv5.1.2 [39m[90m/work/tech-meetup[39m
+
+
+[2m Test Files [22m [1m[32m1 passed[39m[22m[90m (1)[39m
+[2m      Tests [22m [1m[32m2 passed[39m[22m[90m (2)[39m
+[2m   Start at [22m 08:40:34
+[2m   Duration [22m 14.32s[2m (environment 60%, setup 31%, tests 4%, transform 3%, import 2%, worker 1%)[22m
+
+EXIT:0
+[0m
+[0m$ [0mcat src/app/app.ts src/app/app.config.ts src/app/app.routes.ts src/app/app.spec.ts tsconfig.json tsconfig.app.json tsconfig.spec.json src/main.ts
+import { Component, signal } from '@angular/core';
+import { RouterOutlet } from '@angular/router';
+
+@Component({
+  imports: [RouterOutlet],
+  selector: 'app-root',
+  styleUrl: './app.css',
+  templateUrl: './app.html',
+})
+export class App {
+  protected readonly title = signal('tech-meetup');
+}
+import { ApplicationConfig, provideBrowserGlobalErrorListeners } from '@angular/core';
+import { provideRouter } from '@angular/router';
+import { routes } from './app.routes';
+
+export const appConfig: ApplicationConfig = {
+  providers: [
+    provideBrowserGlobalErrorListeners(),
+    provideRouter(routes)
+  ]
+};
+import { Routes } from '@angular/router';
+
+export const routes: Routes = [];
+import { TestBed } from '@angular/core/testing';
+import { App } from './app';
+
+describe('App', () => {
+  beforeEach(async () => {
+    await TestBed.configureTestingModule({
+      imports: [App],
+    })
+      .compileComponents();
+  });
+
+  it('should create the app', () => {
+    const fixture = TestBed.createComponent(App);
+    const app = fixture.componentInstance;
+    expect(app).toBeTruthy();
+  });
+
+  it('should render title', async () => {
+    const fixture = TestBed.createComponent(App);
+    await fixture.whenStable();
+    const compiled = fixture.nativeElement as HTMLElement;
+    expect(compiled.querySelector('h1')?.textContent).toContain('Hello, tech-meetup');
+  });
+});
+/* To learn more about Typescript configuration file: https://www.typescriptlang.org/docs/handbook/tsconfig-json.html. */
+/* To learn more about Angular compiler options: https://angular.dev/reference/configs/angular-compiler-options. */
+{
+  "compileOnSave": false,
+  "compilerOptions": {
+    "noImplicitOverride": true,
+    "noPropertyAccessFromIndexSignature": true,
+    "noImplicitReturns": true,
+    "noFallthroughCasesInSwitch": true,
+    "skipLibCheck": true,
+    "isolatedModules": true,
+    "experimentalDecorators": true,
+    "importHelpers": true,
+    "target": "ES2022",
+    "module": "preserve"
+  },
+  "angularCompilerOptions": {
+    "enableI18nLegacyMessageIdFormat": false,
+    "strictInjectionParameters": true,
+    "strictInputAccessModifiers": true
+  },
+  "files": [],
+  "references": [
+    {
+      "path": "./tsconfig.app.json"
+    },
+    {
+      "path": "./tsconfig.spec.json"
+    }
+  ]
+}
+/* To learn more about Typescript configuration file: https://www.typescriptlang.org/docs/handbook/tsconfig-json.html. */
+/* To learn more about Angular compiler options: https://angular.dev/reference/configs/angular-compiler-options. */
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "types": []
+  },
+  "include": [
+    "src/**/*.ts"
+  ],
+  "exclude": [
+    "src/**/*.spec.ts"
+  ]
+}
+/* To learn more about Typescript configuration file: https://www.typescriptlang.org/docs/handbook/tsconfig-json.html. */
+/* To learn more about Angular compiler options: https://angular.dev/reference/configs/angular-compiler-options. */
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "types": [
+      "vitest/globals"
+    ]
+  },
+  "include": [
+    "src/**/*.d.ts",
+    "src/**/*.spec.ts"
+  ]
+}
+import { bootstrapApplication } from '@angular/platform-browser';
+import { appConfig } from './app/app.config';
+import { App } from './app/app';
+
+bootstrapApplication(App, appConfig)
+  .catch((err) => console.error(err));
+[0m
+[0m$ [0mtimeout 300 pnpm build 2>&1 | tail -15; echo "EXIT:$?"
+$ ng build
+❯ Building...
+✔ Building...
+Initial chunk files | Names         |  Raw size | Estimated transfer size
+main-WZ2AHKWU.js    | main          | 219.55 kB |                60.22 kB
+styles-5INURTSO.css | styles        |   0 bytes |                 0 bytes
+
+                    | Initial total | 219.55 kB |                60.22 kB
+
+Application bundle generation complete. [2.917 seconds] - 2026-12-11T08:53:42.918Z
+
+Output location: /work/tech-meetup/dist/tech-meetup
+
+EXIT:0
+[0m
+[0m← [0mWrite tech-meetup/src/app/core/model.ts
+Wrote file successfully.
+[0m
+Environment is ready (Node 24.24.0, pnpm 12.28.0, Angular 22.3.3). Now I'll build the domain core.
+[0m← [0mWrite tech-meetup/src/app/core/lottery.ts
+Wrote file successfully.
+[0m
+[0m← [0mWrite tech-meetup/src/app/core/demo.ts
+Wrote file successfully.
+[0m
+[0m← [0mWrite tech-meetup/src/app/core/engine.ts
+Wrote file successfully.
+[0m
+Now the core engine — all domain rules in one testable layer:
+[0m$ [0mcd /work/tech-meetup && python3 - <<'EOF'
+import re
+p='src/app/core/engine.ts'
+s=open(p).read()
+
+# fix imports
+s = s.replace("""import {
+  ACTIVE_ADMISSION_STATES,
+  Admission,
+  AdmissionState,
+  ALL_SLOT_IDS,
+  AppState,
+  CONFIRMED_STATES,
+  EventBodySlotId,
+  HOLD_STATES,
+  HistoryEntry,
+  NotificationType,
+  Offer,
+  OfferStatus,
+  Person,
+  Settings,
+  Slot,
+  SlotId,
+  STATE_LABELS,
+  VenuePreview,
+  fmtTime,
+  isActiveState,
+} from './model';""","""import {
+  Admission,
+  AdmissionState,
+  AppState,
+  CONFIRMED_STATES,
+  HOLD_STATES,
+  HistoryEntry,
+  NotificationType,
+  Offer,
+  OfferStatus,
+  Person,
+  Settings,
+  Slot,
+  SlotId,
+  STATE_LABELS,
+  VenuePreview,
+  fmtAppNo,
+  fmtTime,
+  isActiveState,
+} from './model';""")
+
+# use model fmtAppNo
+s = s.replace('fmtAppNoText(', 'fmtAppNo(')
+s = s.replace("""export function fmtAppNo(appNo: number | null): string {
+  return appNo === null ? '-' : `#${String(appNo).padStart(4, '0')}`;
+}
+
+""","")
+# remove engine's fmtAppNoText definition
+s = s.replace("""export function fmtAppNo(appNo: number | null): string {
+  return appNo === null ? '-' : `#${String(appNo).padStart(4, '0')}`;
+}
+
+""","")
+s = s.replace("""export function fmtAppNoText(appNo: number | null): string {
+  return appNo === null ? '-' : `#${String(appNo).padStart(4, '0')}`;
+}
+
+""","")
+
+# clean setOnsiteMode dead block
+s = s.replace("""  const slot = getSlot(state, 'onsite');
+  if (state.now < state.settings.recruitmentStart || state.now >= state.settings.recruitmentStart) {
+    // 募集開始前のみ変更可能
+  }
+  if (state.now >= state.settings.recruitmentStart) {""","""  const slot = getSlot(state, 'onsite');
+  if (state.now >= state.settings.recruitmentStart) {""")
+
+# announcement log meta
+s = s.replace("""  log(state, actorId, opId, '会場変更のお知らせを下書き', { personId: undefined });""","""  log(state, actorId, opId, '会場変更のお知らせを下書き');""")
+
+# remove resetDemoState stub
+s = s.replace("""
+// ---------------------------------------------------------------------------
+// デモデータ
+// ---------------------------------------------------------------------------
+
+export function resetDemoState(): AppState {
+  // demo.ts の循環参照を避けるため遅延 require はせず、呼び出し側で組み立てる
+  throw new Error('resetDemoState は store 側で実装されています');
+}
+""","")
+
+# fix rosterEntry ordering (online must be rejected before confirmed)
+s = s.replace("""  if (!admission) {
+    return { ...base, reason: '現地の申込がありません' };
+  }
+  if (admission.state === 'checkedin') {
+    return { ...base, verdict: 'checked', reason: 'すでに受付済みです（人数は増えません）' };
+  }
+  if (admission.state === 'confirmed') {
+    return { ...base, verdict: 'checkable', reason: '受付できます' };
+  }
+  if (admission.slotId === 'online') {
+    return { ...base, reason: 'オンラインの申込のため対象外です' };
+  }
+  if (admission.state === 'waiting' || admission.state === 'applied') {""","""  if (!admission) {
+    return { ...base, reason: '現地の申込がありません' };
+  }
+  if (admission.slotId === 'online') {
+    return { ...base, reason: 'オンラインの申込のため対象外です' };
+  }
+  if (admission.state === 'checkedin') {
+    return { ...base, verdict: 'checked', reason: 'すでに受付済みです（人数は増えません）' };
+  }
+  if (admission.state === 'confirmed') {
+    return { ...base, verdict: 'checkable', reason: '受付できます' };
+  }
+  if (admission.state === 'waiting' || admission.state === 'applied') {""")
+
+open(p,'w').write(s)
+print("done")
+EOF
+grep -n "fmtAppNoText\|EventBodySlotId\|ACTIVE_ADMISSION\|ALL_SLOT_IDS\|resetDemoState" src/app/core/engine.ts | head
+2:  ACTIVE_ADMISSION_STATES,
+5:  ALL_SLOT_IDS,
+8:  EventBodySlotId,
+1118:  log(state, actorId, opId, `${entry.name}（${fmtAppNoText(admission.appNo)}）をチェックイン`, {
+1140:export function fmtAppNoText(appNo: number | null): string {
+1269:        appNo: fmtAppNoText(a.appNo),
+1322:  log(state, actorId, opId, `${person.name}（${fmtAppNoText(admission.appNo)}）を欠席扱い（理由: ${reason}）`, {
+1363:  log(state, actorId, opId, `${person.name}を当日受付枠で確定・受付（申込番号 ${fmtAppNoText(admission.appNo)}）`, {
+1672:export function resetDemoState(): AppState {
+1674:  throw new Error('resetDemoState は store 側で実装されています');
+/usr/bin/bash: line 1: python3: command not found
+[0m
+[0m$ [0mnode -e "
+const fs=require('fs');
+const p='src/app/core/engine.ts';
+let s=fs.readFileSync(p,'utf8');
+const rep=(a,b)=>{if(!s.includes(a)){console.error('MISS: '+a.slice(0,60));process.exit(1);}s=s.split(a).join(b);};
+rep(\`import {
+  ACTIVE_ADMISSION_STATES,
+  Admission,
+  AdmissionState,
+  ALL_SLOT_IDS,
+  AppState,
+  CONFIRMED_STATES,
+  EventBodySlotId,
+  HOLD_STATES,\`, \`import {
+  Admission,
+  AdmissionState,
+  AppState,
+  CONFIRMED_STATES,
+  HOLD_STATES,\`);
+rep(\`  STATE_LABELS,
+  VenuePreview,
+  fmtTime,
+  isActiveState,
+} from './model';\`, \`  STATE_LABELS,
+  VenuePreview,
+  fmtAppNo,
+  fmtTime,
+  isActiveState,
+} from './model';\`);
+s=s.split('fmtAppNoText(').join('fmtAppNo(');
+rep(\`export function fmtAppNo(appNo: number | null): string {
+  return appNo === null ? '-' : \\\`#\\\${String(appNo).padStart(4, '0')}\\\`;
+}
+
+\`,'');
+rep(\`  const slot = getSlot(state, 'onsite');
+  if (state.now < state.settings.recruitmentStart || state.now >= state.settings.recruitmentStart) {
+    // 募集開始前のみ変更可能
+  }
+  if (state.now >= state.settings.recruitmentStart) {\`,\`  const slot = getSlot(state, 'onsite');
+  if (state.now >= state.settings.recruitmentStart) {\`);
+rep(\`  log(state, actorId, opId, '会場変更のお知らせを下書き', { personId: undefined });\`,\`  log(state, actorId, opId, '会場変更のお知らせを下書き');\`);
+rep(\`
+// ---------------------------------------------------------------------------
+// デモデータ
+// ---------------------------------------------------------------------------
+
+export function resetDemoState(): AppState {
+  // demo.ts の循環参照を避けるため遅延 require はせず、呼び出し側で組み立てる
+  throw new Error('resetDemoState は store 側で実装されています');
+}
+\`,'');
+rep(\`  if (!admission) {
+    return { ...base, reason: '現地の申込がありません' };
+  }
+  if (admission.state === 'checkedin') {
+    return { ...base, verdict: 'checked', reason: 'すでに受付済みです（人数は増えません）' };
+  }
+  if (admission.state === 'confirmed') {
+    return { ...base, verdict: 'checkable', reason: '受付できます' };
+  }
+  if (admission.slotId === 'online') {
+    return { ...base, reason: 'オンラインの申込のため対象外です' };
+  }
+  if (admission.state === 'waiting' || admission.state === 'applied') {\`,\`  if (!admission) {
+    return { ...base, reason: '現地の申込がありません' };
+  }
+  if (admission.slotId === 'online') {
+    return { ...base, reason: 'オンラインの申込のため対象外です' };
+  }
+  if (admission.state === 'checkedin') {
+    return { ...base, verdict: 'checked', reason: 'すでに受付済みです（人数は増えません）' };
+  }
+  if (admission.state === 'confirmed') {
+    return { ...base, verdict: 'checkable', reason: '受付できます' };
+  }
+  if (admission.state === 'waiting' || admission.state === 'applied') {\`);
+fs.writeFileSync(p,s);
+console.log('ok');
+"
+ok
+[0m
+[0m$ [0m./node_modules/.bin/tsc --noEmit -p tsconfig.app.json 2>&1 | head -40; echo "EXIT:$?"
+EXIT:0
+[0m
+[0m→ [0mRead tech-meetup/tsconfig.json
+[0m
+[0m← [0mEdit tech-meetup/tsconfig.json
+Index: /work/tech-meetup/tsconfig.json
+===================================================================
+--- /work/tech-meetup/tsconfig.json
++++ /work/tech-meetup/tsconfig.json
+@@ -2,8 +2,9 @@
+ /* To learn more about Angular compiler options: https://angular.dev/reference/configs/angular-compiler-options. */
+ {
+   "compileOnSave": false,
+   "compilerOptions": {
++    "strict": true,
+     "noImplicitOverride": true,
+     "noPropertyAccessFromIndexSignature": true,
+     "noImplicitReturns": true,
+     "noFallthroughCasesInSwitch": true,
+@@ -16,9 +17,10 @@
+   },
+   "angularCompilerOptions": {
+     "enableI18nLegacyMessageIdFormat": false,
+     "strictInjectionParameters": true,
+-    "strictInputAccessModifiers": true
++    "strictInputAccessModifiers": true,
++    "strictTemplates": true
+   },
+   "files": [],
+   "references": [
+     {
+
+[0m

@@ -1,0 +1,68 @@
+Update available! 12.28.0 → 12.29.0.
+Changelog: https://pnpm.io/v/12.29.0
+To update, run: curl -fsSL https://get.pnpm.io/install.sh | sh -
+Packages are hard linked from the content-addressable store to the virtual store.
+  Content-addressable store is at: /home/node/.local/share/pnpm/store/v11
+  Virtual store is at:             node_modules/.pnpm
+Progress: resolved 298, reused 0, downloaded 28, added 26
+Progress: resolved 298, reused 0, downloaded 61, added 54
+Progress: resolved 298, reused 0, downloaded 133, added 104
+Progress: resolved 298, reused 0, downloaded 165, added 148
+Progress: resolved 298, reused 0, downloaded 191, added 190
+[WARN] Tarball download average speed 30 KiB/s (size 36 KiB) is below 50 KiB/s: https://registry.npmjs.org/electron-to-chromium/-/electron-to-chromium-1.5.502.tgz (GET)
+[WARN] Tarball download average speed 22 KiB/s (size 43 KiB) is below 50 KiB/s: https://registry.npmjs.org/css-select/-/css-select-7.0.0.tgz (GET)
+[WARN] Tarball download average speed 15 KiB/s (size 26 KiB) is below 50 KiB/s: https://registry.npmjs.org/source-map-support/-/source-map-support-0.5.21.tgz (GET)
+Progress: resolved 298, reused 0, downloaded 208, added 207
+Progress: resolved 298, reused 0, downloaded 230, added 229
+Progress: resolved 298, reused 0, downloaded 241, added 240
+Downloading @rolldown/binding-linux-arm64-gnu@1.2.19: 8.34 MB/8.34 MB, done
+Downloading @rolldown/binding-linux-arm64-gnu@1.3.1: 8.51 MB/8.51 MB, done
+Progress: resolved 298, reused 0, downloaded 298, added 298, done
+Packages: +298 (100% downloaded)
+↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓
+
+✓ Lockfile passes supply-chain policies
+· Lockfile is up to date, resolution step is skipped
+
+Done in 13.6s using pnpm v12.28.0
+@@ install OK
+$ ng build
+❯ Building...
+✔ Building...
+Initial chunk files | Names         |  Raw size | Estimated transfer size
+main-SQOXPRK5.js    | main          | 262.93 kB |                67.75 kB
+styles-76K3VI63.css | styles        |   4.00 kB |                 1.17 kB
+
+                    | Initial total | 266.93 kB |                68.92 kB
+
+Application bundle generation complete. [4.877 seconds] - 2026-12-11T09:22:59.386Z
+
+Output location: /tmp/app/dist/study-event
+
+@@ build OK
+$ ng test --watch=false
+❯ Building...
+✔ Building...
+Initial chunk files       | Names                  |  Raw size
+spec-app-domain-domain.js | spec-app-domain-domain |  69.68 kB | 
+styles.css                | styles                 |   5.10 kB | 
+chunk-RSTWSNOR.js         | -                      |   4.80 kB | 
+init-testbed.js           | init-testbed           |   2.41 kB | 
+vitest-mock-patch.js      | vitest-mock-patch      |   1.02 kB | 
+init-compiler.js          | init-compiler          | 166 bytes | 
+
+                          | Initial total          |  83.17 kB
+
+Application bundle generation complete. [1.378 seconds] - 2026-12-11T09:23:01.345Z
+
+
+[1m[30m[46m RUN [49m[39m[22m [36mv4.1.12 [39m[90m/tmp/app[39m
+
+ [32m✓[39m [30m[45m study-event [49m[39m src/app/domain/domain.spec.ts [2m([22m[2m28 tests[22m[2m)[22m[32m 31[2mms[22m[39m
+
+[2m Test Files [22m [1m[32m1 passed[39m[22m[90m (1)[39m
+[2m      Tests [22m [1m[32m28 passed[39m[22m[90m (28)[39m
+[2m   Start at [22m 09:23:01
+[2m   Duration [22m 1.15s[2m (transform 157ms, setup 338ms, import 104ms, tests 31ms, environment 556ms)[22m
+
+@@ test OK

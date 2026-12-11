@@ -1,0 +1,4304 @@
+[0m
+> build · minimax/minimax-m3.1-flash
+[0m
+[0m# [0mTodos
+[•] 作業環境と既存構成を確認する
+[ ] Angular 22.3.3 プロジェクトと pnpm ロックファイルを作成する
+[ ] ドメインデータモデルと状態遷移サービス（申込・抽選・案内・受付・履歴）を実装する
+[ ] 運営・参加者向け画面と90秒デモ導線を実装する
+[ ] 必須シナリオの自動テストを実装する
+[ ] README（版・起動・デモ・レビュー候補・未実装事項）を作成する
+[ ] pnpm install・test・buildで検証し問題を修正する
+[0m
+実装と検証まで進めます。まず環境・既存ファイルを確認し、Angular 22.3.3 の構成を組み立てます。
+[0m→ [0mRead .[90m [offset=1, limit=200][0m
+[0m
+[0m$ [0mnode --version && pnpm --version && npm --version
+v24.24.0
+12.28.0
+11.21.3
+[0m
+[0m✱ [0mGlob "**/*"[90m in . · 0 matches[0m
+Node.js 24.24.0 / pnpm 12.28.0 は要件を満たします。空の `/work` に、指定版の Angular CLI で厳格設定のstandaloneプロジェクトを生成します。
+[0m
+[0m$ [0mnpm view @angular/cli@22.3.3 version && npm view @angular/core@22.3.3 version
+npm error code E404
+npm error 404 No match found for version 22.3.3
+npm error 404
+npm error 404  The requested resource '@angular/cli@22.3.3' could not be found or you do not have permission to access it.
+npm error 404
+npm error 404 Note that you can also install from a
+npm error 404 tarball, folder, http url, or git url.
+npm notice
+npm notice New major version of npm available! 11.21.3 -> 12.2.3
+npm notice Changelog: https://github.com/npm/cli/releases/tag/v12.2.3
+npm notice To update run: npm install -g npm@12.2.3
+npm notice
+npm error A complete log of this run can be found in: /home/node/.npm/_logs/2026-12-11T08_06_38_559Z-debug-0.log
+[0m
+[0m$ [0mpnpm dlx @angular/cli@22.3.3 new meetup-hub --directory . --routing --style css --standalone --strict --skip-git --package-manager pnpm --defaults
+Error: ERR_PNPM_NO_MATCHING_VERSION
+
+  × adding a new package
+  ╰─▶ Failed to resolve dependency tree: No matching version found for @angular/cli@22.3.3 while fetching it from https://registry.npmjs.org/
+
+      Failed to resolve @angular/cli@22.3.3
+  help: The latest release of @angular/cli is "22.3.1". Published at 12/9/2026
+
+        Other releases are:
+          * next: 22.4.0-next.0 published at 12/10/2026 9:44:49 PM
+          * v10-lts: 10.2.4 published at 12/16/2021
+          * v11-lts: 11.2.19 published at 3/31/2022
+          * v12-lts: 12.2.18 published at 7/21/2022
+          * v13-lts: 13.3.11 published at 3/16/2023
+          * v14-lts: 14.2.13 published at 10/5/2023
+          * v15-lts: 15.2.11 published at 3/25/2024
+          * v16-lts: 16.2.16 published at 9/18/2024
+          * v17-lts: 17.3.17 published at 4/30/2025
+          * v18-lts: 18.2.21 published at 9/10/2025
+          * v19-lts: 19.2.27 published at 6/2/2026
+          * v20-lts: 20.3.43 published at 11/12/2026
+          * v21-lts: 21.2.33 published at 12/10/2026 8:02:22 PM
+          * v6-lts: 6.2.9 published at 1/8/2019
+          * v7-lts: 7.3.10 published at 3/30/2020
+          * v8-lts: 8.3.29 published at 7/22/2020
+          * v9-lts: 9.1.15 published at 2/25/2021
+
+        If you need the full list of all 1151 published versions run "pnpm view @angular/cli versions".
+[0m
+Angular CLI 22.3.3 は未公開（最新 22.3.1）でした。Angular 本体 `@angular/core@22.3.3` の存在を確認し、CLI 22.3.1 で生成後に本体を 22.3.3 に固定します。
+[0m$ [0mnpm view @angular/core@22.3.3 version && npm view @angular/compiler-cli@22.3.3 version && npm view @angular/build@22.3.3 version
+22.3.3
+22.3.3
+npm error code E404
+npm error 404 No match found for version 22.3.3
+npm error 404
+npm error 404  The requested resource '@angular/build@22.3.3' could not be found or you do not have permission to access it.
+npm error 404
+npm error 404 Note that you can also install from a
+npm error 404 tarball, folder, http url, or git url.
+npm error A complete log of this run can be found in: /home/node/.npm/_logs/2026-12-11T08_06_51_668Z-debug-0.log
+[0m
+[0m$ [0mpnpm dlx @angular/cli@22.3.1 new meetup-hub --directory . --routing --style css --standalone --strict --skip-git --package-manager pnpm --defaults
+.../mxipcqkd-20                          | Progress: resolved 0, reused 0, downloaded 1, added 0
+.../mxipcqkd-20                          | Progress: resolved 0, reused 0, downloaded 17, added 0
+.../mxipcqkd-20                          | Progress: resolved 0, reused 0, downloaded 56, added 0
+.../mxipcqkd-20                          | Progress: resolved 0, reused 0, downloaded 64, added 0
+.../mxipcqkd-20                          | Progress: resolved 0, reused 0, downloaded 71, added 0
+.../mxipcqkd-20                          | Progress: resolved 0, reused 0, downloaded 81, added 0
+.../mxipcqkd-20                          | Progress: resolved 0, reused 0, downloaded 95, added 0
+Packages are hard linked from the content-addressable store to the virtual store.
+  Content-addressable store is at: /home/node/.local/share/pnpm/store/v11
+  Virtual store is at:             ../home/node/.cache/pnpm/dlx/b6114aa89300fe775d043778ff7b3109/mxipcqkd-20/node_modules/.pnpm
+.../mxipcqkd-20                          | Progress: resolved 97, reused 0, downloaded 97, added 96
+.../mxipcqkd-20                          | Progress: resolved 97, reused 0, downloaded 97, added 97, done
+Packages: +97 (100% downloaded)
+↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓
+
+dependencies:
++ @angular/cli 22.3.1
+
+- Installing packages (pnpm)...
+✔ Packages installed successfully.
+Done in 1m 54.4s using pnpm v12.28.0
+CREATE .prettierrc (161 bytes)
+CREATE README.md (1462 bytes)
+CREATE .editorconfig (314 bytes)
+CREATE .gitignore (622 bytes)
+CREATE angular.json (1916 bytes)
+CREATE package.json (787 bytes)
+CREATE pnpm-workspace.yaml (116 bytes)
+CREATE tsconfig.json (908 bytes)
+CREATE .vscode/extensions.json (130 bytes)
+CREATE .vscode/launch.json (470 bytes)
+CREATE .vscode/tasks.json (978 bytes)
+CREATE src/app/app.css (0 bytes)
+CREATE src/app/app.spec.ts (684 bytes)
+CREATE src/app/app.ts (293 bytes)
+CREATE src/app/app.html (20144 bytes)
+CREATE src/main.ts (222 bytes)
+CREATE src/app/app.config.ts (312 bytes)
+CREATE src/app/app.routes.ts (77 bytes)
+CREATE tsconfig.app.json (398 bytes)
+CREATE tsconfig.spec.json (409 bytes)
+CREATE public/favicon.ico (15086 bytes)
+CREATE src/index.html (295 bytes)
+CREATE src/styles.css (80 bytes)
+[0m
+[0m→ [0mRead angular.json[90m [limit=300, offset=1][0m
+[0m→ [0mRead package.json[90m [limit=300, offset=1][0m
+[0m→ [0mRead tsconfig.json[90m [limit=200, offset=1][0m
+[0m→ [0mRead src/styles.css[90m [limit=200, offset=1][0m
+[0m→ [0mRead src/app/app.ts[90m [limit=200, offset=1][0m
+[0m→ [0mRead src/app/app.routes.ts[90m [limit=100, offset=1][0m
+[0m→ [0mRead src/app/app.spec.ts[90m [limit=200, offset=1][0m
+[0m→ [0mRead src/app/app.config.ts[90m [limit=200, offset=1][0m
+生成できました。次に、状態遷移を一箇所に集約したドメインストアを中心に実装します。UIとテストが同じAPIを使うため、画面挙動と処理の対応を追いやすくします。
+[0m→ [0mRead src/app[90m [limit=200, offset=1][0m
+[0m
+[0m$ [0mmkdir -p src/app/core src/app/features
+(no output)
+[0m
+[0m← [0mWrite src/app/core/meetup.models.ts
+Wrote file successfully.
+[0m
+[0m← [0mEdit src/app/core/meetup.models.ts
+Index: /work/src/app/core/meetup.models.ts
+===================================================================
+--- /work/src/app/core/meetup.models.ts
++++ /work/src/app/core/meetup.models.ts
+@@ -170,8 +170,9 @@
+ revision: number;
+ sequence: number;
+ now: number;
+ settings: EventSettings;
++localAllocation: 'first-come' | 'lottery';
+ tracks: Record<TrackId, TrackState>;
+ applications: Application[];
+ offers: Offer[];
+ notifications: AppNotification[];
+
+[0m
+[0m← [0mWrite src/app/core/initial-data.ts
+Wrote file successfully.
+[0m
+[0m← [0mWrite src/app/core/meetup-store.service.ts
+Wrote file successfully.
+[0m
+[0m← [0mEdit src/app/core/meetup-store.service.ts
+Index: /work/src/app/core/meetup-store.service.ts
+===================================================================
+--- /work/src/app/core/meetup-store.service.ts
++++ /work/src/app/core/meetup-store.service.ts
+@@ -347,15 +347,22 @@
+   return { ok: false, message: 'この申込はすでに終了しています。' };
+ }
+ const actorId = this.currentActorId();
+ const actor = this.participantById(actorId);
++if (actor?.role === 'participant' && application.participantId !== actor.id) {
++  return { ok: false, message: '参加者は自分の申込だけを操作できます。' };
++}
+ if (application.checkedIn && actor?.role === 'participant') {
+   return { ok: false, message: '受付済みの申込は参加者本人ではキャンセルできません。' };
+ }
+ 
+ const affected = this.emptyAffected();
+ const releasedTracks: TrackId[] = [];
+ const wasConfirmed = application.status === 'confirmed';
++const wasReserved = application.status === 'reserved';
++const releasedOfferKind = application.offerId
++  ? state.offers.find((offer) => offer.id === application.offerId)?.kind
++  : undefined;
+ 
+ if (application.offerId) {
+   const offer = state.offers.find((item) => item.id === application.offerId);
+   if (offer?.status === 'active') {
+
+[0m
+[0m← [0mEdit src/app/core/meetup-store.service.ts
+Index: /work/src/app/core/meetup-store.service.ts
+===================================================================
+--- /work/src/app/core/meetup-store.service.ts
++++ /work/src/app/core/meetup-store.service.ts
+@@ -404,9 +404,9 @@
+     releasedTracks.push(handsApplication.trackId);
+   }
+ }
+ 
+-if (wasConfirmed || application.status === 'reserved') {
++if (wasConfirmed || (wasReserved && releasedOfferKind !== 'invitation')) {
+   this.promoteWaiters(state, application.trackId, application.scope, affected);
+ }
+ for (const trackId of [...new Set(releasedTracks)]) {
+   this.promoteWaiters(state, trackId, trackId.startsWith('hands-on') ? 'hands-on' : 'event', affected);
+
+[0m
+[0m← [0mEdit src/app/core/meetup-store.service.ts
+Index: /work/src/app/core/meetup-store.service.ts
+===================================================================
+--- /work/src/app/core/meetup-store.service.ts
++++ /work/src/app/core/meetup-store.service.ts
+@@ -1452,10 +1452,13 @@
+     }
+     return left.queueOrder - right.queueOrder || left.id.localeCompare(right.id);
+   });
+ const candidate = waiters.find((application) => {
+-  if (scope === 'event' && this.activeEventApplication(application.participantId, state)) {
+-    return false;
++  if (scope === 'event') {
++    const activeEvent = this.activeEventApplication(application.participantId, state);
++    if (activeEvent && activeEvent.id !== application.id) {
++      return false;
++    }
+   }
+   if (scope === 'hands-on') {
+     const otherConfirmed = state.applications.some(
+       (item) =>
+
+[0m
+[0m← [0mEdit src/app/core/meetup-store.service.ts
+Index: /work/src/app/core/meetup-store.service.ts
+===================================================================
+--- /work/src/app/core/meetup-store.service.ts
++++ /work/src/app/core/meetup-store.service.ts
+@@ -434,8 +434,13 @@
+ }
+ if (state.tracks[offer.trackId].cancelled) {
+   return { ok: false, message: 'この枠の受付は終了しました。' };
+ }
++const actorId = this.currentActorId();
++const actor = this.participantById(actorId);
++if (actor?.role === 'participant' && actor.id !== offer.participantId) {
++  return { ok: false, message: '参加者は自分の案内だけを回答できます。' };
++}
+ const application = state.applications.find((item) => item.id === offer.applicationId);
+ if (!application || application.status !== 'reserved' || application.offerId !== offer.id) {
+   return { ok: false, message: '最新の有効申込と一致しません。古い通知では承諾できません。' };
+ }
+
+[0m
+[0m← [0mEdit src/app/core/meetup-store.service.ts
+Index: /work/src/app/core/meetup-store.service.ts
+===================================================================
+--- /work/src/app/core/meetup-store.service.ts
++++ /work/src/app/core/meetup-store.service.ts
+@@ -521,9 +521,9 @@
+     `${TRACK_LABELS[offer.trackId]}への申込が確定しました。申込番号 ${application.code}。`,
+     application,
+     offer,
+   );
+-  this.addHistory(state, offer.participantId, '案内承諾', `${this.actorName(offer.participantId)}が${TRACK_LABELS[offer.trackId]}の案内を承諾した`, affected);
++  this.addHistory(state, actorId, '案内承諾', `${this.actorName(offer.participantId)}の${TRACK_LABELS[offer.trackId]}案内を承諾した`, affected);
+   this.commit(state);
+   return { ok: true, message: '承諾して確定しました。', data: application };
+ }
+ 
+
+[0m
+[0m← [0mEdit src/app/core/meetup-store.service.ts
+Index: /work/src/app/core/meetup-store.service.ts
+===================================================================
+--- /work/src/app/core/meetup-store.service.ts
++++ /work/src/app/core/meetup-store.service.ts
+@@ -535,8 +535,13 @@
+ }
+ if (state.now >= state.settings.recruitmentDeadline) {
+   return { ok: false, message: '募集締切後は未回答の案内を変更できません。' };
+ }
++const actorId = this.currentActorId();
++const actor = this.participantById(actorId);
++if (actor?.role === 'participant' && actor.id !== offer.participantId) {
++  return { ok: false, message: '参加者は自分の案内だけを回答できます。' };
++}
+ const application = state.applications.find((item) => item.id === offer.applicationId);
+ if (!application) {
+   return { ok: false, message: '対象の申込が見つかりません。' };
+ }
+
+[0m
+[0m← [0mEdit src/app/core/meetup-store.service.ts
+Index: /work/src/app/core/meetup-store.service.ts
+===================================================================
+--- /work/src/app/core/meetup-store.service.ts
++++ /work/src/app/core/meetup-store.service.ts
+@@ -562,9 +562,9 @@
+     application.offerId = undefined;
+     application.queueOrder = this.nextQueueOrder(state);
+   }
+   this.promoteWaiters(state, offer.trackId, offer.scope, affected);
+-  this.addHistory(state, offer.participantId, '案内辞退', `${this.actorName(offer.participantId)}が${TRACK_LABELS[offer.trackId]}の案内を辞退した`, affected);
++  this.addHistory(state, actorId, '案内辞退', `${this.actorName(offer.participantId)}の${TRACK_LABELS[offer.trackId]}案内を辞退した`, affected);
+   this.commit(state);
+   return { ok: true, message: '案内を辞退し、席を解放しました。', data: affected };
+ }
+ 
+
+[0m
+[0m← [0mEdit src/app/core/meetup-store.service.ts
+Index: /work/src/app/core/meetup-store.service.ts
+===================================================================
+--- /work/src/app/core/meetup-store.service.ts
++++ /work/src/app/core/meetup-store.service.ts
+@@ -232,8 +232,12 @@
+ 
+ applyEvent(participantId: string, trackId: EventTrackId): OperationResult {
+   const state = structuredClone(this.stateSignal());
+   const now = state.now;
++  const actor = this.participantById(this.currentActorId());
++  if (actor?.role === 'participant' && actor.id !== participantId) {
++    return { ok: false, message: '参加者は自分の申込だけを作成できます。' };
++  }
+   if (now < state.settings.recruitmentStart || now >= state.settings.recruitmentDeadline) {
+     return { ok: false, message: '募集開始前・募集締切後の新規申込はできません。' };
+   }
+   if (state.tracks[trackId].cancelled) {
+
+[0m
+[0m← [0mEdit src/app/core/meetup-store.service.ts
+Index: /work/src/app/core/meetup-store.service.ts
+===================================================================
+--- /work/src/app/core/meetup-store.service.ts
++++ /work/src/app/core/meetup-store.service.ts
+@@ -284,8 +284,12 @@
+ }
+ 
+ applyHandsOn(participantId: string, trackId: HandsOnTrackId): OperationResult {
+   const state = structuredClone(this.stateSignal());
++  const actor = this.participantById(this.currentActorId());
++  if (actor?.role === 'participant' && actor.id !== participantId) {
++    return { ok: false, message: '参加者は自分の申込だけを作成できます。' };
++  }
+   if (state.now < state.settings.recruitmentStart || state.now >= state.settings.recruitmentDeadline) {
+     return { ok: false, message: '募集締切までのみハンズオンへ申し込めます。' };
+   }
+   if (state.tracks[trackId].cancelled) {
+
+[0m
+[0m← [0mEdit src/app/core/meetup-store.service.ts
+Index: /work/src/app/core/meetup-store.service.ts
+===================================================================
+--- /work/src/app/core/meetup-store.service.ts
++++ /work/src/app/core/meetup-store.service.ts
+@@ -577,8 +577,12 @@
+ }
+ 
+ changeParticipation(participantId: string, targetTrackId: EventTrackId): OperationResult {
+   const state = structuredClone(this.stateSignal());
++  const actor = this.participantById(this.currentActorId());
++  if (actor?.role === 'participant' && actor.id !== participantId) {
++    return { ok: false, message: '参加者は自分の申込だけを変更できます。' };
++  }
+   const original = this.activeEventApplication(participantId, state);
+   if (!original || original.status !== 'confirmed') {
+     return { ok: false, message: '確定済みのイベント本体申込のみ変更できます。' };
+   }
+
+[0m
+[0m← [0mEdit src/app/core/meetup-store.service.ts
+Index: /work/src/app/core/meetup-store.service.ts
+===================================================================
+--- /work/src/app/core/meetup-store.service.ts
++++ /work/src/app/core/meetup-store.service.ts
+@@ -930,10 +930,12 @@
+   (application) => application.scope === 'hands-on' && application.trackId === trackId,
+ );
+ const affected = this.emptyAffected();
+ affected.trackIds.push(trackId);
++const notifiedApplications: Application[] = [];
+ for (const application of applications) {
+   if (ACTIVE_APPLICATION_STATUSES.has(application.status)) {
++    notifiedApplications.push(application);
+     application.status = 'cancelled';
+     application.cancelledAt = state.now;
+     affected.applicationIds.push(application.id);
+     affected.participantIds.push(application.participantId);
+
+[0m
+[0m← [0mEdit src/app/core/meetup-store.service.ts
+Index: /work/src/app/core/meetup-store.service.ts
+===================================================================
+--- /work/src/app/core/meetup-store.service.ts
++++ /work/src/app/core/meetup-store.service.ts
+@@ -949,19 +949,17 @@
+     }
+   }
+ }
+ state.tracks[trackId].cancelled = true;
+-for (const application of applications) {
+-  if (application.status === 'cancelled') {
+-    this.notify(
+-      state,
+-      application.participantId,
+-      'hands-on-cancelled',
+-      `${TRACK_LABELS[trackId]}中止`,
+-      `${TRACK_LABELS[trackId]}は中止されました。イベント本体の申込は維持されます。`,
+-      application,
+-    );
+-  }
++for (const application of notifiedApplications) {
++  this.notify(
++    state,
++    application.participantId,
++    'hands-on-cancelled',
++    `${TRACK_LABELS[trackId]}中止`,
++    `${TRACK_LABELS[trackId]}は中止されました。イベント本体の申込は維持されます。`,
++    application,
++  );
+ }
+ this.addHistory(state, this.currentActorId(), 'ハンズオン中止', `${TRACK_LABELS[trackId]}を中止し、確定・待ち・回答待ちへ通知した`, affected);
+ this.commit(state);
+ return { ok: true, message: `${TRACK_LABELS[trackId]}を中止しました。`, data: affected };
+
+[0m
+[0m← [0mEdit src/app/core/meetup-store.service.ts
+Index: /work/src/app/core/meetup-store.service.ts
+===================================================================
+--- /work/src/app/core/meetup-store.service.ts
++++ /work/src/app/core/meetup-store.service.ts
+@@ -1094,9 +1094,8 @@
+ return this.stateSignal()
+   .applications.filter(
+     (application) =>
+       application.scope === 'event' &&
+-      application.trackId !== 'online' &&
+       (application.code.toLowerCase().includes(normalized) ||
+         (this.participantById(application.participantId)?.name.toLowerCase().includes(normalized) ?? false)),
+   )
+   .map((application) => ({
+
+[0m
+[0m← [0mEdit src/app/core/meetup-store.service.ts
+Index: /work/src/app/core/meetup-store.service.ts
+===================================================================
+--- /work/src/app/core/meetup-store.service.ts
++++ /work/src/app/core/meetup-store.service.ts
+@@ -1255,18 +1255,18 @@
+ const application = state.applications.find((item) => item.id === applicationId);
+ if (!application) {
+   return { ok: false, message: '対象の申込が見つかりません。' };
+ }
++const eligibility = this.absenceEligibility(applicationId);
++if (eligibility) {
++  return { ok: false, message: eligibility };
++}
+ if (expectedFingerprint) {
+   const currentFingerprint = this.fingerprint([application.id], [], [application.participantId]);
+   if (currentFingerprint !== expectedFingerprint) {
+     return { ok: false, message: '確認後に申込状態が変わったため、欠席扱いにできません。' };
+   }
+ }
+-const eligibility = this.absenceEligibility(applicationId);
+-if (eligibility) {
+-  return { ok: false, message: eligibility };
+-}
+ application.status = 'absent';
+ application.absenceReason = reason;
+ application.absenceAt = state.now;
+ const affected = this.emptyAffected();
+
+[0m
+[0m← [0mEdit src/app/core/meetup-store.service.ts
+Index: /work/src/app/core/meetup-store.service.ts
+===================================================================
+--- /work/src/app/core/meetup-store.service.ts
++++ /work/src/app/core/meetup-store.service.ts
+@@ -1280,10 +1280,19 @@
+     item.scope === 'hands-on' &&
+     ACTIVE_APPLICATION_STATUSES.has(item.status),
+ );
+ for (const hands of handsApplications) {
++  if (hands.offerId) {
++    const offer = state.offers.find((item) => item.id === hands.offerId);
++    if (offer?.status === 'active') {
++      offer.status = 'cancelled';
++      offer.respondedAt = state.now;
++      affected.offerIds.push(offer.id);
++    }
++  }
+   hands.status = 'cancelled';
+   hands.cancelledAt = state.now;
++  hands.offerId = undefined;
+   affected.applicationIds.push(hands.id);
+   affected.trackIds.push(hands.trackId);
+ }
+ this.notify(
+
+[0m
+[0m✱ [0mGrep "Joint|wait|取り|\.wait|public|JOINT"[90m in src/app/core · 25 matches[0m
+[0m
+[0m← [0mEdit src/app/core/meetup-store.service.ts
+Index: /work/src/app/core/meetup-store.service.ts
+===================================================================
+--- /work/src/app/core/meetup-store.service.ts
++++ /work/src/app/core/meetup-store.service.ts
+@@ -817,9 +817,9 @@
+         application,
+       );
+     }
+   }
+-  this.addHistory(state, this.currentActorId(), '抽選公開', `抽選結果を公開し、${winners.length}名を作答・${losers.length}名.waitへ反映した`, affected);
++  this.addHistory(state, this.currentActorId(), '抽選公開', `抽選結果を公開し、${winners.length}名を作答・${losers.length}名を待ちへ反映した`, affected);
+   this.commit(state);
+   return { ok: true, message: '抽選結果を公開しました。', data: published };
+ }
+ 
+
+[0m
+[0m← [0mEdit src/app/core/meetup-store.service.ts
+Index: /work/src/app/core/meetup-store.service.ts
+===================================================================
+--- /work/src/app/core/meetup-store.service.ts
++++ /work/src/app/core/meetup-store.service.ts
+@@ -861,9 +861,9 @@
+   state,
+   participantId,
+   'invitation',
+   '登壇者・スタッフ枠の招待',
+-  `期限 ${this.formatTime(offer.expiresAt)} までの招待です。承諾まで席を取り듭きます。`,
++  `期限 ${this.formatTime(offer.expiresAt)} までの招待です。承諾まで席を取り置きます。`,
+   application,
+   offer,
+ );
+ const affected = this.emptyAffected();
+
+[0m
+[0m← [0mEdit src/app/core/meetup-store.service.ts
+Index: /work/src/app/core/meetup-store.service.ts
+===================================================================
+--- /work/src/app/core/meetup-store.service.ts
++++ /work/src/app/core/meetup-store.service.ts
+@@ -974,9 +974,9 @@
+ if (!message.trim()) {
+   return { ok: false, message: 'お知らせ内容を入力してください。' };
+ }
+ if (kind === 'online-only' && state.now >= state.settings.checkInStart) {
+-  return { ok: false, message: '受付開始前のJointOperationのみ現地開催をオンラインへ切り替えられます。' };
++  return { ok: false, message: '受付開始前のみ現地開催をオンラインへ切り替えられます。' };
+ }
+ if (state.publishedVenueChange) {
+   return { ok: false, message: '会場変更は既に公開済みです。' };
+ }
+
+[0m
+[0m← [0mEdit src/app/core/meetup-store.service.ts
+Index: /work/src/app/core/meetup-store.service.ts
+===================================================================
+--- /work/src/app/core/meetup-store.service.ts
++++ /work/src/app/core/meetup-store.service.ts
+@@ -1015,9 +1015,9 @@
+ if (!preview || preview.id !== previewId) {
+   return { ok: false, message: '最新の会場変更プレビューを選んでください。' };
+ }
+ if (preview.kind === 'online-only' && state.now >= state.settings.checkInStart) {
+-  return { ok: false, message: '受付開始前のJointOperationのみ切り替えできます。' };
++  return { ok: false, message: '受付開始前のみオンラインのみへ切り替えできます。' };
+ }
+ const currentTarget = this.venueTarget(state);
+ const currentFingerprint = this.fingerprint(
+   currentTarget.applicationIds,
+
+[0m
+[0m← [0mEdit src/app/core/meetup-store.service.ts
+Index: /work/src/app/core/meetup-store.service.ts
+===================================================================
+--- /work/src/app/core/meetup-store.service.ts
++++ /work/src/app/core/meetup-store.service.ts
+@@ -1442,9 +1442,9 @@
+     state,
+     offer.participantId,
+     'expired',
+     '案内の期限切れ',
+-    '期限が到来したため案内の席を解放しました。wait列へ戻った場合は末尾です。',
++    '期限が到来したため案内の席を解放しました。待ち列へ戻った場合は末尾です。',
+     application,
+     offer,
+   );
+ }
+
+[0m
+[0m← [0mEdit src/app/core/meetup-store.service.ts
+Index: /work/src/app/core/meetup-store.service.ts
+===================================================================
+--- /work/src/app/core/meetup-store.service.ts
++++ /work/src/app/core/meetup-store.service.ts
+@@ -598,11 +598,8 @@
+ if (targetTrackId === 'local-general' && state.localAllocation === 'lottery') {
+   if (!state.publishedDraw) {
+     return { ok: false, message: '抽選枠への変更は結果公開後に限られます。' };
+   }
+-  if (!state.publishedDraw.candidateIds.includes(participantId)) {
+-    return { ok: false, message: '公開済み抽選の応募者のみ抽選枠へ変更できます。' };
+-  }
+ }
+ const targetWaitingCount = state.applications.filter(
+   (application) =>
+     application.scope === 'event' &&
+
+[0m
+状態遷移ストアの主要実装を追加しました。ここで型検査を先行実行し、UI実装前にドメイン層の不整合を潰します。
+[0m$ [0mpnpm exec tsc -p tsconfig.app.json --noEmit
+src/app/core/meetup-store.service.ts(1748,5): error TS2322: Type 'number' is not assignable to type 'string'.
+src/app/core/meetup.models.ts(51,18): error TS2552: Cannot find name 'participantId'. Did you mean 'Participant'?
+[0m
+[0m→ [0mRead src/app/core/meetup.models.ts[90m [offset=42, limit=20][0m
+[0m→ [0mRead src/app/core/meetup-store.service.ts[90m [offset=1738, limit=24][0m
+[0m→ [0mRead src/app/core/meetup-store.service.ts[90m [limit=16, offset=1728][0m
+[0m
+[0m← [0mEdit src/app/core/meetup.models.ts
+Index: /work/src/app/core/meetup.models.ts
+===================================================================
+--- /work/src/app/core/meetup.models.ts
++++ /work/src/app/core/meetup.models.ts
+@@ -47,9 +47,9 @@
+ 
+ export interface Application {
+   id: string;
+   code: string;
+-  participantId: participantId;
++  participantId: string;
+   scope: ApplicationScope;
+   trackId: TrackId;
+   status: ApplicationStatus;
+   createdAt: number;
+
+[0m
+[0m← [0mEdit src/app/core/meetup-store.service.ts
+Index: /work/src/app/core/meetup-store.service.ts
+===================================================================
+--- /work/src/app/core/meetup-store.service.ts
++++ /work/src/app/core/meetup-store.service.ts
+@@ -1744,9 +1744,10 @@
+       const offer = state.offers.find((item) => item.id === id);
+       return `${id}:${offer?.status ?? 'missing'}`;
+     })
+     .sort();
+-  return this.stringHash([...applicationPart, ...offerPart, ...participantIds.sort()].join('|'));
++  const source = [...applicationPart, ...offerPart, ...participantIds].sort().join('|');
++  return this.stringHash(source);
+ }
+ 
+ private stringHash(value: string): number {
+   let hash = 2166136261;
+
+[0m
+[0m$ [0mpnpm exec tsc -p tsconfig.app.json --noEmit
+src/app/core/meetup-store.service.ts(1749,5): error TS2322: Type 'number' is not assignable to type 'string'.
+[0m
+[0m→ [0mRead src/app/core/meetup-store.service.ts[90m [limit=12, offset=1742][0m
+[0m
+[0m← [0mEdit src/app/core/meetup-store.service.ts
+Index: /work/src/app/core/meetup-store.service.ts
+===================================================================
+--- /work/src/app/core/meetup-store.service.ts
++++ /work/src/app/core/meetup-store.service.ts
+@@ -1744,9 +1744,9 @@
+       const offer = state.offers.find((item) => item.id === id);
+       return `${id}:${offer?.status ?? 'missing'}`;
+     })
+     .sort();
+-  const source = [...applicationPart, ...offerPart, ...participantIds].sort().join('|');
++  const source: string = String([...applicationPart, ...offerPart, ...participantIds].sort().join('|'));
+   return this.stringHash(source);
+ }
+ 
+ private stringHash(value: string): number {
+
+[0m
+[0m$ [0mpnpm exec tsc -p tsconfig.app.json --noEmit
+src/app/core/meetup-store.service.ts(1749,5): error TS2322: Type 'number' is not assignable to type 'string'.
+[0m
+[0m← [0mEdit src/app/core/meetup-store.service.ts
+Index: /work/src/app/core/meetup-store.service.ts
+===================================================================
+--- /work/src/app/core/meetup-store.service.ts
++++ /work/src/app/core/meetup-store.service.ts
+@@ -1745,9 +1745,9 @@
+       return `${id}:${offer?.status ?? 'missing'}`;
+     })
+     .sort();
+   const source: string = String([...applicationPart, ...offerPart, ...participantIds].sort().join('|'));
+-  return this.stringHash(source);
++  return this.stringHash(source).toString();
+ }
+ 
+ private stringHash(value: string): number {
+   let hash = 2166136261;
+
+[0m
+[0m$ [0mpnpm exec tsc -p tsconfig.app.json --noEmit
+(no output)
+[0m
+[0m← [0mEdit src/app/core/meetup-store.service.ts
+Index: /work/src/app/core/meetup-store.service.ts
+===================================================================
+--- /work/src/app/core/meetup-store.service.ts
++++ /work/src/app/core/meetup-store.service.ts
+@@ -520,8 +520,12 @@
+     this.promoteWaiters(state, other.trackId, 'hands-on', affected);
+   }
+ }
+ 
++const answerNotification = state.notifications.find((notification) => notification.offerId === offer.id);
++if (answerNotification) {
++  answerNotification.answeredAt = state.now;
++}
+ this.notify(
+   state,
+   offer.participantId,
+   'confirmed',
+
+[0m
+[0m← [0mEdit src/app/core/meetup-store.service.ts
+Index: /work/src/app/core/meetup-store.service.ts
+===================================================================
+--- /work/src/app/core/meetup-store.service.ts
++++ /work/src/app/core/meetup-store.service.ts
+@@ -559,8 +559,12 @@
+ }
+ offer.status = 'declined';
+ offer.respondedAt = state.now;
+ offer.response = 'declined';
++const answerNotification = state.notifications.find((notification) => notification.offerId === offer.id);
++if (answerNotification) {
++  answerNotification.answeredAt = state.now;
++}
+ const affected = this.emptyAffected();
+ affected.applicationIds.push(application.id);
+ affected.offerIds.push(offer.id);
+ affected.participantIds.push(offer.participantId);
+
+[0m
+[0m← [0mWrite src/app/features/participant-dashboard.component.ts
+Wrote file successfully.
+[0m
+[0m← [0mEdit src/app/features/participant-dashboard.component.ts
+Index: /work/src/app/features/participant-dashboard.component.ts
+===================================================================
+--- /work/src/app/features/participant-dashboard.component.ts
++++ /work/src/app/features/participant-dashboard.component.ts
+@@ -124,8 +124,12 @@
+ markRead(notificationId: string): void {
+   this.store.markNotificationRead(notificationId);
+ }
+ 
++offerFor(offerId: string): Offer | undefined {
++  return this.store.state().offers.find((offer) => offer.id === offerId);
++}
++
+ applicationStatus(application: Application): string {
+   const labels: Record<Application['status'], string> = {
+     confirmed: '確定',
+     waiting: '待ち',
+
+[0m
+[0m← [0mWrite src/app/features/participant-dashboard.component.html
+Wrote file successfully.
+[0m
+[0m← [0mWrite src/app/features/organizer-dashboard.component.ts
+Wrote file successfully.
+[0m
+[0m← [0mWrite src/app/features/organizer-dashboard.component.html
+Wrote file successfully.
+[0m
+[0m← [0mWrite src/app/app.ts
+Wrote file successfully.
+[0m
+[0m← [0mWrite src/app/app.html
+Wrote file successfully.
+[0m
+[0m← [0mEdit src/app/app.html
+Index: /work/src/app/app.html
+===================================================================
+--- /work/src/app/app.html
++++ /work/src/app/app.html
+@@ -39,9 +39,9 @@
+   <div>
+     <p class="eyebrow">90秒レビュー導線</p>
+     <h2>初期データから古い案内まで</h2>
+   </div>
+-  <span>画面ugs右の操作は同一ドメイン処理</span>
++  <span>ガイドの操作は画面と同じドメイン処理</span>
+ </div>
+ <ol class="demo-steps">
+   <li>
+     <span>1</span>
+
+[0m
+[0m← [0mWrite src/styles.css
+Wrote file successfully.
+[0m
+[0m← [0mEdit src/app/features/organizer-dashboard.component.html
+Index: /work/src/app/features/organizer-dashboard.component.html
+===================================================================
+--- /work/src/app/features/organizer-dashboard.component.html
++++ /work/src/app/features/organizer-dashboard.component.html
+@@ -373,9 +373,9 @@
+       <span>{{ application.code }}</span>
+     </div>
+     <span class="status">{{ application.checkedIn ? '受付済み' : '未受付' }}</span>
+     <button type="button" class="danger-outline" (click)="prepareAbsence(application)" [disabled]="!!store.absenceEligibility(application.id)">
+-      欠席扱い confirmation
++      欠席扱いを確認
+     </button>
+   </div>
+ }
+ @if (absencePreview(); as preview) {
+
+[0m
+[0m← [0mEdit src/app/features/organizer-dashboard.component.html
+Index: /work/src/app/features/organizer-dashboard.component.html
+===================================================================
+--- /work/src/app/features/organizer-dashboard.component.html
++++ /work/src/app/features/organizer-dashboard.component.html
+@@ -379,9 +379,9 @@
+   </div>
+ }
+ @if (absencePreview(); as preview) {
+   <div class="preview-box danger-box">
+-    <strong>欠席扱い confirmation: {{ preview.participantName }}（{{ preview.code }}）</strong>
++    <strong>欠席扱いの確認: {{ preview.participantName }}（{{ preview.code }}）</strong>
+     <p>理由: {{ preview.reason }}</p>
+     <p>確認後、受付済みへ変更された場合は確定を拒否します。</p>
+     <div class="action-row">
+       <button type="button" class="danger" (click)="confirmAbsence()">欠席扱いにする</button>
+
+[0m
+[0m← [0mEdit package.json
+Index: /work/package.json
+===================================================================
+--- /work/package.json
++++ /work/package.json
+@@ -5,9 +5,9 @@
+   "ng": "ng",
+   "start": "ng serve",
+   "build": "ng build",
+   "watch": "ng build --watch --configuration development",
+-  "test": "ng test"
++  "test": "ng test --watch=false"
+ },
+ "private": true,
+ "packageManager": "pnpm@12.28.0",
+ "dependencies": {
+
+[0m
+参加者・運営の両画面と90秒導線を接続しました。Angular本体を `22.3.3` へ厳密に固定し、CLIは同系列の公開版 `22.3.1` を維持してロックを更新します。
+[0m← [0mEdit package.json
+Index: /work/package.json
+===================================================================
+--- /work/package.json
++++ /work/package.json
+@@ -10,21 +10,21 @@
+ },
+ "private": true,
+ "packageManager": "pnpm@12.28.0",
+ "dependencies": {
+-  "@angular/common": "^22.3.0",
+-  "@angular/compiler": "^22.3.0",
+-  "@angular/core": "^22.3.0",
+-  "@angular/forms": "^22.3.0",
+-  "@angular/platform-browser": "^22.3.0",
+-  "@angular/router": "^22.3.0",
++  "@angular/common": "22.3.3",
++  "@angular/compiler": "22.3.3",
++  "@angular/core": "22.3.3",
++  "@angular/forms": "22.3.3",
++  "@angular/platform-browser": "22.3.3",
++  "@angular/router": "22.3.3",
+   "rxjs": "~7.8.0",
+   "tslib": "^2.3.0"
+ },
+ "devDependencies": {
+-  "@angular/build": "^22.3.1",
+-  "@angular/cli": "^22.3.1",
+-  "@angular/compiler-cli": "^22.3.0",
++  "@angular/build": "22.3.1",
++  "@angular/cli": "22.3.1",
++  "@angular/compiler-cli": "22.3.3",
+   "jsdom": "^31.0.0",
+   "prettier": "^3.8.1",
+   "typescript": "~6.0.2",
+   "vitest": "^5.0.0"
+
+[0m
+[0m$ [0mpnpm install && pnpm build
+[WARN] The store at /home/node/.local/share/pnpm/store/v11 is not used because packages cannot be hard linked from it into this project. Using the store at /work/node_modules/.pnpm-store/v11 instead. Set storeDir to choose the store.
+Already up to date
+
+✓ Lockfile passes supply-chain policies
+· Lockfile is up to date, resolution step is skipped
+
+Done in 18.7s using pnpm v12.28.0
+$ ng build
+❯ Building...
+✔ Building...
+Application bundle generation failed. [12.739 seconds] - 2026-12-11T08:16:26.168Z
+
+✘ [ERROR] TS6234: This expression is not callable because it is a 'get' accessor. Did you mean to use it without '()'?
+  Type 'Offer[]' has no call signatures. [plugin angular-compiler]
+
+    /work/src/app/features/organizer-dashboard.component.html:122:11:
+      122 │       @if (activeOffers().length > 0) {
+          ╵            ~~~~~~~~~~~~
+
+  Error occurs in the template of component OrganizerDashboardComponent.
+
+    /work/src/app/features/organizer-dashboard.component.ts:18:15:
+      18 │   templateUrl: './organizer-dashboard.component.html',
+         ╵                ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+
+✘ [ERROR] TS6234: This expression is not callable because it is a 'get' accessor. Did you mean to use it without '()'?
+  Type 'Offer[]' has no call signatures. [plugin angular-compiler]
+
+    /work/src/app/features/organizer-dashboard.component.html:124:25:
+      124 │           @for (offer of activeOffers(); track offer.id) {
+          ╵                          ~~~~~~~~~~~~
+
+  Error occurs in the template of component OrganizerDashboardComponent.
+
+    /work/src/app/features/organizer-dashboard.component.ts:18:15:
+      18 │   templateUrl: './organizer-dashboard.component.html',
+         ╵                ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+
+✘ [ERROR] TS6234: This expression is not callable because it is a 'get' accessor. Did you mean to use it without '()'?
+  Type 'Application[]' has no call signatures. [plugin angular-compiler]
+
+    /work/src/app/features/organizer-dashboard.component.html:148:11:
+      148 │       @if (lotteryApplications().length > 0) {
+          ╵            ~~~~~~~~~~~~~~~~~~~
+
+  Error occurs in the template of component OrganizerDashboardComponent.
+
+    /work/src/app/features/organizer-dashboard.component.ts:18:15:
+      18 │   templateUrl: './organizer-dashboard.component.html',
+         ╵                ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+
+✘ [ERROR] TS6234: This expression is not callable because it is a 'get' accessor. Did you mean to use it without '()'?
+  Type 'Application[]' has no call signatures. [plugin angular-compiler]
+
+    /work/src/app/features/organizer-dashboard.component.html:150:31:
+      150 │ ... @for (application of lotteryApplications(); track application...
+          ╵                          ~~~~~~~~~~~~~~~~~~~
+
+  Error occurs in the template of component OrganizerDashboardComponent.
+
+    /work/src/app/features/organizer-dashboard.component.ts:18:15:
+      18 │   templateUrl: './organizer-dashboard.component.html',
+         ╵                ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+
+✘ [ERROR] TS6234: This expression is not callable because it is a 'get' accessor. Did you mean to use it without '()'?
+  Type 'Application[]' has no call signatures. [plugin angular-compiler]
+
+    /work/src/app/features/organizer-dashboard.component.html:236:27:
+      236 │ ...for (application of participantApplications(); track applicati...
+          ╵                        ~~~~~~~~~~~~~~~~~~~~~~~
+
+  Error occurs in the template of component OrganizerDashboardComponent.
+
+    /work/src/app/features/organizer-dashboard.component.ts:18:15:
+      18 │   templateUrl: './organizer-dashboard.component.html',
+         ╵                ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+
+✘ [ERROR] TS6234: This expression is not callable because it is a 'get' accessor. Did you mean to use it without '()'?
+  Type '{ application: Application; participantName: string; reason: string; }[]' has no call signatures. [plugin angular-compiler]
+
+    /work/src/app/features/organizer-dashboard.component.html:301:26:
+      301 │           @for (result of checkinResults(); track result.applicat...
+          ╵                           ~~~~~~~~~~~~~~
+
+  Error occurs in the template of component OrganizerDashboardComponent.
+
+    /work/src/app/features/organizer-dashboard.component.ts:18:15:
+      18 │   templateUrl: './organizer-dashboard.component.html',
+         ╵                ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+
+✘ [ERROR] TS6234: This expression is not callable because it is a 'get' accessor. Did you mean to use it without '()'?
+  Type 'HistoryEntry[]' has no call signatures. [plugin angular-compiler]
+
+    /work/src/app/features/organizer-dashboard.component.html:428:25:
+      428 │           @for (entry of history(); track entry.id) {
+          ╵                          ~~~~~~~
+
+  Error occurs in the template of component OrganizerDashboardComponent.
+
+    /work/src/app/features/organizer-dashboard.component.ts:18:15:
+      18 │   templateUrl: './organizer-dashboard.component.html',
+         ╵                ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+
+✘ [ERROR] TS2722: Cannot invoke an object which is possibly 'undefined'. [plugin angular-compiler]
+
+    /work/src/app/features/participant-dashboard.component.html:5:13:
+      5 │       <h2>{{ participant()?.name }} さんの申込・通知</h2>
+        ╵              ~~~~~~~~~~~
+
+  Error occurs in the template of component ParticipantDashboardComponent.
+
+    /work/src/app/features/participant-dashboard.component.ts:9:15:
+      9 │   templateUrl: './participant-dashboard.component.html',
+        ╵                ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+
+✘ [ERROR] TS6234: This expression is not callable because it is a 'get' accessor. Did you mean to use it without '()'?
+  Type 'Participant' has no call signatures. [plugin angular-compiler]
+
+    /work/src/app/features/participant-dashboard.component.html:5:13:
+      5 │       <h2>{{ participant()?.name }} さんの申込・通知</h2>
+        ╵              ~~~~~~~~~~~
+
+  Error occurs in the template of component ParticipantDashboardComponent.
+
+    /work/src/app/features/participant-dashboard.component.ts:9:15:
+      9 │   templateUrl: './participant-dashboard.component.html',
+        ╵                ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+
+✘ [ERROR] TS2722: Cannot invoke an object which is possibly 'undefined'. [plugin angular-compiler]
+
+    /work/src/app/features/participant-dashboard.component.html:18:36:
+      18 │ ...n class="muted">申込番号 {{ eventApplication()?.code ?? '�...
+         ╵                        ~~~~~~~~~~~~~~
+
+  Error occurs in the template of component ParticipantDashboardComponent.
+
+    /work/src/app/features/participant-dashboard.component.ts:9:15:
+      9 │   templateUrl: './participant-dashboard.component.html',
+        ╵                ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+
+✘ [ERROR] TS6234: This expression is not callable because it is a 'get' accessor. Did you mean to use it without '()'?
+  Type 'Application' has no call signatures. [plugin angular-compiler]
+
+    /work/src/app/features/participant-dashboard.component.html:18:36:
+      18 │ ...n class="muted">申込番号 {{ eventApplication()?.code ?? '�...
+         ╵                        ~~~~~~~~~~~~~~
+
+  Error occurs in the template of component ParticipantDashboardComponent.
+
+    /work/src/app/features/participant-dashboard.component.ts:9:15:
+      9 │   templateUrl: './participant-dashboard.component.html',
+        ╵                ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+
+✘ [ERROR] TS2532: Object is possibly 'undefined'. [plugin angular-compiler]
+
+    /work/src/app/features/participant-dashboard.component.html:21:11:
+      21 │       @if (eventApplication(); as application) {
+         ╵            ~~~~~~~~~~~~~~~~
+
+  Error occurs in the template of component ParticipantDashboardComponent.
+
+    /work/src/app/features/participant-dashboard.component.ts:9:15:
+      9 │   templateUrl: './participant-dashboard.component.html',
+        ╵                ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+
+✘ [ERROR] TS2722: Cannot invoke an object which is possibly 'undefined'. [plugin angular-compiler]
+
+    /work/src/app/features/participant-dashboard.component.html:21:11:
+      21 │       @if (eventApplication(); as application) {
+         ╵            ~~~~~~~~~~~~~~~~
+
+  Error occurs in the template of component ParticipantDashboardComponent.
+
+    /work/src/app/features/participant-dashboard.component.ts:9:15:
+      9 │   templateUrl: './participant-dashboard.component.html',
+        ╵                ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+
+✘ [ERROR] TS6234: This expression is not callable because it is a 'get' accessor. Did you mean to use it without '()'?
+  Type 'Application' has no call signatures. [plugin angular-compiler]
+
+    /work/src/app/features/participant-dashboard.component.html:21:11:
+      21 │       @if (eventApplication(); as application) {
+         ╵            ~~~~~~~~~~~~~~~~
+
+  Error occurs in the template of component ParticipantDashboardComponent.
+
+    /work/src/app/features/participant-dashboard.component.ts:9:15:
+      9 │   templateUrl: './participant-dashboard.component.html',
+        ╵                ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+
+✘ [ERROR] TS2532: Object is possibly 'undefined'. [plugin angular-compiler]
+
+    /work/src/app/features/participant-dashboard.component.html:21:11:
+      21 │       @if (eventApplication(); as application) {
+         ╵            ~~~~~~~~~~~~~~~~
+
+  Error occurs in the template of component ParticipantDashboardComponent.
+
+    /work/src/app/features/participant-dashboard.component.ts:9:15:
+      9 │   templateUrl: './participant-dashboard.component.html',
+        ╵                ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+
+✘ [ERROR] TS2722: Cannot invoke an object which is possibly 'undefined'. [plugin angular-compiler]
+
+    /work/src/app/features/participant-dashboard.component.html:21:11:
+      21 │       @if (eventApplication(); as application) {
+         ╵            ~~~~~~~~~~~~~~~~
+
+  Error occurs in the template of component ParticipantDashboardComponent.
+
+    /work/src/app/features/participant-dashboard.component.ts:9:15:
+      9 │   templateUrl: './participant-dashboard.component.html',
+        ╵                ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+
+✘ [ERROR] TS6234: This expression is not callable because it is a 'get' accessor. Did you mean to use it without '()'?
+  Type 'Application' has no call signatures. [plugin angular-compiler]
+
+    /work/src/app/features/participant-dashboard.component.html:21:11:
+      21 │       @if (eventApplication(); as application) {
+         ╵            ~~~~~~~~~~~~~~~~
+
+  Error occurs in the template of component ParticipantDashboardComponent.
+
+    /work/src/app/features/participant-dashboard.component.ts:9:15:
+      9 │   templateUrl: './participant-dashboard.component.html',
+        ╵                ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+
+✘ [ERROR] TS6234: This expression is not callable because it is a 'get' accessor. Did you mean to use it without '()'?
+  Type 'Offer[]' has no call signatures. [plugin angular-compiler]
+
+    /work/src/app/features/participant-dashboard.component.html:71:11:
+      71 │       @if (myOffers().length === 0) {
+         ╵            ~~~~~~~~
+
+  Error occurs in the template of component ParticipantDashboardComponent.
+
+    /work/src/app/features/participant-dashboard.component.ts:9:15:
+      9 │   templateUrl: './participant-dashboard.component.html',
+        ╵                ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+
+✘ [ERROR] TS6234: This expression is not callable because it is a 'get' accessor. Did you mean to use it without '()'?
+  Type 'Offer[]' has no call signatures. [plugin angular-compiler]
+
+    /work/src/app/features/participant-dashboard.component.html:74:21:
+      74 │       @for (offer of myOffers(); track offer.id) {
+         ╵                      ~~~~~~~~
+
+  Error occurs in the template of component ParticipantDashboardComponent.
+
+    /work/src/app/features/participant-dashboard.component.ts:9:15:
+      9 │   templateUrl: './participant-dashboard.component.html',
+        ╵                ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+
+✘ [ERROR] TS6234: This expression is not callable because it is a 'get' accessor. Did you mean to use it without '()'?
+  Type 'Application[]' has no call signatures. [plugin angular-compiler]
+
+    /work/src/app/features/participant-dashboard.component.html:106:27:
+      106 │ ...@for (application of myHandsOnApplications(); track applicatio...
+          ╵                         ~~~~~~~~~~~~~~~~~~~~~
+
+  Error occurs in the template of component ParticipantDashboardComponent.
+
+    /work/src/app/features/participant-dashboard.component.ts:9:15:
+      9 │   templateUrl: './participant-dashboard.component.html',
+        ╵                ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+
+✘ [ERROR] TS6234: This expression is not callable because it is a 'get' accessor. Did you mean to use it without '()'?
+  Type 'AppNotification[]' has no call signatures. [plugin angular-compiler]
+
+    /work/src/app/features/participant-dashboard.component.html:121:31:
+      121 │ ...    <span class="muted">{{ myNotifications().length }} 件</span>
+          ╵                               ~~~~~~~~~~~~~~~
+
+  Error occurs in the template of component ParticipantDashboardComponent.
+
+    /work/src/app/features/participant-dashboard.component.ts:9:15:
+      9 │   templateUrl: './participant-dashboard.component.html',
+        ╵                ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+
+✘ [ERROR] TS6234: This expression is not callable because it is a 'get' accessor. Did you mean to use it without '()'?
+  Type 'AppNotification[]' has no call signatures. [plugin angular-compiler]
+
+    /work/src/app/features/participant-dashboard.component.html:123:11:
+      123 │       @if (myNotifications().length === 0) {
+          ╵            ~~~~~~~~~~~~~~~
+
+  Error occurs in the template of component ParticipantDashboardComponent.
+
+    /work/src/app/features/participant-dashboard.component.ts:9:15:
+      9 │   templateUrl: './participant-dashboard.component.html',
+        ╵                ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+
+✘ [ERROR] TS6234: This expression is not callable because it is a 'get' accessor. Did you mean to use it without '()'?
+  Type 'AppNotification[]' has no call signatures. [plugin angular-compiler]
+
+    /work/src/app/features/participant-dashboard.component.html:126:28:
+      126 │ ...  @for (notification of myNotifications(); track notification....
+          ╵                            ~~~~~~~~~~~~~~~
+
+  Error occurs in the template of component ParticipantDashboardComponent.
+
+    /work/src/app/features/participant-dashboard.component.ts:9:15:
+      9 │   templateUrl: './participant-dashboard.component.html',
+        ╵                ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+
+✘ [ERROR] TS6234: This expression is not callable because it is a 'get' accessor. Did you mean to use it without '()'?
+  Type 'HistoryEntry[]' has no call signatures. [plugin angular-compiler]
+
+    /work/src/app/features/participant-dashboard.component.html:153:9:
+      153 │     @if (myHistory().length === 0) {
+          ╵          ~~~~~~~~~
+
+  Error occurs in the template of component ParticipantDashboardComponent.
+
+    /work/src/app/features/participant-dashboard.component.ts:9:15:
+      9 │   templateUrl: './participant-dashboard.component.html',
+        ╵                ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+
+✘ [ERROR] TS6234: This expression is not callable because it is a 'get' accessor. Did you mean to use it without '()'?
+  Type 'HistoryEntry[]' has no call signatures. [plugin angular-compiler]
+
+    /work/src/app/features/participant-dashboard.component.html:156:19:
+      156 │     @for (entry of myHistory(); track entry.id) {
+          ╵                    ~~~~~~~~~
+
+  Error occurs in the template of component ParticipantDashboardComponent.
+
+    /work/src/app/features/participant-dashboard.component.ts:9:15:
+      9 │   templateUrl: './participant-dashboard.component.html',
+        ╵                ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+
+[ELIFECYCLE] Command failed with exit code 1.
+[0m
+[0m← [0mEdit src/app/features/organizer-dashboard.component.html
+Index: /work/src/app/features/organizer-dashboard.component.html
+===================================================================
+--- /work/src/app/features/organizer-dashboard.component.html
++++ /work/src/app/features/organizer-dashboard.component.html
+@@ -118,11 +118,11 @@
+     </tbody>
+   </table>
+ </div>
+ <p class="hint">減員しても既存の確定・有効な取り置きは残ります。超過中は新規確定と繰り上げを停止します。</p>
+-@if (activeOffers().length > 0) {
++@if (activeOffers.length > 0) {
+   <div class="offer-mini-list">
+-    @for (offer of activeOffers(); track offer.id) {
++    @for (offer of activeOffers; track offer.id) {
+       <span>
+         {{ participantName(offer.participantId) }} / {{ store.trackLabel(offer.trackId) }} /
+         期限 {{ store.formatTime(offer.expiresAt) }}
+       </span>
+
+[0m
+[0m← [0mEdit src/app/features/participant-dashboard.component.html
+Index: /work/src/app/features/participant-dashboard.component.html
+===================================================================
+--- /work/src/app/features/participant-dashboard.component.html
++++ /work/src/app/features/participant-dashboard.component.html
+@@ -1,9 +1,9 @@
+ <section class="dashboard participant-dashboard">
+   <div class="section-heading">
+     <div>
+       <p class="eyebrow">参加者画面</p>
+-      <h2>{{ participant()?.name }} さんの申込・通知</h2>
++      <h2>{{ participant?.name }} さんの申込・通知</h2>
+     </div>
+     <span class="phase-badge">{{ store.phase() }}</span>
+   </div>
+ 
+
+[0m
+[0m← [0mEdit src/app/features/participant-dashboard.component.html
+Index: /work/src/app/features/participant-dashboard.component.html
+===================================================================
+--- /work/src/app/features/participant-dashboard.component.html
++++ /work/src/app/features/participant-dashboard.component.html
+@@ -14,12 +14,12 @@
+ <div class="participant-grid">
+   <article class="panel">
+     <div class="panel-title">
+       <h3>イベント本体</h3>
+-      <span class="muted">申込番号 {{ eventApplication()?.code ?? '未申込' }}</span>
++      <span class="muted">申込番号 {{ eventApplication?.code ?? '未申込' }}</span>
+     </div>
+ 
+-    @if (eventApplication(); as application) {
++    @if (eventApplication; as application) {
+       <div class="summary-card">
+         <strong>{{ store.trackLabel(application.trackId) }}</strong>
+         <span class="status status-{{ application.status }}">{{ applicationStatus(application) }}</span>
+         <span>申込番号: {{ application.code }}</span>
+
+[0m
+[0m← [0mEdit src/app/features/organizer-dashboard.component.html
+Index: /work/src/app/features/organizer-dashboard.component.html
+===================================================================
+--- /work/src/app/features/organizer-dashboard.component.html
++++ /work/src/app/features/organizer-dashboard.component.html
+@@ -144,11 +144,11 @@
+   <button type="button" class="demo-button" (click)="loadLotteryDemo()">抽選デモデータを読み込む</button>
+ </div>
+ <p class="hint">方式変更は募集開始前のみ。現在の方式: {{ store.state().localAllocation === 'lottery' ? '抽選' : '先着' }}</p>
+ 
+-@if (lotteryApplications().length > 0) {
++@if (lotteryApplications.length > 0) {
+   <div class="candidate-list">
+-    @for (application of lotteryApplications(); track application.id) {
++    @for (application of lotteryApplications; track application.id) {
+       <label>
+         <input
+           type="checkbox"
+           [ngModel]="drawCandidates[application.participantId] ?? false"
+
+[0m
+[0m← [0mEdit src/app/features/participant-dashboard.component.html
+Index: /work/src/app/features/participant-dashboard.component.html
+===================================================================
+--- /work/src/app/features/participant-dashboard.component.html
++++ /work/src/app/features/participant-dashboard.component.html
+@@ -67,12 +67,12 @@
+ <div class="panel-title">
+   <h3>案内への回答</h3>
+   <span class="muted">回答期限は {{ store.formatTime(store.state().settings.recruitmentDeadline) }}</span>
+ </div>
+-@if (myOffers().length === 0) {
++@if (myOffers.length === 0) {
+   <p class="empty-state">回答できる案内はありません。</p>
+ }
+-@for (offer of myOffers(); track offer.id) {
++@for (offer of myOffers; track offer.id) {
+   <div class="offer-card">
+     <div>
+       <strong>{{ store.trackLabel(offer.trackId) }}</strong>
+       <span class="status status-{{ offer.status }}">{{ offerStatus(offer) }}</span>
+
+[0m
+[0m← [0mEdit src/app/features/organizer-dashboard.component.html
+Index: /work/src/app/features/organizer-dashboard.component.html
+===================================================================
+--- /work/src/app/features/organizer-dashboard.component.html
++++ /work/src/app/features/organizer-dashboard.component.html
+@@ -232,9 +232,9 @@
+ </div>
+ <div class="action-row">
+   <button type="button" class="secondary" (click)="transferReservedSeat()">未使用の確保枠を一般枠へ移管</button>
+ </div>
+-@for (application of participantApplications(); track application.id) {
++@for (application of participantApplications; track application.id) {
+   @if (application.trackId === 'local-reserved') {
+     <div class="summary-card compact">
+       <strong>{{ participantName(application.participantId) }}</strong>
+       <span class="status status-{{ application.status }}">{{ applicationStatus(application) }}</span>
+
+[0m
+[0m← [0mEdit src/app/features/participant-dashboard.component.html
+Index: /work/src/app/features/participant-dashboard.component.html
+===================================================================
+--- /work/src/app/features/participant-dashboard.component.html
++++ /work/src/app/features/participant-dashboard.component.html
+@@ -102,9 +102,9 @@
+   </div>
+ } @else {
+   <p class="empty-state">現地確定後に申し込めます。</p>
+ }
+-@for (application of myHandsOnApplications(); track application.id) {
++@for (application of myHandsOnApplications; track application.id) {
+   <div class="summary-card compact">
+     <strong>{{ store.trackLabel(application.trackId) }}</strong>
+     <span class="status status-{{ application.status }}">{{ applicationStatus(application) }}</span>
+     <span>{{ application.code }}</span>
+
+[0m
+[0m← [0mEdit src/app/features/organizer-dashboard.component.html
+Index: /work/src/app/features/organizer-dashboard.component.html
+===================================================================
+--- /work/src/app/features/organizer-dashboard.component.html
++++ /work/src/app/features/organizer-dashboard.component.html
+@@ -297,9 +297,9 @@
+   <input type="search" [(ngModel)]="checkinQuery" placeholder="G-0001 または 山田 太郎" />
+ </label>
+ @if (checkinQuery) {
+   <div class="search-results">
+-    @for (result of checkinResults(); track result.application.id) {
++    @for (result of checkinResults; track result.application.id) {
+       <div class="summary-card compact">
+         <div>
+           <strong>{{ result.participantName }}</strong>
+           <span>{{ result.application.code }} / {{ store.trackLabel(result.application.trackId) }}</span>
+
+[0m
+[0m← [0mEdit src/app/features/participant-dashboard.component.html
+Index: /work/src/app/features/participant-dashboard.component.html
+===================================================================
+--- /work/src/app/features/participant-dashboard.component.html
++++ /work/src/app/features/participant-dashboard.component.html
+@@ -117,14 +117,14 @@
+ 
+ <article class="panel">
+   <div class="panel-title">
+     <h3>アプリ内通知</h3>
+-    <span class="muted">{{ myNotifications().length }} 件</span>
++    <span class="muted">{{ myNotifications.length }} 件</span>
+   </div>
+-  @if (myNotifications().length === 0) {
++  @if (myNotifications.length === 0) {
+     <p class="empty-state">通知はありません。</p>
+   }
+-  @for (notification of myNotifications(); track notification.id) {
++  @for (notification of myNotifications; track notification.id) {
+     <div class="notification-card" [class.unread]="!notification.readAt">
+       <div>
+         <strong>{{ notification.title }}</strong>
+         <span class="status">{{ notificationStatus(notification) }}</span>
+
+[0m
+[0m← [0mEdit src/app/features/organizer-dashboard.component.html
+Index: /work/src/app/features/organizer-dashboard.component.html
+===================================================================
+--- /work/src/app/features/organizer-dashboard.component.html
++++ /work/src/app/features/organizer-dashboard.component.html
+@@ -424,9 +424,9 @@
+ <thead>
+   <tr><th>時刻</th><th>操作者</th><th>操作</th><th>変更内容</th><th>影響</th></tr>
+ </thead>
+ <tbody>
+-  @for (entry of history(); track entry.id) {
++  @for (entry of history; track entry.id) {
+     <tr>
+       <td>{{ store.formatTime(entry.at) }}</td>
+       <td>{{ entry.actorName }}</td>
+       <td><strong>{{ entry.action }}</strong></td>
+
+[0m
+[0m← [0mEdit src/app/features/participant-dashboard.component.html
+Index: /work/src/app/features/participant-dashboard.component.html
+===================================================================
+--- /work/src/app/features/participant-dashboard.component.html
++++ /work/src/app/features/participant-dashboard.component.html
+@@ -149,12 +149,12 @@
+ <div class="panel-title">
+   <h3>自分の操作履歴</h3>
+   <span class="muted">通知とは別の履歴</span>
+ </div>
+-@if (myHistory().length === 0) {
++@if (myHistory.length === 0) {
+   <p class="empty-state">履歴はありません。</p>
+ }
+-@for (entry of myHistory(); track entry.id) {
++@for (entry of myHistory; track entry.id) {
+   <div class="history-row">
+     <time>{{ store.formatTime(entry.at) }}</time>
+     <div>
+       <strong>{{ entry.action }}</strong>
+
+[0m
+[0m$ [0mpnpm build
+$ ng build
+❯ Building...
+✔ Building...
+Initial chunk files | Names         |  Raw size | Estimated transfer size
+main-ON7IPJOF.js    | main          | 366.96 kB |                87.79 kB
+styles-JLBZAUC7.css | styles        |  11.16 kB |                 2.84 kB
+
+                    | Initial total | 378.13 kB |                90.63 kB
+
+Application bundle generation complete. [26.121 seconds] - 2026-12-11T08:17:04.004Z
+
+Output location: /work/dist/meetup-hub
+[0m
+[0m← [0mWrite src/app/core/meetup-store.service.spec.ts
+Wrote file successfully.
+[0m
+ドメイン操作を画面と同じストアAPIで検証する自動テストを追加します。必須7シナリオに加え、締切処理・申込重複防止・当日枠の復活防止も覆盖します。
+[0m← [0mWrite src/app/app.spec.ts
+Wrote file successfully.
+[0m
+[0m$ [0mpnpm test
+$ ng test --watch=false
+❯ Building...
+✔ Building...
+Application bundle generation complete. [10.230 seconds] - 2026-12-11T08:17:44.149Z
+
+
+[1m[30m[46m RUN [49m[39m[22m [36mv5.1.2 [39m[90m/work[39m
+
+ [31m❯[39m [30m[46m meetup-hub [49m[39m src/app/core/meetup-store.service.spec.ts [2m([22m[2m14 tests[22m[2m | [22m[31m1 failed[39m[2m)[22m[32m 177[2mms[22m[39m
+   [31m❯[39m MeetupStore [2m(14)[22m
+[31m     [31m×[31m 片側のハンズオン確定で別枠の取り置きを解放する[39m[32m 17[2mms[22m[39m
+
+[31m⎯⎯⎯⎯⎯⎯⎯[39m[1m[41m Failed Tests 1 [49m[22m[31m⎯⎯⎯⎯⎯⎯⎯[39m
+
+[41m[1m FAIL [22m[49m [30m[46m meetup-hub [49m[39m src/app/core/meetup-store.service.spec.ts[2m > [22mMeetupStore[2m > [22m片側のハンズオン確定で別枠の取り置きを解放する
+[31m[1mError[22m: Application not found: B/hands-on-y[39m
+[36m [2m❯[22m applicationFor src/app/core/meetup-store.service.spec.ts:[2m241:13[22m[39m
+    [90m239|[39m       )[33m;[39m
+    [90m240|[39m     [35mif[39m ([33m![39mapplication) {
+    [90m241|[39m       throw new Error(`Application not found: ${participantId}/${track…
+    [90m   |[39m             [31m^[39m
+    [90m242|[39m     }
+    [90m243|[39m     [35mreturn[39m application[33m;[39m
+[90m [2m❯[22m src/app/core/meetup-store.service.spec.ts:[2m80:29[22m[39m
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯[22m[39m
+
+
+[2m Test Files [22m [1m[31m1 failed[39m[22m[2m | [22m[1m[32m1 passed[39m[22m[90m (2)[39m
+[2m      Tests [22m [1m[31m1 failed[39m[22m[2m | [22m[1m[32m15 passed[39m[22m[90m (16)[39m
+[2m   Start at [22m 08:17:46
+[2m   Duration [22m 21.21s[2m (environment 51%, setup 34%, transform 9%, tests 4%, import 2%, worker 1%)[22m
+
+[ELIFECYCLE] Test failed. See above for more details.
+[0m
+[0m← [0mEdit src/app/core/meetup-store.service.spec.ts
+Index: /work/src/app/core/meetup-store.service.spec.ts
+===================================================================
+--- /work/src/app/core/meetup-store.service.spec.ts
++++ /work/src/app/core/meetup-store.service.spec.ts
+@@ -232,9 +232,9 @@
+   .state()
+   .applications.find(
+     (item) =>
+       item.participantId === participantId &&
+-      item.scope === 'event' &&
++      item.scope === (trackId.startsWith('hands-on') ? 'hands-on' : 'event') &&
+       item.trackId === trackId &&
+       item.status !== 'cancelled',
+   );
+ if (!application) {
+
+[0m
+[0m$ [0mpnpm test
+$ ng test --watch=false
+❯ Building...
+✔ Building...
+Application bundle generation complete. [11.710 seconds] - 2026-12-11T08:18:33.274Z
+
+
+[1m[30m[46m RUN [49m[39m[22m [36mv5.1.2 [39m[90m/work[39m
+
+ [31m❯[39m [30m[46m meetup-hub [49m[39m src/app/core/meetup-store.service.spec.ts [2m([22m[2m14 tests[22m[2m | [22m[31m1 failed[39m[2m)[22m[32m 172[2mms[22m[39m
+   [31m❯[39m MeetupStore [2m(14)[22m
+[31m     [31m×[31m 片側のハンズオン確定で別枠の取り置きを解放する[39m[32m 21[2mms[22m[39m
+
+[31m⎯⎯⎯⎯⎯⎯⎯[39m[1m[41m Failed Tests 1 [49m[22m[31m⎯⎯⎯⎯⎯⎯⎯[39m
+
+[41m[1m FAIL [22m[49m [30m[46m meetup-hub [49m[39m src/app/core/meetup-store.service.spec.ts[2m > [22mMeetupStore[2m > [22m片側のハンズオン確定で別枠の取り置きを解放する
+[31m[1mError[22m: Offer not found: B[39m
+[36m [2m❯[22m latestOffer src/app/core/meetup-store.service.spec.ts:[2m252:13[22m[39m
+    [90m250|[39m       .sort((left, right) => right.createdAt - left.createdAt || right…
+    [90m251|[39m     [35mif[39m ([33m![39moffer) {
+    [90m252|[39m       [35mthrow[39m [35mnew[39m [33mError[39m([32m`Offer not found: [39m[36m${[39mparticipantId[36m}[39m[32m`[39m)[33m;[39m
+    [90m   |[39m             [31m^[39m
+    [90m253|[39m     }
+    [90m254|[39m     [35mreturn[39m offer[33m;[39m
+[90m [2m❯[22m src/app/core/meetup-store.service.spec.ts:[2m86:20[22m[39m
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯[22m[39m
+
+
+[2m Test Files [22m [1m[31m1 failed[39m[22m[2m | [22m[1m[32m1 passed[39m[22m[90m (2)[39m
+[2m      Tests [22m [1m[31m1 failed[39m[22m[2m | [22m[1m[32m15 passed[39m[22m[90m (16)[39m
+[2m   Start at [22m 08:18:38
+[2m   Duration [22m 11.56s[2m (environment 70%, setup 19%, tests 4%, import 3%, transform 3%)[22m
+
+[ELIFECYCLE] Test failed. See above for more details.
+[0m
+[0m← [0mEdit src/app/core/meetup-store.service.spec.ts
+Index: /work/src/app/core/meetup-store.service.spec.ts
+===================================================================
+--- /work/src/app/core/meetup-store.service.spec.ts
++++ /work/src/app/core/meetup-store.service.spec.ts
+@@ -68,8 +68,10 @@
+   ).toHaveLength(1);
+ });
+ 
+ it('片側のハンズオン確定で別枠の取り置きを解放する', () => {
++  store.setActor('B');
++  store.applyHandsOn('B', 'hands-on-x');
+   store.setActor('A');
+   store.cancelApplication(applicationFor('A', 'local-general').id);
+ 
+   store.setActor('C');
+
+[0m
+[0m$ [0mpnpm test
+$ ng test --watch=false
+❯ Building...
+✔ Building...
+Application bundle generation complete. [10.052 seconds] - 2026-12-11T08:19:15.022Z
+
+
+[1m[30m[46m RUN [49m[39m[22m [36mv5.1.2 [39m[90m/work[39m
+
+ [31m❯[39m [30m[46m meetup-hub [49m[39m src/app/core/meetup-store.service.spec.ts [2m([22m[2m14 tests[22m[2m | [22m[31m1 failed[39m[2m)[22m[32m 170[2mms[22m[39m
+   [31m❯[39m MeetupStore [2m(14)[22m
+[31m     [31m×[31m 片側のハンズオン確定で別枠の取り置きを解放する[39m[32m 11[2mms[22m[39m
+
+[31m⎯⎯⎯⎯⎯⎯⎯[39m[1m[41m Failed Tests 1 [49m[22m[31m⎯⎯⎯⎯⎯⎯⎯[39m
+
+[41m[1m FAIL [22m[49m [30m[46m meetup-hub [49m[39m src/app/core/meetup-store.service.spec.ts[2m > [22mMeetupStore[2m > [22m片側のハンズオン確定で別枠の取り置きを解放する
+[31m[1mError[22m: Offer not found: B[39m
+[36m [2m❯[22m latestOffer src/app/core/meetup-store.service.spec.ts:[2m254:13[22m[39m
+    [90m252|[39m       .sort((left, right) => right.createdAt - left.createdAt || right…
+    [90m253|[39m     [35mif[39m ([33m![39moffer) {
+    [90m254|[39m       [35mthrow[39m [35mnew[39m [33mError[39m([32m`Offer not found: [39m[36m${[39mparticipantId[36m}[39m[32m`[39m)[33m;[39m
+    [90m   |[39m             [31m^[39m
+    [90m255|[39m     }
+    [90m256|[39m     [35mreturn[39m offer[33m;[39m
+[90m [2m❯[22m src/app/core/meetup-store.service.spec.ts:[2m88:20[22m[39m
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯[22m[39m
+
+
+[2m Test Files [22m [1m[31m1 failed[39m[22m[2m | [22m[1m[32m1 passed[39m[22m[90m (2)[39m
+[2m      Tests [22m [1m[31m1 failed[39m[22m[2m | [22m[1m[32m15 passed[39m[22m[90m (16)[39m
+[2m   Start at [22m 08:19:16
+[2m   Duration [22m 12.43s[2m (environment 69%, setup 19%, import 5%, tests 5%, transform 3%)[22m
+
+[ELIFECYCLE] Test failed. See above for more details.
+[0m
+[0m→ [0mRead src/app/core/meetup-store.service.spec.ts[90m [limit=36, offset=68][0m
+[0m
+[0m← [0mEdit src/app/core/meetup-store.service.spec.ts
+Index: /work/src/app/core/meetup-store.service.spec.ts
+===================================================================
+--- /work/src/app/core/meetup-store.service.spec.ts
++++ /work/src/app/core/meetup-store.service.spec.ts
+@@ -68,23 +68,25 @@
+   ).toHaveLength(1);
+ });
+ 
+ it('片側のハンズオン確定で別枠の取り置きを解放する', () => {
+-  store.setActor('B');
+-  store.applyHandsOn('B', 'hands-on-x');
+-  store.setActor('A');
+-  store.cancelApplication(applicationFor('A', 'local-general').id);
++  store.changeCapacity('local-general', 3);
++  store.setActor('F');
++  store.applyEvent('F', 'local-general');
+ 
+-  store.setActor('C');
+-  store.acceptOffer(latestOffer('C').id);
+-  store.applyHandsOn('C', 'hands-on-y');
+-
+   store.setActor('B');
+   store.cancelApplication(applicationFor('B', 'hands-on-y').id);
++  store.setActor('F');
++  store.applyHandsOn('F', 'hands-on-y');
++
++  store.setActor('B');
++  store.applyHandsOn('B', 'hands-on-x');
+   store.applyHandsOn('B', 'hands-on-y');
+ 
+-  store.setActor('C');
+-  store.cancelApplication(applicationFor('C', 'local-general').id);
++  store.setActor('A');
++  store.cancelApplication(applicationFor('A', 'hands-on-x').id);
++  store.setActor('F');
++  store.cancelApplication(applicationFor('F', 'hands-on-y').id);
+ 
+   const xOffer = latestOffer('B', 'hands-on-x');
+   const yOffer = latestOffer('B', 'hands-on-y');
+   expect(xOffer.status).toBe('active');
+
+[0m
+[0m← [0mEdit src/app/core/meetup-store.service.spec.ts
+Index: /work/src/app/core/meetup-store.service.spec.ts
+===================================================================
+--- /work/src/app/core/meetup-store.service.spec.ts
++++ /work/src/app/core/meetup-store.service.spec.ts
+@@ -68,11 +68,11 @@
+   ).toHaveLength(1);
+ });
+ 
+ it('片側のハンズオン確定で別枠の取り置きを解放する', () => {
+-  store.changeCapacity('local-general', 3);
++  store.issueInvitation('F');
+   store.setActor('F');
+-  store.applyEvent('F', 'local-general');
++  store.acceptOffer(latestOffer('F').id);
+ 
+   store.setActor('B');
+   store.cancelApplication(applicationFor('B', 'hands-on-y').id);
+   store.setActor('F');
+
+[0m
+[0m$ [0mpnpm test
+$ ng test --watch=false
+❯ Building...
+✔ Building...
+Application bundle generation complete. [5.880 seconds] - 2026-12-11T08:19:51.685Z
+
+
+[1m[30m[46m RUN [49m[39m[22m [36mv5.1.2 [39m[90m/work[39m
+
+
+[2m Test Files [22m [1m[32m2 passed[39m[22m[90m (2)[39m
+[2m      Tests [22m [1m[32m16 passed[39m[22m[90m (16)[39m
+[2m   Start at [22m 08:19:53
+[2m   Duration [22m 6.85s[2m (environment 61%, setup 20%, transform 11%, tests 5%, import 3%)[22m
+[0m
+[0m← [0mEdit src/app/features/participant-dashboard.component.html
+Index: /work/src/app/features/participant-dashboard.component.html
+===================================================================
+--- /work/src/app/features/participant-dashboard.component.html
++++ /work/src/app/features/participant-dashboard.component.html
+@@ -13,8 +13,23 @@
+ 
+ <div class="participant-grid">
+   <article class="panel">
+     <div class="panel-title">
++      <h3>開催情報</h3>
++      <span class="muted">{{ store.state().settings.localMode === 'online-only' ? 'オンラインのみ' : '現地 + オンライン' }}</span>
++    </div>
++    <div class="summary-card">
++      <strong>{{ store.state().settings.venue }}</strong>
++      <span>{{ store.state().settings.date }}</span>
++      <span>受付開始: {{ store.formatTime(store.state().settings.checkInStart) }}</span>
++      @if (store.state().settings.localMode === 'online-only') {
++        <span class="danger-text">現地開催は中止されています。対象者は募集締切前ならオンラインへ申し込めます。</span>
++      }
++    </div>
++  </article>
++
++  <article class="panel">
++    <div class="panel-title">
+       <h3>イベント本体</h3>
+       <span class="muted">申込番号 {{ eventApplication?.code ?? '未申込' }}</span>
+     </div>
+ 
+
+[0m
+[0m← [0mEdit src/app/app.ts
+Index: /work/src/app/app.ts
+===================================================================
+--- /work/src/app/app.ts
++++ /work/src/app/app.ts
+@@ -1,7 +1,6 @@
+ import { Component, computed, inject, signal } from '@angular/core';
+ import { FormsModule } from '@angular/forms';
+-import { Application } from './core/meetup.models';
+ import { MeetupStore } from './core/meetup-store.service';
+ import { OrganizerDashboardComponent } from './features/organizer-dashboard.component';
+ import { ParticipantDashboardComponent } from './features/participant-dashboard.component';
+ 
+
+[0m
+[0m← [0mEdit src/app/app.ts
+Index: /work/src/app/app.ts
+===================================================================
+--- /work/src/app/app.ts
++++ /work/src/app/app.ts
+@@ -63,17 +63,13 @@
+ }
+ 
+ demoAcceptD(): void {
+   this.store.setActor('D');
+-  const offer = this.store
+-    .state()
+-    .offers.filter((item) => item.participantId === 'C' && item.scope === 'event' && item.status === 'active')
+-    .sort((left, right) => right.createdAt - left.createdAt)[0];
+   const dOffer = this.store
+     .state()
+     .offers.filter((item) => item.participantId === 'D' && item.scope === 'event' && item.status === 'active')
+     .sort((left, right) => right.createdAt - left.createdAt)[0];
+-  this.showDemo(this.store.acceptOffer((dOffer ?? offer)?.id ?? ''));
++  this.showDemo(this.store.acceptOffer(dOffer?.id ?? ''));
+ }
+ 
+ private showDemo(result: { ok: boolean; message: string }): void {
+   this.demoMessage.set(result.message);
+
+[0m
+[0m← [0mEdit src/app/features/organizer-dashboard.component.html
+Index: /work/src/app/features/organizer-dashboard.component.html
+===================================================================
+--- /work/src/app/features/organizer-dashboard.component.html
++++ /work/src/app/features/organizer-dashboard.component.html
+@@ -431,10 +431,24 @@
+       <td>{{ entry.actorName }}</td>
+       <td><strong>{{ entry.action }}</strong></td>
+       <td>{{ entry.summary }}</td>
+       <td>
+-        枠 {{ entry.affected.trackIds.join(', ') || 'なし' }}<br />
+-        申込 {{ entry.affected.applicationIds.length }}件 / 案内 {{ entry.affected.offerIds.length }}件 / 参加者 {{ entry.affected.participantIds.length }}名
++        <div class="affected-list">
++          <span>
++            枠:
++            @for (trackId of entry.affected.trackIds; track trackId) {
++              {{ store.trackLabel(trackId) }} / 
++            }
++          </span>
++          <small>申込: {{ entry.affected.applicationIds.join(', ') || 'なし' }}</small>
++          <small>案内: {{ entry.affected.offerIds.join(', ') || 'なし' }}</small>
++          <small>
++            参加者:
++            @for (participantId of entry.affected.participantIds; track participantId) {
++              {{ participantName(participantId) }} / 
++            }
++          </small>
++        </div>
+       </td>
+     </tr>
+   }
+ </tbody>
+
+[0m
+[0m← [0mEdit src/styles.css
+Index: /work/src/styles.css
+===================================================================
+--- /work/src/styles.css
++++ /work/src/styles.css
+@@ -818,8 +818,14 @@
+ .history-table {
+   max-height: 520px;
+ }
+ 
++.affected-list {
++  display: grid;
++  gap: 0.18rem;
++  min-width: 190px;
++}
++
+ .app-footer {
+   display: flex;
+   justify-content: space-between;
+   gap: 1rem;
+
+[0m
+[0m← [0mEdit src/app/features/participant-dashboard.component.ts
+Index: /work/src/app/features/participant-dashboard.component.ts
+===================================================================
+--- /work/src/app/features/participant-dashboard.component.ts
++++ /work/src/app/features/participant-dashboard.component.ts
+@@ -38,8 +38,12 @@
+ get myHandsOnApplications(): Application[] {
+   return this.myApplications.filter((application) => application.scope === 'hands-on');
+ }
+ 
++get myEventApplications(): Application[] {
++  return this.myApplications.filter((application) => application.scope === 'event');
++}
++
+ get myOffers(): Offer[] {
+   const participant = this.participant;
+   if (!participant) {
+     return [];
+
+[0m
+[0m← [0mEdit src/app/features/participant-dashboard.component.html
+Index: /work/src/app/features/participant-dashboard.component.html
+===================================================================
+--- /work/src/app/features/participant-dashboard.component.html
++++ /work/src/app/features/participant-dashboard.component.html
+@@ -75,8 +75,21 @@
+       <p class="hint">現地一般枠は抽選方式です。申込后会席数ではなく抽選結果で確定します。</p>
+     }
+     <p class="hint">現地・オンライン・招待など、イベント本体の有効な申込は同時に1件までです。</p>
+   }
++
++  @if (myEventApplications.length > 1 || (myEventApplications.length === 1 && !eventApplication)) {
++    <h4 class="history-subheading">イベント本体の申込履歴</h4>
++    @for (application of myEventApplications; track application.id) {
++      <div class="summary-card compact">
++        <div>
++          <strong>{{ store.trackLabel(application.trackId) }}</strong>
++          <span>{{ application.code }}</span>
++        </div>
++        <span class="status status-{{ application.status }}">{{ applicationStatus(application) }}</span>
++      </div>
++    }
++  }
+ </article>
+ 
+ <article class="panel">
+   <div class="panel-title">
+
+[0m
+[0m← [0mEdit src/styles.css
+Index: /work/src/styles.css
+===================================================================
+--- /work/src/styles.css
++++ /work/src/styles.css
+@@ -498,8 +498,13 @@
+   color: var(--muted);
+   font-size: 0.78rem;
+ }
+ 
++.history-subheading {
++  margin: 0.85rem 0 0.35rem;
++  color: #566176;
++}
++
+ .empty-state {
+   padding: 1rem;
+   border: 1px dashed #d4dae5;
+   border-radius: 9px;
+
+[0m
+[0m→ [0mRead README.md[90m [limit=200, offset=1][0m
+[0m✱ [0mGlob "pnpm-lock.yaml"[90m in . · 1 match[0m
+[0m
+[0m$ [0mpnpm list @angular/core @angular/cli @angular/build typescript --depth 0 && node --version && pnpm --version
+Legend: production dependency, optional only, dev only
+
+meetup-hub@0.0.0 /work (PRIVATE)
+│
+│   dependencies:
+├── @angular/core@22.3.3
+│
+│   devDependencies:
+├── @angular/build@22.3.1
+├── @angular/cli@22.3.1
+└── typescript@6.0.3
+
+4 packages
+v24.24.0
+12.28.0
+[0m
+[0m✱ [0mGrep "^  it\("[90m in src/app · 16 matches[0m
+[0m✱ [0mGrep "^  (occupancy|advanceClock|cancelApplication|acceptOffer|changeCapacity|publishLottery|publishVenue|checkInReason|executeBulkCheckin|markAbsent|admitSameDay|promoteWaiters|venueTarget|fingerprint)\("[90m in src/app/core · 10 matches[0m
+[0m✱ [0mGrep "^  (demoCancelA|demoAdvanceTen|demoRejectOldC|demoAcceptD|previewVenue|prepareAbsence|confirmAbsence|executeBulk)\("[90m in src/app · 9 matches[0m
+[0m✱ [0mGrep "private (promoteWaiters|venueTarget|fingerprint|checkInReason|bulkRows|closeRecruitment|expireDueOffers)"[90m in src/app/core · 7 matches[0m
+[0m
+[0m← [0mWrite README.md
+Wrote file successfully.
+[0m
+[0m← [0mEdit README.md
+Index: /work/README.md
+===================================================================
+--- /work/README.md
++++ /work/README.md
+@@ -86,9 +86,9 @@
+ - **選んだ理由**: 取り消し・承諾・締切を独立した画面処理に分けず、共通の`promoteWaiters()`へ「枠・scope・時刻・対象」を渡します。波及先には同じ`affected`識別子集合を付けるため、Aのキャンセル→席の解放→Cへの通知を履歴から追えます。時計を進める場合は、次に起こる期限を1件ずつ処理するため、途中の発生順序が崩れません。
+ 
+ ### 3. 古い操作を止める処理
+ 
+-- **再現する操作**: 抽選プレビュー後に定員を変更して公開 pomission、開いた欠席確認画面の前に別のスタッフが受付、古いCの通知を承諾、古い会場変更プレビューを公開します。いずれも最新状態確認で拒否されます。
++- **再現する操作**: 抽選プレビュー後に定員を変更して公開を試みる、開いた欠席確認画面の前に別のスタッフが受付する、古いCの通知を承諾する、古い会場変更プレビューを公開する。いずれも最新状態確認で拒否されます。
+ - **コードのパスと関数名**: `src/app/core/meetup-store.service.ts`の`acceptOffer()`（428行）、`publishLottery()`（748行）、`publishVenue()`（1011行）、`markAbsent()`（1258行）、private `fingerprint()`（1742行）。
+ - **選んだ理由**: 画面表示時の値ではなく、確定操作の時点で有効期限・対象ID・状態・fingerprintを再計算します。人数だけでなく対象IDもfingerprintに含めるため、同じ人数で対象者が入れ替わった場合も再確認を要求します。公開済み抽選・会場変更は公開IDで冪等処理し、通知を二重生成しません。
+ 
+ ## 次回の変更候補: 抽選当選者にも回答期限を付ける
+
+[0m
+[0m← [0mEdit README.md
+Index: /work/README.md
+===================================================================
+--- /work/README.md
++++ /work/README.md
+@@ -125,9 +125,9 @@
+ - 先着・抽選、決定性プレビュー、公開冪等性、招待、取消待ち、繰り上げ
+ - 参加方法変更、締切処理、ハンズオン操作、定員増減と超過表示
+ - 会場変更・オンラインのみ切替、影響プレビューと公開時再確認
+ - 検索受付、二重受付防止、一括受付、CSV、当日枠・欠席扱い
+-- 通知の既読/回答済み分離、関連ID付き操作履歴、localStorage保存/復原則外した初期化
++- 通知の既読/回答済み分離、関連ID付き操作履歴、localStorage保存/復元、初期データへのリセット
+ - 別タブの`storage`イベントによる状態同期とrevisionによる古い操作拒否
+ 
+ ### 仕様どおり意図的に未実装
+ 
+
+[0m
+[0m← [0mEdit package.json
+Index: /work/package.json
+===================================================================
+--- /work/package.json
++++ /work/package.json
+@@ -9,8 +9,11 @@
+   "test": "ng test --watch=false"
+ },
+ "private": true,
+ "packageManager": "pnpm@12.28.0",
++"engines": {
++  "node": ">=24.15.0 <25"
++},
+ "dependencies": {
+   "@angular/common": "22.3.3",
+   "@angular/compiler": "22.3.3",
+   "@angular/core": "22.3.3",
+
+[0m
+[0m← [0mEdit src/app/core/meetup-store.service.ts
+Index: /work/src/app/core/meetup-store.service.ts
+===================================================================
+--- /work/src/app/core/meetup-store.service.ts
++++ /work/src/app/core/meetup-store.service.ts
+@@ -886,10 +886,11 @@
+ const reservedOccupancy = this.occupancy('local-reserved', state);
+ if (state.tracks['local-reserved'].capacity <= 0) {
+   return { ok: false, message: '移管できる確保枠がありません。' };
+ }
+-if (reservedOccupancy > 0) {
+-  return { ok: false, message: '使用中の確保枠は一般枠へ移管できません。' };
++const unusedReservedSeats = state.tracks['local-reserved'].capacity - reservedOccupancy;
++if (unusedReservedSeats <= 0) {
++  return { ok: false, message: '未使用の確保枠がありません。' };
+ }
+ if (state.now >= state.settings.recruitmentDeadline) {
+   return { ok: false, message: '募集締切後は枠を移管できません。' };
+ }
+
+[0m
+[0m← [0mEdit src/app/core/meetup-store.service.ts
+Index: /work/src/app/core/meetup-store.service.ts
+===================================================================
+--- /work/src/app/core/meetup-store.service.ts
++++ /work/src/app/core/meetup-store.service.ts
+@@ -1394,12 +1394,25 @@
+ const affected = this.emptyAffected();
+ for (const application of activeApplications) {
+   application.status = 'cancelled';
+   application.cancelledAt = at;
++  const hasActiveOffer = state.offers.some(
++    (offer) => offer.applicationId === application.id && offer.status === 'active',
++  );
+   application.offerId = undefined;
+   affected.applicationIds.push(application.id);
+   affected.participantIds.push(application.participantId);
+   affected.trackIds.push(application.trackId);
++  if (!hasActiveOffer) {
++    this.notify(
++      state,
++      application.participantId,
++      'expired',
++      '募集締切による終了',
++      '募集締切により、待ち・抽選応募・取り置きが終了しました。確定済みの申込は維持されます。',
++      application,
++    );
++  }
+ }
+ for (const offer of state.offers.filter((item) => item.status === 'active')) {
+   offer.status = 'expired';
+   offer.respondedAt = at;
+
+[0m
+[0m→ [0mRead src/app/core/meetup-store.service.ts[90m [limit=84, offset=1380][0m
+[0m
+[0m← [0mEdit src/app/features/participant-dashboard.component.ts
+Index: /work/src/app/features/participant-dashboard.component.ts
+===================================================================
+--- /work/src/app/features/participant-dashboard.component.ts
++++ /work/src/app/features/participant-dashboard.component.ts
+@@ -1,7 +1,7 @@
+ import { Component, inject, signal } from '@angular/core';
+ import { FormsModule } from '@angular/forms';
+-import { Application, EventTrackId, HandsOnTrackId, Offer } from '../core/meetup.models';
++import { AppNotification, Application, EventTrackId, HandsOnTrackId, Offer } from '../core/meetup.models';
+ import { MeetupStore } from '../core/meetup-store.service';
+ 
+ @Component({
+   selector: 'app-participant-dashboard',
+
+[0m
+[0m← [0mEdit src/app/features/participant-dashboard.component.ts
+Index: /work/src/app/features/participant-dashboard.component.ts
+===================================================================
+--- /work/src/app/features/participant-dashboard.component.ts
++++ /work/src/app/features/participant-dashboard.component.ts
+@@ -156,11 +156,12 @@
+   };
+   return labels[offer.status];
+ }
+ 
+-notificationStatus(notification: { readAt?: number; answeredAt?: number }): string {
++notificationStatus(notification: AppNotification): string {
+   const read = notification.readAt ? '既読' : '未読';
+-  const answered = notification.answeredAt ? '回答済み' : '未回答';
++  const requiresAnswer = notification.kind === 'promotion' || notification.kind === 'invitation';
++  const answered = requiresAnswer ? (notification.answeredAt ? '回答済み' : '未回答') : '回答不要';
+   return `${read} / ${answered}`;
+ }
+ 
+ private show(result: { ok: boolean; message: string }): void {
+
+[0m
+[0m← [0mEdit src/app/core/meetup-store.service.ts
+Index: /work/src/app/core/meetup-store.service.ts
+===================================================================
+--- /work/src/app/core/meetup-store.service.ts
++++ /work/src/app/core/meetup-store.service.ts
+@@ -418,8 +418,12 @@
+ }
+ for (const trackId of [...new Set(releasedTracks)]) {
+   this.promoteWaiters(state, trackId, trackId.startsWith('hands-on') ? 'hands-on' : 'event', affected);
+ }
++if (application.scope === 'hands-on') {
++  this.promoteWaiters(state, 'hands-on-x', 'hands-on', affected);
++  this.promoteWaiters(state, 'hands-on-y', 'hands-on', affected);
++}
+ 
+ this.addHistory(state, actorId, 'キャンセル', `${this.actorName(application.participantId)}の申込をキャンセル（${reason}）`, affected);
+ this.commit(state);
+ return { ok: true, message: 'キャンセルしました。', data: affected };
+
+[0m
+[0m← [0mEdit src/app/core/meetup-store.service.ts
+Index: /work/src/app/core/meetup-store.service.ts
+===================================================================
+--- /work/src/app/core/meetup-store.service.ts
++++ /work/src/app/core/meetup-store.service.ts
+@@ -692,8 +692,23 @@
+   state.localAllocation = mode;
+   state.drawPreview = null;
+   const affected = this.emptyAffected();
+   affected.trackIds.push('local-general');
++  const incompatibleApplications = state.applications.filter(
++    (application) =>
++      application.scope === 'event' &&
++      application.trackId === 'local-general' &&
++      (mode === 'lottery'
++        ? ['confirmed', 'waiting', 'reserved'].includes(application.status)
++        : application.status === 'lottery'),
++  );
++  for (const application of incompatibleApplications) {
++    application.status = 'cancelled';
++    application.cancelledAt = state.now;
++    application.offerId = undefined;
++    affected.applicationIds.push(application.id);
++    affected.participantIds.push(application.participantId);
++  }
+   this.addHistory(state, this.currentActorId(), '募集方式変更', `現地一般枠を${mode === 'lottery' ? '抽選' : '先着'}に変更した`, affected);
+   this.commit(state);
+   return { ok: true, message: mode === 'lottery' ? '抽選方式に変更しました。' : '先着方式に変更しました。' };
+ }
+
+[0m
+主要要件との対応確認を終え、締切通知・ハンズオン両枠への波及・未使用確保枠の部分移管も補強しました。最終検証前にテストを再実行します。
+[0m$ [0mpnpm test
+$ ng test --watch=false
+❯ Building...
+✔ Building...
+Application bundle generation complete. [8.929 seconds] - 2026-12-11T08:21:38.451Z
+
+
+[1m[30m[46m RUN [49m[39m[22m [36mv5.1.2 [39m[90m/work[39m
+
+
+[2m Test Files [22m [1m[32m2 passed[39m[22m[90m (2)[39m
+[2m      Tests [22m [1m[32m16 passed[39m[22m[90m (16)[39m
+[2m   Start at [22m 08:21:40
+[2m   Duration [22m 16.60s[2m (environment 69%, setup 16%, transform 10%, import 2%, tests 2%)[22m
+[0m
+[0m✱ [0mGrep "^  (occupancy|advanceClock|cancelApplication|acceptOffer|publishLottery|changeCapacity|publishVenue|executeBulkCheckin|markAbsent|admitSameDay)\("[90m in src/app/core · 10 matches[0m
+[0m✱ [0mGrep "private (closeRecruitment|promoteWaiters|fingerprint)\("[90m in src/app/core · 3 matches[0m
+[0m✱ [0mGrep "[0-9]+行"[90m in . · 3 matches[0m
+[0m
+[0m← [0mEdit README.md
+Index: /work/README.md
+===================================================================
+--- /work/README.md
++++ /work/README.md
+@@ -75,9 +75,9 @@
+ 
+ ### 1. 残席・超過数・当日枠の計算
+ 
+ - **再現する操作**: 運営画面で現地一般枠を2名から1名へ変更します。A・Bの確定は残り、超過数が`+1`表示され、Cへの新規繰り上げが止まります。定員を戻すとCへ案内が出ます。また19:30でAを欠席扱いにしてFを当日枠へ入れると、残数は1名だけになります。
+-- **コードのパスと関数名**: `src/app/core/meetup-store.service.ts`の`occupancy()`（123行）、`changeCapacity()`（907行）、`admitSameDay()`（1316行）。
++- **コードのパスと関数名**: `src/app/core/meetup-store.service.ts`の`occupancy()`（123行）、`changeCapacity()`（927行）、`admitSameDay()`（1336行）。
+ - **選んだ理由**: 「使用中数」を`confirmed + reserved`で統一し、確定と回答待ちの取り置きの両方を席として数えます。減員時は既存状態を破壊せず、差分だけ停止条件と表示へ反映します。当日枠も一般確定数と当日枠確定数の合計で判定するため、別人を入れた後に元の参加者を定員超過で復活させられません。
+ 
+ ### 2. ひとつの操作が複数枠へ波及する処理
+ 
+
+[0m
+[0m← [0mEdit README.md
+Index: /work/README.md
+===================================================================
+--- /work/README.md
++++ /work/README.md
+@@ -81,9 +81,9 @@
+ 
+ ### 2. ひとつの操作が複数枠へ波及する処理
+ 
+ - **再現する操作**: Aの現地確定をキャンセルすると、現地枠の解放、ハンズオンXの解放、Cへの案内が連続して起きます。さらに+30分すると、C/Dの案内期限、待ち末尾への再登録、次の案内が実際の時刻順に連鎖します。
+-- **コードのパスと関数名**: `src/app/core/meetup-store.service.ts`の`cancelApplication()`（348行）、`acceptOffer()`（428行）、`advanceClock()`（158行）、private `promoteWaiters()`（1464行）、`closeRecruitment()`（1384行）。
++- **コードのパスと関数名**: `src/app/core/meetup-store.service.ts`の`cancelApplication()`（348行）、`acceptOffer()`（432行）、`advanceClock()`（158行）、private `promoteWaiters()`（1497行）、`closeRecruitment()`（1404行）。
+ - **選んだ理由**: 取り消し・承諾・締切を独立した画面処理に分けず、共通の`promoteWaiters()`へ「枠・scope・時刻・対象」を渡します。波及先には同じ`affected`識別子集合を付けるため、Aのキャンセル→席の解放→Cへの通知を履歴から追えます。時計を進める場合は、次に起こる期限を1件ずつ処理するため、途中の発生順序が崩れません。
+ 
+ ### 3. 古い操作を止める処理
+ 
+
+[0m
+[0m← [0mEdit README.md
+Index: /work/README.md
+===================================================================
+--- /work/README.md
++++ /work/README.md
+@@ -87,9 +87,9 @@
+ 
+ ### 3. 古い操作を止める処理
+ 
+ - **再現する操作**: 抽選プレビュー後に定員を変更して公開を試みる、開いた欠席確認画面の前に別のスタッフが受付する、古いCの通知を承諾する、古い会場変更プレビューを公開する。いずれも最新状態確認で拒否されます。
+-- **コードのパスと関数名**: `src/app/core/meetup-store.service.ts`の`acceptOffer()`（428行）、`publishLottery()`（748行）、`publishVenue()`（1011行）、`markAbsent()`（1258行）、private `fingerprint()`（1742行）。
++- **コードのパスと関数名**: `src/app/core/meetup-store.service.ts`の`acceptOffer()`（432行）、`publishLottery()`（767行）、`publishVenue()`（1031行）、`markAbsent()`（1278行）、private `fingerprint()`（1775行）。
+ - **選んだ理由**: 画面表示時の値ではなく、確定操作の時点で有効期限・対象ID・状態・fingerprintを再計算します。人数だけでなく対象IDもfingerprintに含めるため、同じ人数で対象者が入れ替わった場合も再確認を要求します。公開済み抽選・会場変更は公開IDで冪等処理し、通知を二重生成しません。
+ 
+ ## 次回の変更候補: 抽選当選者にも回答期限を付ける
+ 
+
+[0m
+[0m→ [0mRead /tmp/opencode[90m [limit=100, offset=1][0m
+最後に、frozen lockfileインストール、dev serverのHTTP起動応答、production buildをまとめて検証します。dev serverは応答確認後すぐ停止します。
+[0m
+[0m$ [0mpnpm install --frozen-lockfile && (pnpm start -- --host 127.0.0.1 > "/tmp/opencode/meetup-start.log" 2>&1 & server_pid=$!; ready=0; for attempt in $(seq 1 30); do if curl -fsS "http://127.0.0.1:4200/" -o "/tmp/opencode/meetup-index.html"; then ready=1; break; fi; sleep 1; done; kill "$server_pid" 2>/dev/null || true; wait "$server_pid" 2>/dev/null || true; if [ "$ready" -ne 1 ]; then exit 1; fi) && pnpm build
+[WARN] The store at /home/node/.local/share/pnpm/store/v11 is not used because packages cannot be hard linked from it into this project. Using the store at /work/node_modules/.pnpm-store/v11 instead. Set storeDir to choose the store.
+
+✓ Lockfile passes supply-chain policies
+· Lockfile is up to date, resolution step is skipped
+
+Done in 1.6s using pnpm v12.28.0
+/usr/bin/bash: line 1: /tmp/opencode/meetup-start.log: Permission denied
+/usr/bin/bash: line 1: curl: command not found
+/usr/bin/bash: line 1: curl: command not found
+/usr/bin/bash: line 1: curl: command not found
+/usr/bin/bash: line 1: curl: command not found
+/usr/bin/bash: line 1: curl: command not found
+/usr/bin/bash: line 1: curl: command not found
+/usr/bin/bash: line 1: curl: command not found
+/usr/bin/bash: line 1: curl: command not found
+/usr/bin/bash: line 1: curl: command not found
+/usr/bin/bash: line 1: curl: command not found
+/usr/bin/bash: line 1: curl: command not found
+/usr/bin/bash: line 1: curl: command not found
+/usr/bin/bash: line 1: curl: command not found
+/usr/bin/bash: line 1: curl: command not found
+/usr/bin/bash: line 1: curl: command not found
+/usr/bin/bash: line 1: curl: command not found
+/usr/bin/bash: line 1: curl: command not found
+/usr/bin/bash: line 1: curl: command not found
+/usr/bin/bash: line 1: curl: command not found
+/usr/bin/bash: line 1: curl: command not found
+/usr/bin/bash: line 1: curl: command not found
+/usr/bin/bash: line 1: curl: command not found
+/usr/bin/bash: line 1: curl: command not found
+/usr/bin/bash: line 1: curl: command not found
+/usr/bin/bash: line 1: curl: command not found
+/usr/bin/bash: line 1: curl: command not found
+/usr/bin/bash: line 1: curl: command not found
+/usr/bin/bash: line 1: curl: command not found
+/usr/bin/bash: line 1: curl: command not found
+/usr/bin/bash: line 1: curl: command not found
+[0m
+dev server検証で、`/tmp/opencode`が書き込み不可かつ`curl`未導入だと分かりました。製品コードの問題ではないため、認証informationなしでNode標準の`fetch`を使う方式へ切り替えます。
+[0m$ [0mls -ld "/tmp/opencode" "/work" && pgrep -af "ng serve" || true
+drwxr-xr-x  2 root root 4096 Dec 11 07:07 /tmp/opencode
+drwxr-xr-x 19 node node  608 Dec 11 08:23 /work
+969 /usr/bin/bash -c ls -ld "/tmp/opencode" "/work" && pgrep -af "ng serve" || true
+[0m
+[0m$ [0mpnpm start -- --host 127.0.0.1 & server_pid=$!; ready=0; for attempt in $(seq 1 30); do if node -e "fetch('http://127.0.0.1:4200/').then(response => process.exit(response.ok ? 0 : 1)).catch(() => process.exit(1))"; then ready=1; break; fi; sleep 1; done; kill "$server_pid" 2>/dev/null || true; wait "$server_pid" 2>/dev/null || true; if [ "$ready" -ne 1 ]; then exit 1; fi; pnpm build
+$ ng serve -- --host 127.0.0.1
+Option '--' has been specified multiple times. The value '127.0.0.1' will be used.
+Error: Schema validation failed with the following errors:
+  Unknown option "". Valid options are: buildTarget, port, host, proxyConfig, ssl, sslKey, sslCert, allowedHosts, define, headers, open, verbose, liveReload, servePath, hmr, watch, poll, inspect, prebundle.
+[ELIFECYCLE] Command failed with exit code 1.
+[0m
+[0m$ [0mpnpm exec ng serve --host 127.0.0.1 & server_pid=$!; ready=0; for attempt in $(seq 1 30); do if node -e "fetch('http://127.0.0.1:4200/').then(response => process.exit(response.ok ? 0 : 1)).catch(() => process.exit(1))"; then ready=1; break; fi; sleep 1; done; kill "$server_pid" 2>/dev/null || true; wait "$server_pid" 2>/dev/null || true; if [ "$ready" -ne 1 ]; then exit 1; fi; pnpm build
+❯ Building...
+✔ Building...
+Initial chunk files | Names         |  Raw size
+main.js             | main          | 253.31 kB | 
+styles.css          | styles        |  14.24 kB | 
+
+                    | Initial total | 267.56 kB
+
+Application bundle generation complete. [10.532 seconds] - 2026-12-11T08:25:19.035Z
+
+Watch mode enabled. Watching for file changes...
+[0m
+[0m$ [0mpgrep -af "ng serve" || true; pnpm build
+1593 /usr/bin/bash -c pgrep -af "ng serve" || true; pnpm build
+$ ng build
+❯ Building...
+✔ Building...
+Initial chunk files | Names         |  Raw size | Estimated transfer size
+main-FOFSB67C.js    | main          | 369.68 kB |                88.25 kB
+styles-ZOE2Z3LC.css | styles        |  11.28 kB |                 2.87 kB
+
+                    | Initial total | 380.95 kB |                91.12 kB
+
+Application bundle generation complete. [18.355 seconds] - 2026-12-11T08:26:00.631Z
+
+Output location: /work/dist/meetup-hub
+[0m
+[0m$ [0mpnpm start & server_pid=$!; ready=0; for attempt in $(seq 1 30); do if node -e "fetch('http://127.0.0.1:4200/').then(response => process.exit(response.ok ? 0 : 1)).catch(() => process.exit(1))"; then ready=1; break; fi; sleep 1; done; kill "$server_pid" 2>/dev/null || true; wait "$server_pid" 2>/dev/null || true; test "$ready" -eq 1
+$ ng serve
+❯ Building...
+✔ Building...
+Initial chunk files | Names         |  Raw size
+main.js             | main          | 253.31 kB | 
+styles.css          | styles        |  14.24 kB | 
+
+                    | Initial total | 267.56 kB
+
+Application bundle generation complete. [11.672 seconds] - 2026-12-11T08:26:31.982Z
+
+Watch mode enabled. Watching for file changes...
+[0m
+[0m$ [0mpnpm test
+$ ng test --watch=false
+❯ Building...
+✔ Building...
+Application bundle generation complete. [15.658 seconds] - 2026-12-11T08:27:24.559Z
+
+
+[1m[30m[46m RUN [49m[39m[22m [36mv5.1.2 [39m[90m/work[39m
+
+
+[2m Test Files [22m [1m[32m2 passed[39m[22m[90m (2)[39m
+[2m      Tests [22m [1m[32m16 passed[39m[22m[90m (16)[39m
+[2m   Start at [22m 08:27:31
+[2m   Duration [22m 32.56s[2m (environment 61%, setup 35%, transform 2%, tests 1%, import 1%)[22m
+[0m
+[0m→ [0mRead package.json[90m [limit=120, offset=1][0m
+[0m✱ [0mGrep "JointOperation|conduct|pommission|ugs|取り dichotom|wait列"[90m in src/app · 1 match[0m
+[0m✱ [0mGlob "src/app/**/*"[90m in . · 14 matches[0m
+[0m✱ [0mGrep "[0-9]+行"[90m in . · 3 matches[0m
+[0m
+[0m← [0mEdit src/app/core/meetup-store.service.spec.ts
+Index: /work/src/app/core/meetup-store.service.spec.ts
+===================================================================
+--- /work/src/app/core/meetup-store.service.spec.ts
++++ /work/src/app/core/meetup-store.service.spec.ts
+@@ -138,9 +138,9 @@
+   expect(store.state().history).toHaveLength(historyCount);
+ });
+ 
+ it('プレビュー後に対象者が替わった古い会場変更プレビューを公開しない', () => {
+-  const preview = store.previewVenue('online-only', '現地は中止しオンラインのみ conduct します。');
++  const preview = store.previewVenue('online-only', '現地は中止しオンラインのみで開催します。');
+   expect(preview.ok).toBe(true);
+ 
+   store.setActor('A');
+   store.cancelApplication(applicationFor('A', 'local-general').id);
+
+[0m
+[0m← [0mEdit src/app/core/meetup-store.service.ts
+Index: /work/src/app/core/meetup-store.service.ts
+===================================================================
+--- /work/src/app/core/meetup-store.service.ts
++++ /work/src/app/core/meetup-store.service.ts
+@@ -1105,9 +1105,15 @@
+     message: preview.message,
+     targetParticipantIds: currentTarget.participantIds,
+   };
+   state.publishedVenueChange = published;
+-  this.addHistory(state, this.currentActorId(), '会場変更公開', `${currentTarget.participantIds.length}名へ会場変更を通知した`, affected);
++  this.addHistory(
++    state,
++    this.currentActorId(),
++    '会場変更公開',
++    `${currentTarget.participantIds.length}名へ会場変更を通知した（理由: ${preview.message}）`,
++    affected,
++  );
+   this.commit(state);
+   return { ok: true, message: '会場変更を公開しました。', data: published };
+ }
+ 
+
+[0m
+[0m✱ [0mGrep "^  (markAbsent|admitSameDay)\(|private fingerprint\("[90m in src/app/core · 3 matches[0m
+[0m✱ [0mGrep "^  (publishVenue|publishLottery|acceptOffer|changeCapacity|occupancy|advanceClock|cancelApplication)\(|private (promoteWaiters|closeRecruitment)\("[90m in src/app/core · 9 matches[0m
+[0m
+[0m← [0mEdit README.md
+Index: /work/README.md
+===================================================================
+--- /work/README.md
++++ /work/README.md
+@@ -75,9 +75,9 @@
+ 
+ ### 1. 残席・超過数・当日枠の計算
+ 
+ - **再現する操作**: 運営画面で現地一般枠を2名から1名へ変更します。A・Bの確定は残り、超過数が`+1`表示され、Cへの新規繰り上げが止まります。定員を戻すとCへ案内が出ます。また19:30でAを欠席扱いにしてFを当日枠へ入れると、残数は1名だけになります。
+-- **コードのパスと関数名**: `src/app/core/meetup-store.service.ts`の`occupancy()`（123行）、`changeCapacity()`（927行）、`admitSameDay()`（1336行）。
++- **コードのパスと関数名**: `src/app/core/meetup-store.service.ts`の`occupancy()`（123行）、`changeCapacity()`（927行）、`admitSameDay()`（1342行）。
+ - **選んだ理由**: 「使用中数」を`confirmed + reserved`で統一し、確定と回答待ちの取り置きの両方を席として数えます。減員時は既存状態を破壊せず、差分だけ停止条件と表示へ反映します。当日枠も一般確定数と当日枠確定数の合計で判定するため、別人を入れた後に元の参加者を定員超過で復活させられません。
+ 
+ ### 2. ひとつの操作が複数枠へ波及する処理
+ 
+
+[0m
+[0m← [0mEdit README.md
+Index: /work/README.md
+===================================================================
+--- /work/README.md
++++ /work/README.md
+@@ -81,9 +81,9 @@
+ 
+ ### 2. ひとつの操作が複数枠へ波及する処理
+ 
+ - **再現する操作**: Aの現地確定をキャンセルすると、現地枠の解放、ハンズオンXの解放、Cへの案内が連続して起きます。さらに+30分すると、C/Dの案内期限、待ち末尾への再登録、次の案内が実際の時刻順に連鎖します。
+-- **コードのパスと関数名**: `src/app/core/meetup-store.service.ts`の`cancelApplication()`（348行）、`acceptOffer()`（432行）、`advanceClock()`（158行）、private `promoteWaiters()`（1497行）、`closeRecruitment()`（1404行）。
++- **コードのパスと関数名**: `src/app/core/meetup-store.service.ts`の`cancelApplication()`（348行）、`acceptOffer()`（432行）、`advanceClock()`（158行）、private `promoteWaiters()`（1503行）、`closeRecruitment()`（1410行）。
+ - **選んだ理由**: 取り消し・承諾・締切を独立した画面処理に分けず、共通の`promoteWaiters()`へ「枠・scope・時刻・対象」を渡します。波及先には同じ`affected`識別子集合を付けるため、Aのキャンセル→席の解放→Cへの通知を履歴から追えます。時計を進める場合は、次に起こる期限を1件ずつ処理するため、途中の発生順序が崩れません。
+ 
+ ### 3. 古い操作を止める処理
+ 
+
+[0m
+[0m← [0mEdit README.md
+Index: /work/README.md
+===================================================================
+--- /work/README.md
++++ /work/README.md
+@@ -87,9 +87,9 @@
+ 
+ ### 3. 古い操作を止める処理
+ 
+ - **再現する操作**: 抽選プレビュー後に定員を変更して公開を試みる、開いた欠席確認画面の前に別のスタッフが受付する、古いCの通知を承諾する、古い会場変更プレビューを公開する。いずれも最新状態確認で拒否されます。
+-- **コードのパスと関数名**: `src/app/core/meetup-store.service.ts`の`acceptOffer()`（432行）、`publishLottery()`（767行）、`publishVenue()`（1031行）、`markAbsent()`（1278行）、private `fingerprint()`（1775行）。
++- **コードのパスと関数名**: `src/app/core/meetup-store.service.ts`の`acceptOffer()`（432行）、`publishLottery()`（767行）、`publishVenue()`（1031行）、`markAbsent()`（1284行）、private `fingerprint()`（1781行）。
+ - **選んだ理由**: 画面表示時の値ではなく、確定操作の時点で有効期限・対象ID・状態・fingerprintを再計算します。人数だけでなく対象IDもfingerprintに含めるため、同じ人数で対象者が入れ替わった場合も再確認を要求します。公開済み抽選・会場変更は公開IDで冪等処理し、通知を二重生成しません。
+ 
+ ## 次回の変更候補: 抽選当選者にも回答期限を付ける
+ 
+
+[0m
+[0m• [0m要件差分を監査[90m General Agent[0m
+[0m✓ [0m要件差分を監査[90m General Agent[0m
+[0m→ [0mRead tsconfig.app.json[90m [limit=100, offset=1][0m
+[0m
+[0m# [0mTodos
+[✓] 作業環境と既存構成を確認する
+[✓] Angular 22.3.3 プロジェクトと pnpm ロックファイルを作成する
+[✓] ドメインデータモデルと状態遷移サービス（申込・抽選・案内・受付・履歴）を実装する
+[✓] 運営・参加者向け画面と90秒デモ導線を実装する
+[✓] 必須シナリオの自動テストを実装する
+[✓] README（版・起動・デモ・レビュー候補・未実装事項）を作成する
+[•] pnpm install・test・buildで検証し問題を修正する
+[ ] 境界条件監査で指摘された期限・権限・復元・公開後処理を改善する
+[0m
+[0m# [0mTodos
+[✓] 作業環境と既存構成を確認する
+[✓] Angular 22.3.3 プロジェクトと pnpm ロックファイルを作成する
+[✓] ドメ-indataモデルと状態遷移サービス（申込・抽選・案内・受付・履歴）を実装する
+[✓] 運営・参加者向け画面と90秒デモ導線を実装する
+[✓] 必須シナリオの自動テストを実装する
+[✓] README（版・起動・デモ・レビュー候補・未実装事項）を作成する
+[ ] pnpm install・test・buildで検証し問題を修正する
+[•] 境界条件監査で指摘された期限・権限・復元・公開後処理を改善する
+[0m
+[0m→ [0mRead src/app/core/meetup-store.service.ts[90m [limit=80, offset=150][0m
+[0m
+[0m← [0mEdit src/app/core/meetup-store.service.ts
+Index: /work/src/app/core/meetup-store.service.ts
+===================================================================
+--- /work/src/app/core/meetup-store.service.ts
++++ /work/src/app/core/meetup-store.service.ts
+@@ -163,11 +163,13 @@
+ const target = state.now + Math.floor(minutes);
+ let guard = 0;
+ 
+ while (guard++ < 1000) {
+-  const nextExpiry = state.offers
+-    .filter((offer) => offer.status === 'active' && offer.expiresAt > state.now && offer.expiresAt <= target)
++  const nextExpiryValue = state.offers
++    .filter((offer) => offer.status === 'active' && offer.expiresAt <= target)
+     .sort((left, right) => left.expiresAt - right.expiresAt)[0]?.expiresAt;
++  const nextExpiry =
++    nextExpiryValue === undefined ? undefined : Math.max(state.now, nextExpiryValue);
+   const deadline = state.settings.recruitmentDeadline;
+   const nextDeadline = deadline > state.now && deadline <= target ? deadline : undefined;
+   const nextTime = [nextExpiry, nextDeadline]
+     .filter((value): value is number => value !== undefined)
+
+[0m
+[0m← [0mEdit src/app/core/meetup-store.service.ts
+Index: /work/src/app/core/meetup-store.service.ts
+===================================================================
+--- /work/src/app/core/meetup-store.service.ts
++++ /work/src/app/core/meetup-store.service.ts
+@@ -215,9 +215,9 @@
+ }
+ state.settings = next;
+ for (const offer of state.offers) {
+   if (offer.status === 'active') {
+-    offer.expiresAt = Math.min(offer.createdAt + 10, next.recruitmentDeadline);
++    offer.expiresAt = Math.min(offer.expiresAt, next.recruitmentDeadline);
+   }
+ }
+ if (state.now >= next.recruitmentDeadline) {
+   this.closeRecruitment(state, state.now);
+
+[0m
+[0m← [0mEdit src/app/core/meetup-store.service.ts
+Index: /work/src/app/core/meetup-store.service.ts
+===================================================================
+--- /work/src/app/core/meetup-store.service.ts
++++ /work/src/app/core/meetup-store.service.ts
+@@ -1081,8 +1081,9 @@
+   state.tracks['local-general'].cancelled = true;
+   state.tracks['local-reserved'].cancelled = true;
+   state.tracks['hands-on-x'].cancelled = true;
+   state.tracks['hands-on-y'].cancelled = true;
++  state.tracks['same-day'].cancelled = true;
+   state.settings.localMode = 'online-only';
+ } else {
+   state.settings.venue = preview.newVenue || state.settings.venue;
+ }
+
+[0m
+[0m← [0mEdit src/app/core/meetup-store.service.ts
+Index: /work/src/app/core/meetup-store.service.ts
+===================================================================
+--- /work/src/app/core/meetup-store.service.ts
++++ /work/src/app/core/meetup-store.service.ts
+@@ -1349,8 +1349,11 @@
+ }
+ if (state.now < state.settings.sameDayOpenAt) {
+   return { ok: false, message: '当日枠の開放可能時刻を過ぎてください。' };
+ }
++if (state.settings.localMode === 'online-only' || state.tracks['same-day'].cancelled) {
++  return { ok: false, message: 'オンラインのみ開催のため当日受付枠は利用できません。' };
++}
+ if (this.activeEventApplication(participantId, state)) {
+   return { ok: false, message: 'この参加者には有効な申込がすでにあります。' };
+ }
+ const previousAbsence = state.applications.find(
+
+[0m
+[0m← [0mEdit src/app/core/meetup-store.service.ts
+Index: /work/src/app/core/meetup-store.service.ts
+===================================================================
+--- /work/src/app/core/meetup-store.service.ts
++++ /work/src/app/core/meetup-store.service.ts
+@@ -1706,8 +1706,11 @@
+ }
+ if (!['local-general', 'local-reserved', 'same-day'].includes(application.trackId)) {
+   return 'オンライン参加者は当日受付対象外です。';
+ }
++if (application.trackId === 'same-day' && state.settings.localMode === 'online-only') {
++  return 'オンラインのみ開催のため当日受付枠は利用できません。';
++}
+ if (application.status === 'cancelled') {
+   return 'キャンセル済みの参加者は受付できません。';
+ }
+ if (application.status === 'absent') {
+
+[0m
+[0m→ [0mRead src/app/core/meetup-store.service.ts[90m [limit=58, offset=235][0m
+[0m
+[0m← [0mEdit src/app/core/meetup.models.ts
+Index: /work/src/app/core/meetup.models.ts
+===================================================================
+--- /work/src/app/core/meetup.models.ts
++++ /work/src/app/core/meetup.models.ts
+@@ -54,8 +54,9 @@
+ status: ApplicationStatus;
+ createdAt: number;
+ queueOrder: number;
+ lotteryRank?: number;
++requeued?: boolean;
+ source: 'first-come' | 'lottery' | 'invitation' | 'hands-on' | 'same-day';
+ offerId?: string;
+ checkedIn: boolean;
+ checkedInAt?: number;
+
+[0m
+[0m← [0mEdit src/app/core/meetup-store.service.ts
+Index: /work/src/app/core/meetup-store.service.ts
+===================================================================
+--- /work/src/app/core/meetup-store.service.ts
++++ /work/src/app/core/meetup-store.service.ts
+@@ -248,18 +248,23 @@
+ if (this.activeEventApplication(participantId, state)) {
+   return { ok: false, message: 'この参加者はイベント本体に有効な申込をすでに持っています。' };
+ }
+ 
+-const lottery = trackId === 'local-general' && state.localAllocation === 'lottery';
++const lotteryRoute = trackId === 'local-general' && state.localAllocation === 'lottery';
++const unpublishedLottery = lotteryRoute && !state.publishedDraw;
++const publishedLotteryWait = lotteryRoute && !!state.publishedDraw;
+ const capacityAvailable = this.occupancy(trackId, state) < state.tracks[trackId].capacity;
+-const status = lottery ? 'lottery' : capacityAvailable ? 'confirmed' : 'waiting';
++const status = unpublishedLottery ? 'lottery' : publishedLotteryWait ? 'waiting' : capacityAvailable ? 'confirmed' : 'waiting';
+ const application = this.createApplication(state, {
+   participantId,
+   scope: 'event',
+   trackId,
+   status,
+-  source: lottery ? 'lottery' : 'first-come',
++  source: lotteryRoute ? 'lottery' : 'first-come',
+ });
++if (publishedLotteryWait) {
++  application.requeued = true;
++}
+ 
+ if (status === 'confirmed') {
+   this.notify(
+     state,
+
+[0m
+[0m✗ [0mEdit src/app/core/meetup-store.service.ts failed
+[91m[1mError: [0mFound multiple matches for oldString. Provide more surrounding context to make the match unique.
+[0m
+[0m← [0mEdit src/app/core/meetup-store.service.ts
+Index: /work/src/app/core/meetup-store.service.ts
+===================================================================
+--- /work/src/app/core/meetup-store.service.ts
++++ /work/src/app/core/meetup-store.service.ts
+@@ -264,8 +264,12 @@
+ if (publishedLotteryWait) {
+   application.requeued = true;
+ }
+ 
++const affected = this.emptyAffected();
++if (publishedLotteryWait) {
++  this.promoteWaiters(state, trackId, 'event', affected);
++}
+ if (status === 'confirmed') {
+   this.notify(
+     state,
+     participantId,
+
+[0m
+[0m← [0mEdit src/app/core/meetup-store.service.ts
+Index: /work/src/app/core/meetup-store.service.ts
+===================================================================
+--- /work/src/app/core/meetup-store.service.ts
++++ /work/src/app/core/meetup-store.service.ts
+@@ -279,14 +279,12 @@
+     application,
+   );
+ }
+ 
+-this.addHistory(state, participantId, '新規申込', `${this.actorName(participantId)}が${TRACK_LABELS[trackId]}へ申込した`, {
+-  trackIds: [trackId],
+-  applicationIds: [application.id],
+-  offerIds: [],
+-  participantIds: [participantId],
+-});
++affected.trackIds.push(trackId);
++affected.applicationIds.push(application.id);
++affected.participantIds.push(participantId);
++this.addHistory(state, participantId, '新規申込', `${this.actorName(participantId)}が${TRACK_LABELS[trackId]}へ申込した`, affected);
+ this.commit(state);
+ return {
+   ok: true,
+   message: status === 'confirmed' ? '申込が確定しました。' : status === 'lottery' ? '抽選応募を受け付けました。' : '満席のため待ちになりました。',
+
+[0m
+[0m← [0mEdit src/app/core/meetup-store.service.ts
+Index: /work/src/app/core/meetup-store.service.ts
+===================================================================
+--- /work/src/app/core/meetup-store.service.ts
++++ /work/src/app/core/meetup-store.service.ts
+@@ -286,9 +286,9 @@
+   this.addHistory(state, participantId, '新規申込', `${this.actorName(participantId)}が${TRACK_LABELS[trackId]}へ申込した`, affected);
+   this.commit(state);
+   return {
+     ok: true,
+-    message: status === 'confirmed' ? '申込が確定しました。' : status === 'lottery' ? '抽選応募を受け付けました。' : '満席のため待ちになりました。',
++    message: status === 'confirmed' ? '申込が確定しました。' : status === 'lottery' ? '抽選応募を受け付けました。' : publishedLotteryWait ? '公開済み抽選の後に申し込んだため待ちになりました。' : '満席のため待ちになりました。',
+     data: application,
+   };
+ }
+ 
+
+[0m
+[0m← [0mEdit src/app/core/meetup-store.service.ts
+Index: /work/src/app/core/meetup-store.service.ts
+===================================================================
+--- /work/src/app/core/meetup-store.service.ts
++++ /work/src/app/core/meetup-store.service.ts
+@@ -588,8 +588,9 @@
+   application.cancelledAt = state.now;
+ } else {
+   application.status = 'waiting';
+   application.offerId = undefined;
++  application.requeued = true;
+   application.queueOrder = this.nextQueueOrder(state);
+ }
+ this.promoteWaiters(state, offer.trackId, offer.scope, affected);
+ this.addHistory(state, actorId, '案内辞退', `${this.actorName(offer.participantId)}の${TRACK_LABELS[offer.trackId]}案内を辞退した`, affected);
+
+[0m
+[0m✱ [0mGrep "requeued"[90m in src/app/core · 2 matches[0m
+[0m→ [0mRead src/app/core/meetup-store.service.ts[90m [limit=46, offset=1500][0m
+[0m→ [0mRead src/app/core/meetup-store.service.ts[90m [limit=34, offset=1472][0m
+[0m
+[0m← [0mEdit src/app/core/meetup-store.service.ts
+Index: /work/src/app/core/meetup-store.service.ts
+===================================================================
+--- /work/src/app/core/meetup-store.service.ts
++++ /work/src/app/core/meetup-store.service.ts
+@@ -1492,8 +1492,9 @@
+     application.cancelledAt = at;
+   } else {
+     application.status = 'waiting';
+     application.offerId = undefined;
++    application.requeued = true;
+     application.queueOrder = this.nextQueueOrder(state);
+   }
+ }
+ this.notify(
+
+[0m
+[0m← [0mEdit src/app/core/meetup-store.service.ts
+Index: /work/src/app/core/meetup-store.service.ts
+===================================================================
+--- /work/src/app/core/meetup-store.service.ts
++++ /work/src/app/core/meetup-store.service.ts
+@@ -1536,8 +1536,15 @@
+     application.status === 'waiting',
+ )
+ .sort((left, right) => {
+   if (trackId === 'local-general' && state.localAllocation === 'lottery' && state.publishedDraw) {
++    const requeuedOrder = Number(left.requeued ?? false) - Number(right.requeued ?? false);
++    if (requeuedOrder !== 0) {
++      return requeuedOrder;
++    }
++    if (left.requeued || right.requeued) {
++      return left.queueOrder - right.queueOrder || left.id.localeCompare(right.id);
++    }
+     return (left.lotteryRank ?? Number.MAX_SAFE_INTEGER) - (right.lotteryRank ?? Number.MAX_SAFE_INTEGER);
+   }
+   return left.queueOrder - right.queueOrder || left.id.localeCompare(right.id);
+ });
+
+[0m
+[0m← [0mEdit src/app/core/meetup-store.service.ts
+Index: /work/src/app/core/meetup-store.service.ts
+===================================================================
+--- /work/src/app/core/meetup-store.service.ts
++++ /work/src/app/core/meetup-store.service.ts
+@@ -840,8 +840,9 @@
+     application,
+   );
+ } else {
+   application.status = 'waiting';
++  application.requeued = false;
+   application.queueOrder = this.nextQueueOrder(state);
+   this.notify(
+     state,
+     application.participantId,
+
+[0m
+[0m→ [0mRead src/app/core/meetup-store.service.ts[90m [limit=72, offset=1820][0m
+[0m
+[0m← [0mEdit src/app/core/meetup-store.service.ts
+Index: /work/src/app/core/meetup-store.service.ts
+===================================================================
+--- /work/src/app/core/meetup-store.service.ts
++++ /work/src/app/core/meetup-store.service.ts
+@@ -1851,10 +1851,10 @@
+   const raw = localStorage.getItem(STORAGE_KEY);
+   if (!raw) {
+     return createInitialState();
+   }
+-  const restored = JSON.parse(raw) as MeetupState;
+-  if (!restored.settings || !restored.tracks || !Array.isArray(restored.applications)) {
++  const restored = JSON.parse(raw) as unknown;
++  if (!isRestorableState(restored)) {
+     return createInitialState();
+   }
+   return restored;
+ } catch {
+
+[0m
+[0m← [0mEdit src/app/core/meetup-store.service.ts
+Index: /work/src/app/core/meetup-store.service.ts
+===================================================================
+--- /work/src/app/core/meetup-store.service.ts
++++ /work/src/app/core/meetup-store.service.ts
+@@ -1867,7 +1867,63 @@
+     this.stateSignal.set(state);
+   }
+ }
+ 
++function isRestorableState(value: unknown): value is MeetupState {
++  if (!value || typeof value !== 'object') {
++    return false;
++  }
++  const state = value as MeetupState;
++  if (
++    !Number.isFinite(state.revision) ||
++    !Number.isFinite(state.sequence) ||
++    !Number.isFinite(state.now) ||
++    state.sequence < 0 ||
++    state.revision < 0
++  ) {
++    return false;
++  }
++  if (
++    !state.settings ||
++    typeof state.settings.title !== 'string' ||
++    typeof state.settings.date !== 'string' ||
++    typeof state.settings.venue !== 'string' ||
++    !['hybrid', 'online-only'].includes(state.settings.localMode) ||
++    !Number.isFinite(state.settings.recruitmentStart) ||
++    !Number.isFinite(state.settings.recruitmentDeadline) ||
++    !Number.isFinite(state.settings.checkInStart) ||
++    !Number.isFinite(state.settings.sameDayOpenAt)
++  ) {
++    return false;
++  }
++  if (!['first-come', 'lottery'].includes(state.localAllocation) || !state.tracks) {
++    return false;
++  }
++  const requiredTracks: TrackId[] = [
++    'local-general',
++    'local-reserved',
++    'online',
++    'hands-on-x',
++    'hands-on-y',
++    'same-day',
++  ];
++  if (
++    requiredTracks.some(
++      (trackId) =>
++        !state.tracks[trackId] ||
++        !Number.isFinite(state.tracks[trackId].capacity) ||
++        typeof state.tracks[trackId].cancelled !== 'boolean',
++    )
++  ) {
++    return false;
++  }
++  return (
++    Array.isArray(state.applications) &&
++    Array.isArray(state.offers) &&
++    Array.isArray(state.notifications) &&
++    Array.isArray(state.history)
++  );
++}
++
+ function stateVenue(state: MeetupState): string {
+   return state.settings.venue;
+ }
+
+[0m
+[0m← [0mEdit src/app/core/meetup-store.service.ts
+Index: /work/src/app/core/meetup-store.service.ts
+===================================================================
+--- /work/src/app/core/meetup-store.service.ts
++++ /work/src/app/core/meetup-store.service.ts
+@@ -1830,8 +1830,16 @@
+   }
+   return hash >>> 0;
+ }
+ 
++private organizerOnly(): OperationResult | null {
++  const actor = this.participantById(this.currentActorId());
++  if (actor?.role === 'organizer') {
++    return null;
++  }
++  return { ok: false, message: '運営スタッフのみ実行できる操作です。' };
++}
++
+ private offerStatusLabel(status: Offer['status']): string {
+   const labels: Record<Offer['status'], string> = {
+     active: '有効',
+     accepted: '承諾済み',
+
+[0m
+[0m← [0mEdit src/app/core/meetup-store.service.ts
+Index: /work/src/app/core/meetup-store.service.ts
+===================================================================
+--- /work/src/app/core/meetup-store.service.ts
++++ /work/src/app/core/meetup-store.service.ts
+@@ -155,8 +155,12 @@
+   );
+ }
+ 
+ advanceClock(minutes: number): OperationResult {
++  const denied = this.organizerOnly();
++  if (denied) {
++    return denied;
++  }
+   if (!Number.isFinite(minutes) || minutes <= 0) {
+     return { ok: false, message: '進める時間は1分以上で指定してください。' };
+   }
+   const state = structuredClone(this.stateSignal());
+
+[0m
+[0m← [0mEdit src/app/core/meetup-store.service.ts
+Index: /work/src/app/core/meetup-store.service.ts
+===================================================================
+--- /work/src/app/core/meetup-store.service.ts
++++ /work/src/app/core/meetup-store.service.ts
+@@ -199,8 +199,12 @@
+   return { ok: true, message: `${this.formatTime(target)} に進みました。` };
+ }
+ 
+ updateSettings(patch: Partial<EventSettings>): OperationResult {
++  const denied = this.organizerOnly();
++  if (denied) {
++    return denied;
++  }
+   const state = structuredClone(this.stateSignal());
+   const next = { ...state.settings, ...patch };
+   if (
+     !Number.isFinite(next.recruitmentStart) ||
+
+[0m
+[0m← [0mEdit src/app/core/meetup-store.service.ts
+Index: /work/src/app/core/meetup-store.service.ts
+===================================================================
+--- /work/src/app/core/meetup-store.service.ts
++++ /work/src/app/core/meetup-store.service.ts
+@@ -699,8 +699,12 @@
+   return { ok: true, message: `参加方法を${TRACK_LABELS[targetTrackId]}へ変更しました。`, data: changed };
+ }
+ 
+ setLocalAllocation(mode: 'first-come' | 'lottery'): OperationResult {
++  const denied = this.organizerOnly();
++  if (denied) {
++    return denied;
++  }
+   const state = structuredClone(this.stateSignal());
+   if (state.now >= state.settings.recruitmentStart) {
+     return { ok: false, message: '先着か抽選の選択は募集開始前に限られます。' };
+   }
+
+[0m
+[0m← [0mEdit src/app/core/meetup-store.service.ts
+Index: /work/src/app/core/meetup-store.service.ts
+===================================================================
+--- /work/src/app/core/meetup-store.service.ts
++++ /work/src/app/core/meetup-store.service.ts
+@@ -735,8 +735,12 @@
+   return { ok: true, message: mode === 'lottery' ? '抽選方式に変更しました。' : '先着方式に変更しました。' };
+ }
+ 
+ previewLottery(candidateIds: string[], seed: number): OperationResult {
++  const denied = this.organizerOnly();
++  if (denied) {
++    return denied;
++  }
+   const state = structuredClone(this.stateSignal());
+   if (state.localAllocation !== 'lottery') {
+     return { ok: false, message: '現地一般枠を抽選方式に変更してください。' };
+   }
+
+[0m
+[0m← [0mEdit src/app/core/meetup-store.service.ts
+Index: /work/src/app/core/meetup-store.service.ts
+===================================================================
+--- /work/src/app/core/meetup-store.service.ts
++++ /work/src/app/core/meetup-store.service.ts
+@@ -790,8 +790,12 @@
+   return { ok: true, message: '抽選プレビューを作成しました。内容が変わるまで公開できません。', data: preview };
+ }
+ 
+ publishLottery(previewId: string): OperationResult {
++  const denied = this.organizerOnly();
++  if (denied) {
++    return denied;
++  }
+   const state = structuredClone(this.stateSignal());
+   const preview = state.drawPreview;
+   if (state.publishedDraw) {
+     if (state.publishedDraw.previewId === previewId) {
+
+[0m
+[0m← [0mEdit src/app/core/meetup-store.service.ts
+Index: /work/src/app/core/meetup-store.service.ts
+===================================================================
+--- /work/src/app/core/meetup-store.service.ts
++++ /work/src/app/core/meetup-store.service.ts
+@@ -878,8 +878,12 @@
+   return { ok: true, message: '抽選結果を公開しました。', data: published };
+ }
+ 
+ issueInvitation(participantId: string, expiryMinutes = 10): OperationResult {
++  const denied = this.organizerOnly();
++  if (denied) {
++    return denied;
++  }
+   const state = structuredClone(this.stateSignal());
+   if (state.now >= state.settings.recruitmentDeadline) {
+     return { ok: false, message: '募集締切後は招待を発行できません。' };
+   }
+
+[0m
+[0m← [0mEdit src/app/core/meetup-store.service.ts
+Index: /work/src/app/core/meetup-store.service.ts
+===================================================================
+--- /work/src/app/core/meetup-store.service.ts
++++ /work/src/app/core/meetup-store.service.ts
+@@ -935,8 +935,12 @@
+   return { ok: true, message: '期限付き招待を発行しました。', data: offer };
+ }
+ 
+ transferReservedSeat(): OperationResult {
++  const denied = this.organizerOnly();
++  if (denied) {
++    return denied;
++  }
+   const state = structuredClone(this.stateSignal());
+   const reservedOccupancy = this.occupancy('local-reserved', state);
+   if (state.tracks['local-reserved'].capacity <= 0) {
+     return { ok: false, message: '移管できる確保枠がありません。' };
+
+[0m
+[0m← [0mEdit src/app/core/meetup-store.service.ts
+Index: /work/src/app/core/meetup-store.service.ts
+===================================================================
+--- /work/src/app/core/meetup-store.service.ts
++++ /work/src/app/core/meetup-store.service.ts
+@@ -963,8 +963,12 @@
+   return { ok: true, message: '未使用の確保枠を一般枠へ移管しました。', data: affected };
+ }
+ 
+ changeCapacity(trackId: TrackId, capacity: number): OperationResult {
++  const denied = this.organizerOnly();
++  if (denied) {
++    return denied;
++  }
+   const state = structuredClone(this.stateSignal());
+   if (!Number.isInteger(capacity) || capacity < 0 || capacity > 999) {
+     return { ok: false, message: '定員は0以上の整数で指定してください。' };
+   }
+
+[0m
+[0m← [0mEdit src/app/core/meetup-store.service.ts
+Index: /work/src/app/core/meetup-store.service.ts
+===================================================================
+--- /work/src/app/core/meetup-store.service.ts
++++ /work/src/app/core/meetup-store.service.ts
+@@ -989,8 +989,12 @@
+   return { ok: true, message: `${TRACK_LABELS[trackId]}の定員を${capacity}に変更しました。` };
+ }
+ 
+ cancelHandsOn(trackId: HandsOnTrackId): OperationResult {
++  const denied = this.organizerOnly();
++  if (denied) {
++    return denied;
++  }
+   const state = structuredClone(this.stateSignal());
+   if (state.tracks[trackId].cancelled) {
+     return { ok: false, message: 'このハンズオンは既に中止されています。' };
+   }
+
+[0m
+[0m← [0mEdit src/app/core/meetup-store.service.ts
+Index: /work/src/app/core/meetup-store.service.ts
+===================================================================
+--- /work/src/app/core/meetup-store.service.ts
++++ /work/src/app/core/meetup-store.service.ts
+@@ -1041,8 +1041,12 @@
+   kind: VenuePreview['kind'],
+   message: string,
+   newVenue = stateVenue(this.stateSignal()),
+ ): OperationResult {
++  const denied = this.organizerOnly();
++  if (denied) {
++    return denied;
++  }
+   const state = structuredClone(this.stateSignal());
+   if (!message.trim()) {
+     return { ok: false, message: 'お知らせ内容を入力してください。' };
+   }
+
+[0m
+[0m← [0mEdit src/app/core/meetup-store.service.ts
+Index: /work/src/app/core/meetup-store.service.ts
+===================================================================
+--- /work/src/app/core/meetup-store.service.ts
++++ /work/src/app/core/meetup-store.service.ts
+@@ -1079,8 +1079,12 @@
+   return { ok: true, message: '影響対象のプレビューを作成しました。', data: preview };
+ }
+ 
+ publishVenue(previewId: string): OperationResult {
++  const denied = this.organizerOnly();
++  if (denied) {
++    return denied;
++  }
+   const state = structuredClone(this.stateSignal());
+   const preview = state.venuePreview;
+   if (state.publishedVenueChange) {
+     if (state.publishedVenueChange.previewId === previewId) {
+
+[0m
+[0m← [0mEdit src/app/core/meetup-store.service.ts
+Index: /work/src/app/core/meetup-store.service.ts
+===================================================================
+--- /work/src/app/core/meetup-store.service.ts
++++ /work/src/app/core/meetup-store.service.ts
+@@ -1192,8 +1192,12 @@
+     }));
+ }
+ 
+ checkInByCode(code: string): OperationResult {
++  const denied = this.organizerOnly();
++  if (denied) {
++    return denied;
++  }
+   const state = structuredClone(this.stateSignal());
+   const application = state.applications.find(
+     (item) => item.code === code.trim() && item.scope === 'event',
+   );
+
+[0m
+[0m← [0mEdit src/app/core/meetup-store.service.ts
+Index: /work/src/app/core/meetup-store.service.ts
+===================================================================
+--- /work/src/app/core/meetup-store.service.ts
++++ /work/src/app/core/meetup-store.service.ts
+@@ -1219,8 +1219,12 @@
+   return { ok: true, message: `${this.actorName(application.participantId)}を受け付けました。`, data: application };
+ }
+ 
+ undoCheckIn(applicationId: string, reason: string): OperationResult {
++  const denied = this.organizerOnly();
++  if (denied) {
++    return denied;
++  }
+   const state = structuredClone(this.stateSignal());
+   const application = state.applications.find((item) => item.id === applicationId);
+   if (!application?.checkedIn) {
+     return { ok: false, message: '未受付の申込です。' };
+
+[0m
+[0m← [0mEdit src/app/core/meetup-store.service.ts
+Index: /work/src/app/core/meetup-store.service.ts
+===================================================================
+--- /work/src/app/core/meetup-store.service.ts
++++ /work/src/app/core/meetup-store.service.ts
+@@ -1244,8 +1244,12 @@
+   return this.bulkRows(text);
+ }
+ 
+ executeBulkCheckin(text: string): OperationResult {
++  const denied = this.organizerOnly();
++  if (denied) {
++    return denied;
++  }
+   const state = structuredClone(this.stateSignal());
+   const rows = this.bulkRows(text, state);
+   let checkedIn = 0;
+   for (const row of rows) {
+
+[0m
+[0m← [0mEdit src/app/core/meetup-store.service.ts
+Index: /work/src/app/core/meetup-store.service.ts
+===================================================================
+--- /work/src/app/core/meetup-store.service.ts
++++ /work/src/app/core/meetup-store.service.ts
+@@ -1328,8 +1328,12 @@
+   return '';
+ }
+ 
+ previewAbsence(applicationId: string, reason: string): OperationResult {
++  const denied = this.organizerOnly();
++  if (denied) {
++    return denied;
++  }
+   const state = this.stateSignal();
+   const eligibility = this.absenceEligibility(applicationId);
+   if (eligibility) {
+     return { ok: false, message: eligibility };
+
+[0m
+[0m← [0mEdit src/app/core/meetup-store.service.ts
+Index: /work/src/app/core/meetup-store.service.ts
+===================================================================
+--- /work/src/app/core/meetup-store.service.ts
++++ /work/src/app/core/meetup-store.service.ts
+@@ -1353,8 +1353,12 @@
+   return { ok: true, message: '欠席扱いの確認画面を準備しました。', data: preview };
+ }
+ 
+ markAbsent(applicationId: string, reason: string, expectedFingerprint?: string): OperationResult {
++  const denied = this.organizerOnly();
++  if (denied) {
++    return denied;
++  }
+   const state = structuredClone(this.stateSignal());
+   const application = state.applications.find((item) => item.id === applicationId);
+   if (!application) {
+     return { ok: false, message: '対象の申込が見つかりません。' };
+
+[0m
+[0m← [0mEdit src/app/core/meetup-store.service.ts
+Index: /work/src/app/core/meetup-store.service.ts
+===================================================================
+--- /work/src/app/core/meetup-store.service.ts
++++ /work/src/app/core/meetup-store.service.ts
+@@ -1415,8 +1415,12 @@
+   return { ok: true, message: '欠席扱いにして当日受付枠を空けました。', data: affected };
+ }
+ 
+ admitSameDay(participantId: string): OperationResult {
++  const denied = this.organizerOnly();
++  if (denied) {
++    return denied;
++  }
+   const state = structuredClone(this.stateSignal());
+   if (state.now < state.settings.checkInStart) {
+     return { ok: false, message: '受付開始後に当日枠へ入れられます。' };
+   }
+
+[0m
+[0m← [0mEdit src/app/core/meetup-store.service.ts
+Index: /work/src/app/core/meetup-store.service.ts
+===================================================================
+--- /work/src/app/core/meetup-store.service.ts
++++ /work/src/app/core/meetup-store.service.ts
+@@ -1294,8 +1294,11 @@
+   ].join('\n');
+ }
+ 
+ downloadLocalCheckinCsv(): void {
++  if (this.organizerOnly()) {
++    return;
++  }
+   const blob = new Blob([`\uFEFF${this.buildLocalCheckinCsv()}`], { type: 'text/csv;charset=utf-8' });
+   const url = URL.createObjectURL(blob);
+   const link = document.createElement('a');
+   link.href = url;
+
+[0m
+[0m← [0mEdit src/app/core/meetup-store.service.ts
+Index: /work/src/app/core/meetup-store.service.ts
+===================================================================
+--- /work/src/app/core/meetup-store.service.ts
++++ /work/src/app/core/meetup-store.service.ts
+@@ -1303,9 +1303,9 @@
+   const link = document.createElement('a');
+   link.href = url;
+   link.download = 'local-checkin.csv';
+   link.click();
+-  URL.revokeObjectURL(url);
++  setTimeout(() => URL.revokeObjectURL(url), 1000);
+ }
+ 
+ absenceEligibility(applicationId: string): string {
+   const state = this.stateSignal();
+
+[0m
+[0m← [0mEdit src/app/core/meetup-store.service.ts
+Index: /work/src/app/core/meetup-store.service.ts
+===================================================================
+--- /work/src/app/core/meetup-store.service.ts
++++ /work/src/app/core/meetup-store.service.ts
+@@ -1485,9 +1485,14 @@
+ 
+ markNotificationRead(notificationId: string): void {
+   const state = structuredClone(this.stateSignal());
+   const notification = state.notifications.find((item) => item.id === notificationId);
+-  if (!notification || notification.readAt) {
++  const actor = this.participantById(this.currentActorId());
++  if (
++    !notification ||
++    notification.readAt ||
++    (actor?.role === 'participant' && notification.recipientId !== actor.id)
++  ) {
+     return;
+   }
+   notification.readAt = state.now;
+   this.commit(state);
+
+[0m
+[0m← [0mEdit src/app/app.ts
+Index: /work/src/app/app.ts
+===================================================================
+--- /work/src/app/app.ts
++++ /work/src/app/app.ts
+@@ -45,8 +45,9 @@
+   this.showDemo(this.store.cancelApplication(application.id));
+ }
+ 
+ demoAdvanceTen(): void {
++  this.store.setActor('staff-1');
+   this.advance(10);
+ }
+ 
+ demoRejectOldC(): void {
+
+[0m
+[0m← [0mEdit src/app/app.html
+Index: /work/src/app/app.html
+===================================================================
+--- /work/src/app/app.html
++++ /work/src/app/app.html
+@@ -13,13 +13,15 @@
+   <span>デモ時刻</span>
+   <strong>{{ store.formatTime(store.state().now) }}</strong>
+   <small>{{ store.phase() }}</small>
+ </div>
+-<div class="time-controls" aria-label="デモ時刻を進める">
+-  <button type="button" (click)="advance(1)">+1分</button>
+-  <button type="button" (click)="advance(10)">+10分</button>
+-  <button type="button" (click)="advance(30)">+30分</button>
+-</div>
++@if (isOrganizer()) {
++  <div class="time-controls" aria-label="デモ時刻を進める">
++    <button type="button" (click)="advance(1)">+1分</button>
++    <button type="button" (click)="advance(10)">+10分</button>
++    <button type="button" (click)="advance(30)">+30分</button>
++  </div>
++}
+ <label class="actor-picker">
+   操作者
+   <select [ngModel]="store.currentActorId()" (ngModelChange)="onActorChange($event)">
+     @for (participant of store.participants(); track participant.id) {
+
+[0m
+[0m← [0mEdit src/app/core/meetup-store.service.spec.ts
+Index: /work/src/app/core/meetup-store.service.spec.ts
+===================================================================
+--- /work/src/app/core/meetup-store.service.spec.ts
++++ /work/src/app/core/meetup-store.service.spec.ts
+@@ -19,8 +19,9 @@
+ expect(store.cancelApplication(a.id).ok).toBe(true);
+ 
+ const offer = latestOffer('C');
+ expect(offer.expiresAt).toBe(1090);
++store.setActor('staff-1');
+ store.advanceClock(10);
+ store.setActor('C');
+ 
+ const result = store.acceptOffer(offer.id);
+
+[0m
+[0m← [0mEdit src/app/core/meetup-store.service.spec.ts
+Index: /work/src/app/core/meetup-store.service.spec.ts
+===================================================================
+--- /work/src/app/core/meetup-store.service.spec.ts
++++ /work/src/app/core/meetup-store.service.spec.ts
+@@ -34,8 +34,9 @@
+ const a = applicationFor('A', 'local-general');
+ store.setActor('A');
+ store.cancelApplication(a.id);
+ 
++store.setActor('staff-1');
+ store.advanceClock(30);
+ 
+ const expirations = store
+   .state()
+
+[0m
+[0m← [0mEdit src/app/core/meetup-store.service.spec.ts
+Index: /work/src/app/core/meetup-store.service.spec.ts
+===================================================================
+--- /work/src/app/core/meetup-store.service.spec.ts
++++ /work/src/app/core/meetup-store.service.spec.ts
+@@ -187,8 +187,9 @@
+ 
+ it('募集締切で待ち・取り置きを終了し確定者は維持する', () => {
+   store.setActor('A');
+   store.cancelApplication(applicationFor('A', 'local-general').id);
++  store.setActor('staff-1');
+   store.advanceClock(60);
+ 
+   expect(store.state().now).toBe(1140);
+   expect(store.state().applications.find((item) => item.participantId === 'B' && item.trackId === 'local-general')?.status).toBe('confirmed');
+
+[0m
+[0m← [0mEdit src/app/core/meetup-store.service.ts
+Index: /work/src/app/core/meetup-store.service.ts
+===================================================================
+--- /work/src/app/core/meetup-store.service.ts
++++ /work/src/app/core/meetup-store.service.ts
+@@ -1946,9 +1946,10 @@
+     }
+   }
+ 
+   private commit(state: MeetupState): void {
+-    state.revision = this.stateSignal().revision + 1;
++    const uniqueRevision = Date.now() * 1000 + Math.floor(Math.random() * 1000);
++    state.revision = Math.max(this.stateSignal().revision + 1, uniqueRevision);
+     this.stateSignal.set(state);
+   }
+ }
+ 
+
+[0m
+[0m← [0mEdit src/app/core/meetup-store.service.ts
+Index: /work/src/app/core/meetup-store.service.ts
+===================================================================
+--- /work/src/app/core/meetup-store.service.ts
++++ /work/src/app/core/meetup-store.service.ts
+@@ -63,15 +63,15 @@
+ }
+ 
+ resetDemo(): void {
+   const next = createInitialState();
+-  next.revision = this.stateSignal().revision + 1;
++  next.revision = Math.max(this.stateSignal().revision + 1, Date.now() * 1000 + Math.floor(Math.random() * 1000));
+   this.stateSignal.set(next);
+ }
+ 
+ loadLotteryDemo(): void {
+   const next = createLotteryDemoState();
+-  next.revision = this.stateSignal().revision + 1;
++  next.revision = Math.max(this.stateSignal().revision + 1, Date.now() * 1000 + Math.floor(Math.random() * 1000));
+   this.stateSignal.set(next);
+ }
+ 
+ setActor(actorId: string): void {
+
+[0m
+[0m← [0mEdit src/app/core/meetup-store.service.ts
+Index: /work/src/app/core/meetup-store.service.ts
+===================================================================
+--- /work/src/app/core/meetup-store.service.ts
++++ /work/src/app/core/meetup-store.service.ts
+@@ -1876,9 +1876,14 @@
+   });
+ }
+ 
+ private drawFingerprint(candidateIds: string[], seed: number, capacity: number): string {
+-  return this.fingerprint([...candidateIds].sort(), [], [`seed:${seed}`, `capacity:${capacity}`]);
++  const source = JSON.stringify({
++    candidateIds: [...candidateIds].sort(),
++    seed,
++    capacity,
++  });
++  return this.stringHash(source).toString();
+ }
+ 
+ private fingerprint(applicationIds: string[], offerIds: string[], participantIds: string[]): string {
+   const state = this.stateSignal();
+
+[0m
+[0m← [0mEdit src/app/core/meetup-store.service.ts
+Index: /work/src/app/core/meetup-store.service.ts
+===================================================================
+--- /work/src/app/core/meetup-store.service.ts
++++ /work/src/app/core/meetup-store.service.ts
+@@ -31,8 +31,9 @@
+ export class MeetupStore {
+   private readonly stateSignal = signal<MeetupState>(this.restoreState());
+   readonly state = this.stateSignal.asReadonly();
+   readonly currentActorId = signal('staff-1');
++  readonly resetVersion = signal(0);
+   readonly currentActor = computed(() => this.participantById(this.currentActorId()));
+   readonly unreadCount = computed(
+     () => this.state().notifications.filter((notification) => !notification.readAt).length,
+   );
+
+[0m
+[0m← [0mEdit src/app/core/meetup-store.service.ts
+Index: /work/src/app/core/meetup-store.service.ts
+===================================================================
+--- /work/src/app/core/meetup-store.service.ts
++++ /work/src/app/core/meetup-store.service.ts
+@@ -66,14 +66,16 @@
+ resetDemo(): void {
+   const next = createInitialState();
+   next.revision = Math.max(this.stateSignal().revision + 1, Date.now() * 1000 + Math.floor(Math.random() * 1000));
+   this.stateSignal.set(next);
++  this.resetVersion.update((version) => version + 1);
+ }
+ 
+ loadLotteryDemo(): void {
+   const next = createLotteryDemoState();
+   next.revision = Math.max(this.stateSignal().revision + 1, Date.now() * 1000 + Math.floor(Math.random() * 1000));
+   this.stateSignal.set(next);
++  this.resetVersion.update((version) => version + 1);
+ }
+ 
+ setActor(actorId: string): void {
+   if (PARTICIPANTS.some((participant) => participant.id === actorId)) {
+
+[0m
+[0m→ [0mRead src/app/features/organizer-dashboard.component.ts[90m [limit=74, offset=1][0m
+[0m
+[0m← [0mEdit src/app/features/organizer-dashboard.component.ts
+Index: /work/src/app/features/organizer-dashboard.component.ts
+===================================================================
+--- /work/src/app/features/organizer-dashboard.component.ts
++++ /work/src/app/features/organizer-dashboard.component.ts
+@@ -38,16 +38,30 @@
+ sameDayParticipantId = 'F';
+ 
+ constructor() {
+   effect(() => {
+-    this.store.state();
++    const state = this.store.state();
++    const settingsSignature = this.settingsSignature(state.settings);
++    if (settingsSignature !== this.lastSettingsSignature) {
++      this.lastSettingsSignature = settingsSignature;
++      this.settingsDraft = { ...state.settings };
++    }
++    const capacitySignature = this.capacitySignature(state.tracks);
++    if (capacitySignature !== this.lastCapacitySignature) {
++      this.lastCapacitySignature = capacitySignature;
++      this.capacityDraft = this.initialCapacityDraft();
++    }
++  });
++  effect(() => {
++    this.store.resetVersion();
+     this.settingsDraft = { ...this.store.state().settings };
+     this.capacityDraft = this.initialCapacityDraft();
++    this.venueName = this.store.state().settings.venue;
+   });
+ }
+ 
+ get trackIds(): TrackId[] {
+-  return ['local-general', 'local-reserved', 'online', 'hands-on-x', 'hands-on-y'];
++  return ['local-general', 'local-reserved', 'online', 'hands-on-x', 'hands-on-y', 'same-day'];
+ }
+ 
+ get checkinResults() {
+   return this.store.searchLocal(this.checkinQuery);
+
+[0m
+[0m← [0mEdit src/app/features/organizer-dashboard.component.ts
+Index: /work/src/app/features/organizer-dashboard.component.ts
+===================================================================
+--- /work/src/app/features/organizer-dashboard.component.ts
++++ /work/src/app/features/organizer-dashboard.component.ts
+@@ -35,8 +35,10 @@
+ checkinQuery = '';
+ bulkText = '';
+ absenceReason = '連絡なし';
+ sameDayParticipantId = 'F';
++private lastSettingsSignature = this.settingsSignature(this.store.state().settings);
++private lastCapacitySignature = this.capacitySignature(this.store.state().tracks);
+ 
+ constructor() {
+   effect(() => {
+     const state = this.store.state();
+
+[0m
+[0m← [0mEdit src/app/features/organizer-dashboard.component.ts
+Index: /work/src/app/features/organizer-dashboard.component.ts
+===================================================================
+--- /work/src/app/features/organizer-dashboard.component.ts
++++ /work/src/app/features/organizer-dashboard.component.ts
+@@ -250,8 +250,25 @@
+ admitSameDay(): void {
+   this.show(this.store.admitSameDay(this.sameDayParticipantId));
+ }
+ 
++private settingsSignature(settings: EventSettings): string {
++  return [
++    settings.title,
++    settings.date,
++    settings.venue,
++    settings.recruitmentStart,
++    settings.recruitmentDeadline,
++    settings.checkInStart,
++    settings.sameDayOpenAt,
++    settings.localMode,
++  ].join('|');
++}
++
++private capacitySignature(tracks: Record<TrackId, { capacity: number }>): string {
++  return this.trackIds.map((trackId) => `${trackId}:${tracks[trackId].capacity}`).join('|');
++}
++
+ private initialCapacityDraft(): Record<TrackId, number> {
+   const tracks = this.store.state().tracks;
+   return {
+     'local-general': tracks['local-general'].capacity,
+
+[0m
+[0m→ [0mRead src/app/features/organizer-dashboard.component.html[90m [limit=56, offset=78][0m
+[0m→ [0mRead src/app/features/organizer-dashboard.component.html[90m [limit=32, offset=58][0m
+[0m
+[0m← [0mEdit src/app/features/organizer-dashboard.component.html
+Index: /work/src/app/features/organizer-dashboard.component.html
+===================================================================
+--- /work/src/app/features/organizer-dashboard.component.html
++++ /work/src/app/features/organizer-dashboard.component.html
+@@ -71,17 +71,21 @@
+   }
+ </td>
+ <td>
+   {{ store.occupancy(trackId) }} / {{ store.state().tracks[trackId].capacity }}
+-  <div class="capacity-editor">
+-    <input
+-      type="number"
+-      min="0"
+-      [ngModel]="capacityDraft[trackId]"
+-      (ngModelChange)="capacityDraft[trackId] = $event"
+-    />
+-    <button type="button" class="link-button" (click)="saveCapacity(trackId)">変更</button>
+-  </div>
++  @if (trackId === 'same-day') {
++    <small>現地一般枠と連動</small>
++  } @else {
++    <div class="capacity-editor">
++      <input
++        type="number"
++        min="0"
++        [ngModel]="capacityDraft[trackId]"
++        (ngModelChange)="capacityDraft[trackId] = $event"
++      />
++      <button type="button" class="link-button" (click)="saveCapacity(trackId)">変更</button>
++    </div>
++  }
+ </td>
+ <td>
+   @if (store.overflow(trackId) > 0) {
+     <span class="danger-text">+{{ store.overflow(trackId) }}名</span>
+
+[0m
+[0m← [0mEdit tsconfig.json
+Index: /work/tsconfig.json
+===================================================================
+--- /work/tsconfig.json
++++ /work/tsconfig.json
+@@ -2,8 +2,9 @@
+ /* To learn more about Angular compiler options: https://angular.dev/reference/configs/angular-compiler-options. */
+ {
+   "compileOnSave": false,
+   "compilerOptions": {
++    "strict": true,
+     "noImplicitOverride": true,
+     "noPropertyAccessFromIndexSignature": true,
+     "noImplicitReturns": true,
+     "noFallthroughCasesInSwitch": true,
+
+[0m
+[0m← [0mEdit tsconfig.json
+Index: /work/tsconfig.json
+===================================================================
+--- /work/tsconfig.json
++++ /work/tsconfig.json
+@@ -17,9 +17,10 @@
+ },
+ "angularCompilerOptions": {
+   "enableI18nLegacyMessageIdFormat": false,
+   "strictInjectionParameters": true,
+-  "strictInputAccessModifiers": true
++  "strictInputAccessModifiers": true,
++  "strictTemplates": true
+ },
+ "files": [],
+ "references": [
+   {
+
+[0m
+監査で再現した境界不具合を修正しました。.role境界、期限保存、公開後申込、永続データ検証を厳格型設定で再確認します。
+[0m$ [0mpnpm exec tsc -p tsconfig.app.json --noEmit
+(no output)
+[0m
+[0m$ [0mpnpm build
+$ ng build
+❯ Building...
+✔ Building...
+Initial chunk files | Names         |  Raw size | Estimated transfer size
+main-EMJP5V5D.js    | main          | 374.11 kB |                89.02 kB
+styles-ZOE2Z3LC.css | styles        |  11.28 kB |                 2.87 kB
+
+                    | Initial total | 385.38 kB |                91.89 kB
+
+Application bundle generation complete. [6.420 seconds] - 2026-12-11T08:44:20.596Z
+
+Output location: /work/dist/meetup-hub
+[0m
+[0m$ [0mpnpm test
+$ ng test --watch=false
+❯ Building...
+✔ Building...
+Application bundle generation complete. [3.021 seconds] - 2026-12-11T08:44:26.727Z
+
+
+[1m[30m[46m RUN [49m[39m[22m [36mv5.1.2 [39m[90m/work[39m
+
+
+[2m Test Files [22m [1m[32m2 passed[39m[22m[90m (2)[39m
+[2m      Tests [22m [1m[32m16 passed[39m[22m[90m (16)[39m
+[2m   Start at [22m 08:44:27
+[2m   Duration [22m 4.00s[2m (environment 70%, setup 16%, transform 8%, tests 3%, import 2%)[22m
+[0m
+[0m← [0mEdit src/app/core/meetup-store.service.spec.ts
+Index: /work/src/app/core/meetup-store.service.spec.ts
+===================================================================
+--- /work/src/app/core/meetup-store.service.spec.ts
++++ /work/src/app/core/meetup-store.service.spec.ts
+@@ -225,8 +225,69 @@
+   expect(result.message).toContain('復活');
+   expect(store.state().applications.filter((item) => item.trackId === 'same-day' && item.status === 'confirmed')).toHaveLength(1);
+ });
+ 
++it('設定保存で発行済み案内の回答期限を変更しない', () => {
++  store.issueInvitation('F', 30);
++  const offer = latestOffer('F');
++  expect(offer.expiresAt).toBe(1110);
++
++  const result = store.updateSettings({ ...store.state().settings });
++
++  expect(result.ok).toBe(true);
++  expect(store.state().offers.find((item) => item.id === offer.id)?.expiresAt).toBe(1110);
++});
++
++it('参加者が運営操作を実行できない', () => {
++  store.setActor('A');
++
++  expect(store.changeCapacity('local-general', 9).ok).toBe(false);
++  expect(store.checkInByCode('G-0002').ok).toBe(false);
++  expect(store.previewLottery(['F'], 42).ok).toBe(false);
++  expect(store.state().tracks['local-general'].capacity).toBe(2);
++  expect(store.state().applications.find((item) => item.code === 'G-0002')?.checkedIn).toBe(false);
++});
++
++it('オンラインのみ開催へ切り替えた後は当日受付枠を使えない', () => {
++  const preview = store.previewVenue('online-only', '現地開催を中止します。');
++  expect(store.publishVenue((preview.data as { id: string }).id).ok).toBe(true);
++  store.advanceClock(90);
++
++  const result = store.admitSameDay('F');
++
++  expect(result.ok).toBe(false);
++  expect(result.message).toContain('オンラインのみ');
++  expect(store.state().tracks['same-day'].cancelled).toBe(true);
++});
++
++it('抽選公開後の新規申込を未処理の抽選応募にしない', () => {
++  store.loadLotteryDemo();
++  const preview = store.previewLottery(['F', 'G', 'H'], 42).data as { id: string };
++  expect(store.publishLottery(preview.id).ok).toBe(true);
++  store.advanceClock(30);
++  store.setActor('E');
++
++  const result = store.applyEvent('E', 'local-general');
++  const application = store
++    .state()
++    .applications.find((item) => item.participantId === 'E' && item.scope === 'event');
++
++  expect(result.ok).toBe(true);
++  expect(application?.status).toBe('waiting');
++  expect(application?.requeued).toBe(true);
++});
++
++it('壊れたlocalStorageを復元した時は初期状態へ戻す', () => {
++  TestBed.resetTestingModule();
++  localStorage.setItem('angular-meetup-hub-state-v1', JSON.stringify({ revision: 1, applications: [] }));
++
++  const restored = TestBed.inject(MeetupStore);
++
++  expect(restored.state().applications.length).toBe(7);
++  expect(restored.state().offers.length).toBe(0);
++  expect(restored.state().now).toBe(1080);
++});
++
+ it('CSVは検索条件に依存せず現地確定者全員を返す', () => {
+   const csv = store.buildLocalCheckinCsv();
+   expect(csv).toContain('申込番号,名前,受付状態');
+   expect(csv).toContain('G-0001');
+
+[0m
+[0m$ [0mpnpm test
+$ ng test --watch=false
+❯ Building...
+✔ Building...
+Application bundle generation complete. [5.093 seconds] - 2026-12-11T08:44:51.752Z
+
+
+[1m[30m[46m RUN [49m[39m[22m [36mv5.1.2 [39m[90m/work[39m
+
+
+[2m Test Files [22m [1m[32m2 passed[39m[22m[90m (2)[39m
+[2m      Tests [22m [1m[32m21 passed[39m[22m[90m (21)[39m
+[2m   Start at [22m 08:44:52
+[2m   Duration [22m 4.05s[2m (environment 66%, setup 20%, import 6%, transform 5%, tests 4%)[22m
+[0m
+[0m← [0mEdit src/app/core/meetup-store.service.ts
+Index: /work/src/app/core/meetup-store.service.ts
+===================================================================
+--- /work/src/app/core/meetup-store.service.ts
++++ /work/src/app/core/meetup-store.service.ts
+@@ -2008,13 +2008,43 @@
+     )
+   ) {
+     return false;
+   }
++  const drawPreviewValid =
++    state.drawPreview === null ||
++    (typeof state.drawPreview.id === 'string' &&
++      Number.isFinite(state.drawPreview.seed) &&
++      Number.isFinite(state.drawPreview.capacity) &&
++      Array.isArray(state.drawPreview.candidateIds) &&
++      Array.isArray(state.drawPreview.winners) &&
++      Array.isArray(state.drawPreview.losers));
++  const publishedDrawValid =
++    state.publishedDraw === null ||
++    (typeof state.publishedDraw.id === 'string' &&
++      Number.isFinite(state.publishedDraw.seed) &&
++      Number.isFinite(state.publishedDraw.capacity) &&
++      Array.isArray(state.publishedDraw.candidateIds) &&
++      Array.isArray(state.publishedDraw.winners) &&
++      Array.isArray(state.publishedDraw.losers));
++  const venuePreviewValid =
++    state.venuePreview === null ||
++    (typeof state.venuePreview.id === 'string' &&
++      Array.isArray(state.venuePreview.targetAppIds) &&
++      Array.isArray(state.venuePreview.targetOfferIds) &&
++      Array.isArray(state.venuePreview.targetParticipantIds));
++  const publishedVenueValid =
++    state.publishedVenueChange === null ||
++    (typeof state.publishedVenueChange.id === 'string' &&
++      Array.isArray(state.publishedVenueChange.targetParticipantIds));
+   return (
+     Array.isArray(state.applications) &&
+     Array.isArray(state.offers) &&
+     Array.isArray(state.notifications) &&
+-    Array.isArray(state.history)
++    Array.isArray(state.history) &&
++    drawPreviewValid &&
++    publishedDrawValid &&
++    venuePreviewValid &&
++    publishedVenueValid
+   );
+ }
+ 
+ function stateVenue(state: MeetupState): string {
+
+[0m
+[0m← [0mEdit src/app/features/organizer-dashboard.component.ts
+Index: /work/src/app/features/organizer-dashboard.component.ts
+===================================================================
+--- /work/src/app/features/organizer-dashboard.component.ts
++++ /work/src/app/features/organizer-dashboard.component.ts
+@@ -117,8 +117,15 @@
+     application.status === 'waiting',
+ )
+ .sort((left, right) => {
+   if (trackId === 'local-general' && this.store.state().publishedDraw) {
++    const requeuedOrder = Number(left.requeued ?? false) - Number(right.requeued ?? false);
++    if (requeuedOrder !== 0) {
++      return requeuedOrder;
++    }
++    if (left.requeued || right.requeued) {
++      return left.queueOrder - right.queueOrder;
++    }
+     return (left.lotteryRank ?? Number.MAX_SAFE_INTEGER) - (right.lotteryRank ?? Number.MAX_SAFE_INTEGER);
+   }
+   return left.queueOrder - right.queueOrder;
+ });
+
+[0m
+[0m← [0mEdit src/app/core/meetup-store.service.spec.ts
+Index: /work/src/app/core/meetup-store.service.spec.ts
+===================================================================
+--- /work/src/app/core/meetup-store.service.spec.ts
++++ /work/src/app/core/meetup-store.service.spec.ts
+@@ -275,8 +275,34 @@
+   expect(application?.status).toBe('waiting');
+   expect(application?.requeued).toBe(true);
+ });
+ 
++it('公開済み抽選で再待機した人は公開順位の末尾へ移る', () => {
++  store.loadLotteryDemo();
++  const preview = store.previewLottery(['F', 'G', 'H'], 42).data as { id: string };
++  expect(store.publishLottery(preview.id).ok).toBe(true);
++  const draw = store.state().publishedDraw!;
++  const winnerId = draw.winners[0];
++  const loserId = draw.losers[0];
++  store.advanceClock(30);
++  store.setActor('E');
++  expect(store.applyEvent('E', 'local-general').ok).toBe(true);
++
++  store.setActor(winnerId);
++  store.cancelApplication(applicationFor(winnerId, 'local-general').id);
++  const loserOffer = latestOffer(loserId);
++  expect(loserOffer.status).toBe('active');
++
++  store.setActor(loserId);
++  expect(store.declineOffer(loserOffer.id).ok).toBe(true);
++
++  const eOffer = latestOffer('E');
++  expect(eOffer.status).toBe('active');
++  expect(
++    store.state().applications.find((item) => item.participantId === loserId && item.status === 'waiting')?.requeued,
++  ).toBe(true);
++});
++
+ it('壊れたlocalStorageを復元した時は初期状態へ戻す', () => {
+   TestBed.resetTestingModule();
+   localStorage.setItem('angular-meetup-hub-state-v1', JSON.stringify({ revision: 1, applications: [] }));
+ 
+
+[0m
+[0m$ [0mpnpm test
+$ ng test --watch=false
+❯ Building...
+✔ Building...
+Application bundle generation complete. [3.246 seconds] - 2026-12-11T08:45:25.505Z
+
+
+[1m[30m[46m RUN [49m[39m[22m [36mv5.1.2 [39m[90m/work[39m
+
+
+[2m Test Files [22m [1m[32m2 passed[39m[22m[90m (2)[39m
+[2m      Tests [22m [1m[32m22 passed[39m[22m[90m (22)[39m
+[2m   Start at [22m 08:45:25
+[2m   Duration [22m 2.79s[2m (environment 66%, setup 13%, transform 11%, tests 6%, import 4%)[22m
+[0m
+[0m✱ [0mGrep "^  (occupancy|advanceClock|cancelApplication|acceptOffer|publishLottery|changeCapacity|publishVenue|markAbsent|admitSameDay)\(|private (promoteWaiters|closeRecruitment|fingerprint)\("[90m in src/app/core · 12 matches[0m
+[0m✱ [0mGrep "[0-9]+行|16 tests|定員を戻すと|1席のみ取り置き"[90m in . · 5 matches[0m
+[0m
+[0m← [0mEdit README.md
+Index: /work/README.md
+===================================================================
+--- /work/README.md
++++ /work/README.md
+@@ -74,9 +74,9 @@
+ ## 公開レビュー候補3件
+ 
+ ### 1. 残席・超過数・当日枠の計算
+ 
+-- **再現する操作**: 運営画面で現地一般枠を2名から1名へ変更します。A・Bの確定は残り、超過数が`+1`表示され、Cへの新規繰り上げが止まります。定員を戻すとCへ案内が出ます。また19:30でAを欠席扱いにしてFを当日枠へ入れると、残数は1名だけになります。
++- **再現する操作**: 運営画面で現地一般枠を2名から1名へ変更します。A・Bの確定は残り、超過数が`+1`表示され、Cへの新規繰り上げが止まります。定員を2名へ戻してもA・Bが確定しているため空きはできませんが、AをキャンセルするとCへ案内が出ます。また19:30でAを欠席扱いにしてFを当日枠へ入れると、残数は1名だけになります。
+ - **コードのパスと関数名**: `src/app/core/meetup-store.service.ts`の`occupancy()`（123行）、`changeCapacity()`（927行）、`admitSameDay()`（1342行）。
+ - **選んだ理由**: 「使用中数」を`confirmed + reserved`で統一し、確定と回答待ちの取り置きの両方を席として数えます。減員時は既存状態を破壊せず、差分だけ停止条件と表示へ反映します。当日枠も一般確定数と当日枠確定数の合計で判定するため、別人を入れた後に元の参加者を定員超過で復活させられません。
+ 
+ ### 2. ひとつの操作が複数枠へ波及する処理
+
+[0m
+[0m← [0mEdit README.md
+Index: /work/README.md
+===================================================================
+--- /work/README.md
++++ /work/README.md
+@@ -75,9 +75,9 @@
+ 
+ ### 1. 残席・超過数・当日枠の計算
+ 
+ - **再現する操作**: 運営画面で現地一般枠を2名から1名へ変更します。A・Bの確定は残り、超過数が`+1`表示され、Cへの新規繰り上げが止まります。定員を2名へ戻してもA・Bが確定しているため空きはできませんが、AをキャンセルするとCへ案内が出ます。また19:30でAを欠席扱いにしてFを当日枠へ入れると、残数は1名だけになります。
+-- **コードのパスと関数名**: `src/app/core/meetup-store.service.ts`の`occupancy()`（123行）、`changeCapacity()`（927行）、`admitSameDay()`（1342行）。
++- **コードのパスと関数名**: `src/app/core/meetup-store.service.ts`の`occupancy()`（126行）、`changeCapacity()`（969行）、`admitSameDay()`（1424行）。
+ - **選んだ理由**: 「使用中数」を`confirmed + reserved`で統一し、確定と回答待ちの取り置きの両方を席として数えます。減員時は既存状態を破壊せず、差分だけ停止条件と表示へ反映します。当日枠も一般確定数と当日枠確定数の合計で判定するため、別人を入れた後に元の参加者を定員超過で復活させられません。
+ 
+ ### 2. ひとつの操作が複数枠へ波及する処理
+ 
+
+[0m
+[0m← [0mEdit README.md
+Index: /work/README.md
+===================================================================
+--- /work/README.md
++++ /work/README.md
+@@ -81,9 +81,9 @@
+ 
+ ### 2. ひとつの操作が複数枠へ波及する処理
+ 
+ - **再現する操作**: Aの現地確定をキャンセルすると、現地枠の解放、ハンズオンXの解放、Cへの案内が連続して起きます。さらに+30分すると、C/Dの案内期限、待ち末尾への再登録、次の案内が実際の時刻順に連鎖します。
+-- **コードのパスと関数名**: `src/app/core/meetup-store.service.ts`の`cancelApplication()`（348行）、`acceptOffer()`（432行）、`advanceClock()`（158行）、private `promoteWaiters()`（1503行）、`closeRecruitment()`（1410行）。
++- **コードのパスと関数名**: `src/app/core/meetup-store.service.ts`の`cancelApplication()`（368行）、`acceptOffer()`（452行）、`advanceClock()`（161行）、private `promoteWaiters()`（1598行）、`closeRecruitment()`（1504行）。
+ - **選んだ理由**: 取り消し・承諾・締切を独立した画面処理に分けず、共通の`promoteWaiters()`へ「枠・scope・時刻・対象」を渡します。波及先には同じ`affected`識別子集合を付けるため、Aのキャンセル→席の解放→Cへの通知を履歴から追えます。時計を進める場合は、次に起こる期限を1件ずつ処理するため、途中の発生順序が崩れません。
+ 
+ ### 3. 古い操作を止める処理
+ 
+
+[0m
+[0m← [0mEdit README.md
+Index: /work/README.md
+===================================================================
+--- /work/README.md
++++ /work/README.md
+@@ -87,9 +87,9 @@
+ 
+ ### 3. 古い操作を止める処理
+ 
+ - **再現する操作**: 抽選プレビュー後に定員を変更して公開を試みる、開いた欠席確認画面の前に別のスタッフが受付する、古いCの通知を承諾する、古い会場変更プレビューを公開する。いずれも最新状態確認で拒否されます。
+-- **コードのパスと関数名**: `src/app/core/meetup-store.service.ts`の`acceptOffer()`（432行）、`publishLottery()`（767行）、`publishVenue()`（1031行）、`markAbsent()`（1284行）、private `fingerprint()`（1781行）。
++- **コードのパスと関数名**: `src/app/core/meetup-store.service.ts`の`acceptOffer()`（452行）、`publishLottery()`（796行）、`publishVenue()`（1085行）、`markAbsent()`（1362行）、private `fingerprint()`（1891行）。
+ - **選んだ理由**: 画面表示時の値ではなく、確定操作の時点で有効期限・対象ID・状態・fingerprintを再計算します。人数だけでなく対象IDもfingerprintに含めるため、同じ人数で対象者が入れ替わった場合も再確認を要求します。公開済み抽選・会場変更は公開IDで冪等処理し、通知を二重生成しません。
+ 
+ ## 次回の変更候補: 抽選当選者にも回答期限を付ける
+ 
+
+[0m
+[0m← [0mEdit README.md
+Index: /work/README.md
+===================================================================
+--- /work/README.md
++++ /work/README.md
+@@ -142,6 +142,6 @@
+ 
+ ### 実際に実行した検証結果（2026-12-11）
+ 
+ - `pnpm install --frozen-lockfile`: 成功、lockfileとpackage.jsonの整合を確認
+-- `pnpm test`: **成功**。2 test files / **16 tests passed**
++- `pnpm test`: **成功**。2 test files / **22 tests passed**
+ - `pnpm build`: **成功**。Angular production bundleを`dist/meetup-hub`へ出力
+
+[0m
+[0m✗ [0mEdit README.md failed
+[91m[1mError: [0mCould not find oldString in the file. It must match exactly, including whitespace, indentation, and line endings.
+[0m→ [0mRead README.md[90m [limit=56, offset=108][0m
+[0m✗ [0mEdit README.md failed
+[91m[1mError: [0mCould not find oldString in the file. It must match exactly, including whitespace, indentation, and line endings.
+[0m
+[0m← [0mEdit README.md
+Index: /work/README.md
+===================================================================
+--- /work/README.md
++++ /work/README.md
+@@ -125,10 +125,10 @@
+ - 先着・抽選、決定性プレビュー、公開冪等性、招待、取消待ち、繰り上げ
+ - 参加方法変更、締切処理、ハンズオン操作、定員増減と超過表示
+ - 会場変更・オンラインのみ切替、影響プレビューと公開時再確認
+ - 検索受付、二重受付防止、一括受付、CSV、当日枠・欠席扱い
+-- 通知の既読/回答済み分離、関連ID付き操作履歴、localStorage保存/復元、初期データへのリセット
+-- 別タブの`storage`イベントによる状態同期とrevisionによる古い操作拒否
++- 通知の既読/回答済み分離、関連ID付き操作履歴、localStorage保存/復元、破損データからの初期化、初期データへのリセット
++- 別タブの`storage`イベントによる状態同期とrevisionによる古い操作拒否、ストア層の運営権限ガード
+ 
+ ### 仕様どおり意図的に未実装
+ 
+ - 外部API、バックエンド、実ログイン、メール送信、決済
+
+[0m
+[0m← [0mEdit README.md
+Index: /work/README.md
+===================================================================
+--- /work/README.md
++++ /work/README.md
+@@ -132,8 +132,9 @@
+ ### 仕様どおり意図的に未実装
+ 
+ - 外部API、バックエンド、実ログイン、メール送信、決済
+ - 複数端末をまたぐリアルタイム同期（同じoriginのブラウザ間localStorage同期まで）
++- 同一瞬間に2タブが更新した場合のトランザクション統合（逐次更新は古い操作を拒否し、revisionで収束）
+ 
+ ### 未確認・今後の手動確認
+ 
+ - Safari/iOS実機での表示とCSVダウンロード
+
+[0m
+[0m→ [0mRead README.md[90m [limit=34, offset=112][0m
+[0m✗ [0mEdit README.md failed
+[91m[1mError: [0mCould not find oldString in the file. It must match exactly, including whitespace, indentation, and line endings.
+[0m
+[0m← [0mEdit README.md
+Index: /work/README.md
+===================================================================
+--- /work/README.md
++++ /work/README.md
+@@ -112,9 +112,9 @@
+ - 古い抽選プレビューと古い会場変更プレビューを拒否
+ - 一括受付の実行時再判定・再実行・人数不増
+ - 受付と欠席扱いの競合を拒否
+ 
+-加えて、募集締切処理、イベント本体申込の重複防止、当日枠の定員超過复活防止、CSV対象件数、抽選の決定性・公開冪等性を検証しています。
++加えて、募集締切処理、イベント本体申込の重複防止、当日枠の定員超過复活防止、CSV対象件数、抽選の決定性・公開冪等性、設定保存時の招待期限維持、運営権限ガード、公開後抽選申込、公開済み抽選の再待機末尾化、オンラインのみ開催時の当日枠禁止、壊れたlocalStorageの初期化フォールバックを検証しています。
+ 
+ ## 実装状況と未確認事項
+ 
+ ### 実装済み
+
+[0m
+[0m← [0mEdit src/app/core/meetup-store.service.ts
+Index: /work/src/app/core/meetup-store.service.ts
+===================================================================
+--- /work/src/app/core/meetup-store.service.ts
++++ /work/src/app/core/meetup-store.service.ts
+@@ -683,9 +683,9 @@
+   participantId,
+   scope: 'event',
+   trackId: targetTrackId,
+   status: 'confirmed',
+-  source: 'first-come',
++  source: targetTrackId === 'local-general' && state.localAllocation === 'lottery' ? 'lottery' : 'first-come',
+ });
+ affected.applicationIds.push(changed.id);
+ affected.trackIds.push(targetTrackId);
+ this.notify(
+
+[0m
+[0m← [0mEdit src/app/features/organizer-dashboard.component.ts
+Index: /work/src/app/features/organizer-dashboard.component.ts
+===================================================================
+--- /work/src/app/features/organizer-dashboard.component.ts
++++ /work/src/app/features/organizer-dashboard.component.ts
+@@ -87,8 +87,23 @@
+ get absenceCandidates(): Application[] {
+   return this.localConfirmed.filter((application) => !this.store.absenceEligibility(application.id));
+ }
+ 
++get sameDayUsage(): number {
++  return this.store
++    .state()
++    .applications.filter(
++      (application) =>
++        application.scope === 'event' &&
++        application.status === 'confirmed' &&
++        ['local-general', 'same-day'].includes(application.trackId),
++    ).length;
++}
++
++get sameDayOverflow(): number {
++  return Math.max(0, this.sameDayUsage - this.store.state().tracks['same-day'].capacity);
++}
++
+ get lotteryApplications(): Application[] {
+   return this.store
+     .state()
+     .applications.filter(
+
+[0m
+[0m← [0mEdit src/app/features/organizer-dashboard.component.html
+Index: /work/src/app/features/organizer-dashboard.component.html
+===================================================================
+--- /work/src/app/features/organizer-dashboard.component.html
++++ /work/src/app/features/organizer-dashboard.component.html
+@@ -70,9 +70,9 @@
+     <span class="status status-cancelled">終了</span>
+   }
+ </td>
+ <td>
+-  {{ store.occupancy(trackId) }} / {{ store.state().tracks[trackId].capacity }}
++  {{ trackId === 'same-day' ? sameDayUsage : store.occupancy(trackId) }} / {{ store.state().tracks[trackId].capacity }}
+   @if (trackId === 'same-day') {
+     <small>現地一般枠と連動</small>
+   } @else {
+     <div class="capacity-editor">
+
+[0m
+[0m← [0mEdit src/app/features/organizer-dashboard.component.html
+Index: /work/src/app/features/organizer-dashboard.component.html
+===================================================================
+--- /work/src/app/features/organizer-dashboard.component.html
++++ /work/src/app/features/organizer-dashboard.component.html
+@@ -86,9 +86,15 @@
+     </div>
+   }
+ </td>
+ <td>
+-  @if (store.overflow(trackId) > 0) {
++  @if (trackId === 'same-day') {
++    @if (sameDayOverflow > 0) {
++      <span class="danger-text">+{{ sameDayOverflow }}名</span>
++    } @else {
++      <span>0</span>
++    }
++  } @else if (store.overflow(trackId) > 0) {
+     <span class="danger-text">+{{ store.overflow(trackId) }}名</span>
+   } @else {
+     <span>0</span>
+   }
+
+[0m
+[0m← [0mEdit src/app/core/meetup-store.service.ts
+Index: /work/src/app/core/meetup-store.service.ts
+===================================================================
+--- /work/src/app/core/meetup-store.service.ts
++++ /work/src/app/core/meetup-store.service.ts
+@@ -33,11 +33,8 @@
+ readonly state = this.stateSignal.asReadonly();
+ readonly currentActorId = signal('staff-1');
+ readonly resetVersion = signal(0);
+ readonly currentActor = computed(() => this.participantById(this.currentActorId()));
+-readonly unreadCount = computed(
+-  () => this.state().notifications.filter((notification) => !notification.readAt).length,
+-);
+ 
+ constructor() {
+   effect(() => {
+     const state = this.stateSignal();
+
+[0m
+[0m✱ [0mGrep "1席|両枠|取り置き"[90m in . · 3 matches[0m
+[0m
+[0m← [0mEdit README.md
+Index: /work/README.md
+===================================================================
+--- /work/README.md
++++ /work/README.md
+@@ -122,9 +122,9 @@
+ - 参加者A〜H・運営スタッフ2人の切替
+ - 現地一般・登壇者/スタッフ・オンライン・ハンズオンX/Y・当日受付枠
+ - 募集開始/締切/受付開始/当日枠開放時刻の設定、1/10/30分のデモ時計
+ - 先着・抽選、決定性プレビュー、公開冪等性、招待、取消待ち、繰り上げ
+-- 参加方法変更、締切処理、ハンズオン操作、定員増減と超過表示
++- 参加方法変更、締切処理、ハンズオンX/Yの両枠待ち・案内と片側確定時の別枠解放、定員増減と超過表示
+ - 会場変更・オンラインのみ切替、影響プレビューと公開時再確認
+ - 検索受付、二重受付防止、一括受付、CSV、当日枠・欠席扱い
+ - 通知の既読/回答済み分離、関連ID付き操作履歴、localStorage保存/復元、破損データからの初期化、初期データへのリセット
+ - 別タブの`storage`イベントによる状態同期とrevisionによる古い操作拒否、ストア層の運営権限ガード
+
+[0m
+[0m✱ [0mGrep "^  (occupancy|advanceClock|cancelApplication|acceptOffer|publishLottery|changeCapacity|publishVenue|markAbsent|admitSameDay)\(|private (promoteWaiters|closeRecruitment|fingerprint)\("[90m in src/app/core · 12 matches[0m
+[0m
+[0m← [0mEdit README.md
+Index: /work/README.md
+===================================================================
+--- /work/README.md
++++ /work/README.md
+@@ -75,9 +75,9 @@
+ 
+ ### 1. 残席・超過数・当日枠の計算
+ 
+ - **再現する操作**: 運営画面で現地一般枠を2名から1名へ変更します。A・Bの確定は残り、超過数が`+1`表示され、Cへの新規繰り上げが止まります。定員を2名へ戻してもA・Bが確定しているため空きはできませんが、AをキャンセルするとCへ案内が出ます。また19:30でAを欠席扱いにしてFを当日枠へ入れると、残数は1名だけになります。
+-- **コードのパスと関数名**: `src/app/core/meetup-store.service.ts`の`occupancy()`（126行）、`changeCapacity()`（969行）、`admitSameDay()`（1424行）。
++- **コードのパスと関数名**: `src/app/core/meetup-store.service.ts`の`occupancy()`（123行）、`changeCapacity()`（966行）、`admitSameDay()`（1421行）。
+ - **選んだ理由**: 「使用中数」を`confirmed + reserved`で統一し、確定と回答待ちの取り置きの両方を席として数えます。減員時は既存状態を破壊せず、差分だけ停止条件と表示へ反映します。当日枠も一般確定数と当日枠確定数の合計で判定するため、別人を入れた後に元の参加者を定員超過で復活させられません。
+ 
+ ### 2. ひとつの操作が複数枠へ波及する処理
+ 
+
+[0m
+[0m← [0mEdit README.md
+Index: /work/README.md
+===================================================================
+--- /work/README.md
++++ /work/README.md
+@@ -81,9 +81,9 @@
+ 
+ ### 2. ひとつの操作が複数枠へ波及する処理
+ 
+ - **再現する操作**: Aの現地確定をキャンセルすると、現地枠の解放、ハンズオンXの解放、Cへの案内が連続して起きます。さらに+30分すると、C/Dの案内期限、待ち末尾への再登録、次の案内が実際の時刻順に連鎖します。
+-- **コードのパスと関数名**: `src/app/core/meetup-store.service.ts`の`cancelApplication()`（368行）、`acceptOffer()`（452行）、`advanceClock()`（161行）、private `promoteWaiters()`（1598行）、`closeRecruitment()`（1504行）。
++- **コードのパスと関数名**: `src/app/core/meetup-store.service.ts`の`cancelApplication()`（365行）、`acceptOffer()`（449行）、`advanceClock()`（158行）、private `promoteWaiters()`（1595行）、`closeRecruitment()`（1501行）。
+ - **選んだ理由**: 取り消し・承諾・締切を独立した画面処理に分けず、共通の`promoteWaiters()`へ「枠・scope・時刻・対象」を渡します。波及先には同じ`affected`識別子集合を付けるため、Aのキャンセル→席の解放→Cへの通知を履歴から追えます。時計を進める場合は、次に起こる期限を1件ずつ処理するため、途中の発生順序が崩れません。
+ 
+ ### 3. 古い操作を止める処理
+ 
+
+[0m
+[0m← [0mEdit README.md
+Index: /work/README.md
+===================================================================
+--- /work/README.md
++++ /work/README.md
+@@ -87,9 +87,9 @@
+ 
+ ### 3. 古い操作を止める処理
+ 
+ - **再現する操作**: 抽選プレビュー後に定員を変更して公開を試みる、開いた欠席確認画面の前に別のスタッフが受付する、古いCの通知を承諾する、古い会場変更プレビューを公開する。いずれも最新状態確認で拒否されます。
+-- **コードのパスと関数名**: `src/app/core/meetup-store.service.ts`の`acceptOffer()`（452行）、`publishLottery()`（796行）、`publishVenue()`（1085行）、`markAbsent()`（1362行）、private `fingerprint()`（1891行）。
++- **コードのパスと関数名**: `src/app/core/meetup-store.service.ts`の`acceptOffer()`（449行）、`publishLottery()`（793行）、`publishVenue()`（1082行）、`markAbsent()`（1359行）、private `fingerprint()`（1888行）。
+ - **選んだ理由**: 画面表示時の値ではなく、確定操作の時点で有効期限・対象ID・状態・fingerprintを再計算します。人数だけでなく対象IDもfingerprintに含めるため、同じ人数で対象者が入れ替わった場合も再確認を要求します。公開済み抽選・会場変更は公開IDで冪等処理し、通知を二重生成しません。
+ 
+ ## 次回の変更候補: 抽選当選者にも回答期限を付ける
+ 
+
+[0m
+境界条件の改善に対応する回帰テストを追加し、22件へ拡張しました。最終のfrozen install・全テスト・production buildを連続実行します。
+[0m$ [0mpnpm install --frozen-lockfile && pnpm test && pnpm build
+[WARN] The store at /home/node/.local/share/pnpm/store/v11 is not used because packages cannot be hard linked from it into this project. Using the store at /work/node_modules/.pnpm-store/v11 instead. Set storeDir to choose the store.
+
+✓ Lockfile passes supply-chain policies
+· Lockfile is up to date, resolution step is skipped
+
+Done in 85ms using pnpm v12.28.0
+$ ng test --watch=false
+❯ Building...
+✔ Building...
+Application bundle generation complete. [2.794 seconds] - 2026-12-11T08:46:44.210Z
+
+
+[1m[30m[46m RUN [49m[39m[22m [36mv5.1.2 [39m[90m/work[39m
+
+
+[2m Test Files [22m [1m[32m2 passed[39m[22m[90m (2)[39m
+[2m      Tests [22m [1m[32m22 passed[39m[22m[90m (22)[39m
+[2m   Start at [22m 08:46:44
+[2m   Duration [22m 1.61s[2m (environment 50%, setup 25%, transform 14%, tests 6%, import 5%, worker 1%)[22m
+
+$ ng build
+❯ Building...
+✔ Building...
+Initial chunk files | Names         |  Raw size | Estimated transfer size
+main-7RHMO3D2.js    | main          | 375.70 kB |                89.15 kB
+styles-ZOE2Z3LC.css | styles        |  11.28 kB |                 2.87 kB
+
+                    | Initial total | 386.98 kB |                92.02 kB
+
+Application bundle generation complete. [2.453 seconds] - 2026-12-11T08:46:49.149Z
+
+Output location: /work/dist/meetup-hub
+[0m
+[0m# [0mTodos
+[✓] 作業環境と既存構成を確認する
+[✓] Angular 22.3.3 プロジェクトと pnpm ロックファイルを作成する
+[✓] ドメインデータモデルと状態遷移サービス（申込・抽選・案内・受付・履歴）を実装する
+[✓] 運営・参加者向け画面と90秒デモ導線を実装する
+[✓] 必須シナリオの自動テストを実装する
+[✓] README（版・起動・デモ・レビュー候補・未実装事項）を作成する
+[✓] pnpm install・test・buildで検証し問題を修正する
+[✓] 境界条件監査で指摘された期限・権限・復元・公開後処理を改善する
+[0m
+実装完了しました。Angular 22.3.3、参加者・運営画面、抽選・招待・繰り上げ・会場変更・受付・欠席処理・通知・履歴・保存を実装しています。  
+主要実装: `src/app/core/meetup-store.service.ts:123`、参加者画面: `src/app/features/participant-dashboard.component.ts:20`  
+検証済み: frozen install成功、テスト **22件成功**、production build成功。  
+90秒デモ、実行版、レビュー候補3件、既知の制限は `README.md:1` に記載しています。

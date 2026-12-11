@@ -1,0 +1,258 @@
+<div class="workspace-head"><h2>{{ headings[view()] }}</h2></div>
+@if (feedback(); as result) {
+  <div class="feedback" [class.warning]="result.error" role="status"><span>{{ result.text }}</span>
+    <button class="quiet" (click)="feedback.set(null)" aria-label="メッセージを閉じる">×</button>
+  </div>
+}
+
+@switch (view()) {
+  @case ('overview') {
+    <div class="workspace-grid">
+      <section class="panel">
+        <header class="panel-heading"><span class="section-icon" aria-hidden="true">▤</span><h3>枠ごとの募集状況</h3></header>
+        @for (track of tracks; track track) {
+          @let summary = seatSummary(track);
+          <article class="item">
+            <div class="item-top">
+              <h4>{{ labels[track] }}</h4>
+              @if ((state().onlineOnly && track !== 'online') || (isWorkshop(track) && state().stopped.includes(track))) {
+                <span class="badge amber">中止</span>
+              } @else if (summary.excess) { <span class="badge amber">超過 {{ summary.excess }} 席</span> }
+              @else { <span class="badge" [class.good]="summary.free > 0">残り {{ summary.free }} 席</span> }
+            </div>
+            <p>定員 {{ state().capacity[track] }}　確定 {{ summary.confirmed }}　取り置き {{ summary.held }}</p>
+            @if (waiting(track).length) {
+              <div class="queue"><span>待ち順</span>
+              @for (entry of waiting(track); track entry.id) {
+                <span class="badge purple">{{ $index + 1 }}. {{ actorLabel(entry.person) }}</span>
+              }
+              </div>
+            }
+            @if (held(track).length) {
+              <p>回答待ち：
+                @for (entry of held(track); track entry.id) {
+                  <span class="badge amber">{{ entry.person }} {{ clock(entry.offer!.deadline) }}まで</span>
+                }
+              </p>
+            }
+            <form class="actions" (ngSubmit)="act({kind: 'capacity', track, count: capacity.value === '' ? -1 : +capacity.value})">
+              <label>定員 <input class="small-input" type="number" min="0" step="1" [attr.aria-label]="labels[track] + 'の定員'" #capacity [value]="state().capacity[track]"></label>
+              <button type="submit">保存</button>
+            </form>
+          </article>
+        }
+      </section>
+      <div class="stack">
+        <section class="panel">
+          <header class="panel-heading"><span class="section-icon" aria-hidden="true">◇</span><h3>現地一般の募集方式</h3></header>
+          <div class="panel-body">
+            <p>現在 <strong>{{ state().mode === 'first' ? '先着' : '抽選' }}</strong>
+              @if (state().published) { <span class="badge good">結果公開済み</span> }
+            </p>
+            @if (state().time < state().openAt) {
+              <div class="actions">
+                <button [class.primary]="state().mode === 'first'" (click)="act({kind: 'mode', mode: 'first'})">先着に設定</button>
+                <button [class.primary]="state().mode === 'lottery'" (click)="act({kind: 'mode', mode: 'lottery'})">抽選に設定</button>
+              </div>
+            }
+            @if (state().mode === 'lottery' && !state().published && !state().onlineOnly && state().time < state().closeAt) {
+              <form class="actions" (ngSubmit)="act({kind: 'seed', seed: seed.value === '' ? NaN : +seed.value})">
+                <label>抽選シード <input type="number" class="small-input" #seed [value]="state().seed"></label>
+                <button type="submit">シード保存</button>
+              </form>
+              <button class="primary" (click)="previewLottery()">抽選プレビュー</button>
+              @if (draw(); as preview) {
+                <div class="preview">
+                  <h4>抽選結果のプレビュー</h4>
+                  @for (row of preview.rows; track row.id) {
+                    <p>{{ actorLabel(row.person) }}　{{ row.result }} {{ row.place ? row.place + '番' : '' }}</p>
+                  } @empty { <p>応募者がいません。</p> }
+                  <button class="primary" [disabled]="!preview.rows.length || !recruitment(state())" (click)="publishLottery(preview.token)">抽選結果を公開</button>
+                </div>
+              }
+            }
+          </div>
+        </section>
+        <section class="panel">
+          <header class="panel-heading"><span class="section-icon" aria-hidden="true">＋</span><h3>登壇者・スタッフ枠</h3></header>
+          <div class="panel-body">
+            @if (recruitment(state()) && !state().onlineOnly) {
+              <form class="field-stack" (ngSubmit)="invite(invitee.value, duration.value)">
+                <label>招待対象 <select #invitee>@for (person of eligibleInvitees(); track person) {
+                  <option [value]="person">{{ actorLabel(person) }}</option>
+                }</select></label>
+                <label>期限までの分数 <input type="number" #duration value="10" min="1" step="1" class="small-input"></label>
+                <button class="primary" type="submit" [disabled]="!eligibleInvitees().length || !seatSummary('reserved').free">招待を送る</button>
+              </form>
+            } @else { <p>現在は招待できません。</p> }
+            @if (!state().onlineOnly) {
+              <form class="actions divider" (ngSubmit)="act({kind: 'transfer', count: transfer.value === '' ? 0 : +transfer.value})">
+                <label>移管する席数 <input type="number" #transfer class="small-input" min="1" value="1"></label>
+                <button type="submit" [disabled]="!seatSummary('reserved').free">一般枠へ移管</button>
+              </form>
+            }
+          </div>
+        </section>
+      </div>
+    </div>
+  }
+
+  @case ('changes') {
+    <div class="workspace-grid">
+      <section class="panel">
+        <header class="panel-heading"><span class="section-icon" aria-hidden="true">⌖</span><h3>会場変更のお知らせ</h3></header>
+        <div class="panel-body">
+          <p>現在の会場　<strong>{{ state().venue }}</strong></p>
+          @if (!state().onlineOnly) {
+            <form class="field-stack" (ngSubmit)="previewVenue(venueName.value)">
+              <label>新しい会場 <input #venueName [value]="state().venueDraft" required></label>
+              <button class="primary" type="submit">下書きを保存してプレビュー</button>
+            </form>
+            @if (venue(); as preview) {
+              <div class="preview">
+                <h4>参加者に見えるお知らせ</h4><p>新しい会場は「{{ preview.text }}」です。</p>
+                <h4>通知対象（{{ preview.recipients.length }}人）</h4>
+                @for (person of preview.recipients; track person) { <span class="badge purple">{{ actorLabel(person) }}</span> }
+                <div class="actions"><button class="primary" [disabled]="!preview.text" (click)="publishVenue(preview)">会場変更を公開</button></div>
+              </div>
+            }
+          }
+        </div>
+      </section>
+      <div class="stack">
+        <section class="panel">
+          <header class="panel-heading"><span class="section-icon" aria-hidden="true">◇</span><h3>オンラインのみに切り替え</h3></header>
+          <div class="panel-body">
+            @if (state().onlineOnly) { <p>オンラインのみで開催します。</p> }
+            @else if (state().time >= state().checkAt) { <p>現地開催を取りやめられるのは受付開始前までです。</p> }
+            @else {
+              <button (click)="previewOnlineOnly()">影響をプレビュー</button>
+              @if (change(); as preview) {
+                <div class="preview">
+                  <h4>終了する申込・案内（{{ preview.entries.length }}件）</h4>
+                  <ul class="impact-list">
+                    @for (entry of preview.entries; track entry.id) {
+                      <li>{{ actorLabel(entry.person) }}・{{ labels[entry.track] }}・{{ statusLabel[entry.status] }}</li>
+                    } @empty { <li>対象の申込はありません。</li> }
+                  </ul>
+                  <h4>通知対象（{{ preview.recipients.length }}人）</h4>
+                  @for (person of preview.recipients; track person) { <span class="badge purple">{{ actorLabel(person) }}</span> }
+                  <form class="field-stack" (ngSubmit)="confirmOnlineOnly(preview.token)">
+                    <label>開催変更の理由 <input [ngModel]="changeReason()" (ngModelChange)="changeReason.set($event)" name="changeReason" required></label>
+                    <button class="danger" type="submit">オンラインのみへの変更を確定</button>
+                  </form>
+                </div>
+              }
+            }
+          </div>
+        </section>
+        <section class="panel">
+          <header class="panel-heading"><span class="section-icon" aria-hidden="true">⊞</span><h3>ハンズオンの中止</h3></header>
+          <div class="panel-body actions">
+            @for (track of workshops; track track) {
+                @if (state().stopped.includes(track)) { <span class="badge amber">{{ labels[track] }} 中止済み</span> }
+                @else if (confirmingStop() === track) {
+                  <button class="danger" (click)="stop(track)">{{ labels[track] }}の中止を確定</button>
+                  <button (click)="confirmingStop.set(null)">戻る</button>
+                } @else { <button (click)="confirmingStop.set(track)">{{ labels[track] }}を中止</button> }
+            }
+          </div>
+        </section>
+      </div>
+    </div>
+  }
+
+  @case ('checkin') {
+    <div class="workspace-grid">
+      <section class="panel">
+        <header class="panel-heading"><span class="section-icon" aria-hidden="true">✓</span><h3>現地受付名簿</h3>
+          <span class="badge good">{{ checked() }} / {{ roster().length }} 人受付済み</span></header>
+        <div class="panel-body">
+          @if (state().time < state().checkAt) { <p>受付開始 {{ clock(state().checkAt) }} からチェックインできます。</p> }
+          <div class="actions roster-tools">
+            <label>名前または申込番号 <input type="search" placeholder="例：高橋 陽、MT-101" [ngModel]="search()" (ngModelChange)="search.set($event)"></label>
+            <button (click)="exportCsv()">名簿CSVを出力</button>
+          </div>
+          @if (search() && checkRows().length > 1) { <p>複数人が見つかりました。申込番号で対象者を確認してください。</p> }
+        </div>
+        @if (selected(); as item) {
+          <form class="preview check-preview field-stack" (ngSubmit)="confirmCheckChange()">
+            <h4>{{ item.mode === 'absent' ? '欠席扱いの確認' : '受付取り消しの確認' }}</h4>
+            <p>{{ labelForEntry(item.id) }}</p>
+            <label>理由 <input name="checkReason" required [ngModel]="checkReason()" (ngModelChange)="checkReason.set($event)"></label>
+            <div class="actions">
+              <button class="danger" type="submit">{{ item.mode === 'absent' ? '欠席扱いを確定' : '受付取り消しを確定' }}</button>
+              <button type="button" (click)="selected.set(null)">戻る</button>
+            </div>
+          </form>
+        }
+        @for (entry of checkRows(); track entry.id) {
+          <article class="item">
+            <div class="item-top"><h4>{{ actorLabel(entry.person) }} <span class="number">{{ entry.id }}</span></h4>
+              <span class="badge" [class.good]="entry.checked">{{ entry.checked ? '受付済み' : (checkIssue(entry.id) || '受付可能') }}</span>
+            </div>
+            <p>{{ entry.walkIn ? '当日受付枠' : labels[entry.track] }}　{{ statusLabel[entry.status] }}</p>
+            <div class="actions">
+              @if (!checkIssue(entry.id)) { <button class="primary" (click)="act({kind: 'check', id: entry.id})">チェックイン</button> }
+              @if (entry.checked) { <button (click)="askCheckChange(entry.id, 'undo')">受付を取り消す</button> }
+              @if (!absenceIssue(entry.id)) { <button (click)="askCheckChange(entry.id, 'absent')">欠席扱い</button> }
+            </div>
+          </article>
+        } @empty { <p class="empty-line">該当する申込はありません。</p> }
+      </section>
+      <div class="stack">
+        <section class="panel">
+          <header class="panel-heading"><span class="section-icon" aria-hidden="true">▤</span><h3>一括受付</h3></header>
+          <div class="panel-body">
+            <label>申込番号（1行に1件）
+              <textarea placeholder="MT-101&#10;MT-102" rows="4" [ngModel]="bulkText()" (ngModelChange)="bulkText.set($event)"></textarea>
+            </label>
+            <div class="actions"><button [disabled]="!bulkText().trim()" (click)="previewBatch()">一括受付プレビュー</button></div>
+            @if (batch(); as preview) {
+              @if (preview.text === bulkText()) {
+                <div class="preview">
+                  <h4>{{ preview.executed ? '実行結果' : '実行前の判定' }}</h4>
+                  <table><thead><tr><th>行</th><th>申込番号</th><th>判定</th></tr></thead>
+                    <tbody>@for (row of preview.rows; track row.number) {
+                      <tr><td>{{ row.number }}</td><td class="number">{{ row.id }}</td>
+                        <td>{{ row.status }}@if (row.status === '対象外') { <small>{{ row.detail }}</small> }</td></tr>
+                    }</tbody>
+                  </table>
+                  <button class="primary" [disabled]="state().time < state().checkAt" (click)="executeBatch()">一括受付を{{ preview.executed ? '再実行' : '実行' }}</button>
+                </div>
+              }
+            }
+          </div>
+        </section>
+        <section class="panel">
+          <header class="panel-heading"><span class="section-icon" aria-hidden="true">＋</span><h3>当日受付枠</h3><span class="badge purple">{{ daysFree() }} 席</span></header>
+          <div class="panel-body">
+            @if (state().onlineOnly) { <p>現地開催は中止されました。</p> }
+            @else if (state().time < state().walkAt) { <p>{{ clock(state().walkAt) }} から欠席扱いの確認を開始できます。</p> }
+            @else {
+              <p>未受付の一般参加者を欠席扱いにすると、当日受付枠が開きます。</p>
+              <form class="field-stack" (ngSubmit)="walkIn(walkin.value)">
+                <label>未申込の参加者 <select #walkin>@for (person of eligibleWalkIns(); track person) {
+                  <option [value]="person">{{ actorLabel(person) }}</option>
+                }</select></label>
+                <button type="submit" [disabled]="!daysFree() || !eligibleWalkIns().length">当日枠で確定・受付</button>
+              </form>
+            }
+          </div>
+        </section>
+      </div>
+    </div>
+  }
+
+  @case ('history') {
+    <section class="panel">
+      <header class="panel-heading"><span class="section-icon" aria-hidden="true">↺</span><h3>イベントの操作履歴</h3></header>
+      @for (event of histories(); track event.id) {
+        <article class="item history-item"><time>{{ clock(event.time) }}</time><div>
+          <h4>{{ event.action }}</h4><p>{{ actorLabel(event.actor) }}</p>
+          @if (event.changes.length) { <ul>@for (item of event.changes; track $index) { <li>{{ item }}</li> }</ul> }
+        </div></article>
+      } @empty { <p class="empty-line">まだ操作はありません。</p> }
+    </section>
+  }
+}

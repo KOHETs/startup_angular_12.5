@@ -1,0 +1,48 @@
+<header class="top">
+  <div>
+    <h1>技術勉強会 申込〜当日受付</h1>
+    <p class="muted">架空データのデモ。参加者A〜Hと運営2人を2つの操作パネルで切り替えて試せます（保存先: ブラウザの localStorage）。</p>
+  </div>
+  <div class="clock" role="group" aria-label="デモ時計">
+    <span class="now" data-testid="now">🕒 {{ fmt(s().now) }}</span>
+    <span class="muted">rev {{ s().rev }}</span>
+    <button type="button" (click)="advance(1)" data-action="advance-1">+1分</button>
+    <button type="button" (click)="advance(10)" data-action="advance-10">+10分</button>
+    <button type="button" (click)="advance(30)" data-action="advance-30">+30分</button>
+    <app-ref fn="clock.ts › advanceBy" />
+  </div>
+  <div class="tools">
+    <select #sc aria-label="シナリオ" (change)="scenarioId.set($any(sc.value))">
+      @for (sce of scenarios; track sce.id) { <option [value]="sce.id">{{ sce.label }}</option> }
+    </select>
+    <button type="button" class="secondary" (click)="reset(sc.value)" data-action="reset">初期状態に戻す</button>
+    <label><input type="checkbox" [checked]="prefs.showCode()" (change)="prefs.showCode.set(!prefs.showCode())" /> コード参照を表示</label>
+    <small class="muted">{{ scenarioDescription() }}</small>
+  </div>
+</header>
+
+<section class="phase">
+  <ol class="timeline">
+    @for (t of timeline(); track t.label) {
+      <li [class.passed]="t.passed"><span>{{ fmt(t.at) }}</span> {{ t.label }}</li>
+    }
+  </ol>
+  <div class="phase-body">
+    <strong class="phase-title">{{ phase().title }}</strong>
+    <span class="muted">{{ phase().next }}</span>
+    <div class="ops">
+      <div><b>参加者</b> {{ phase().participant.join(' / ') }}</div>
+      <div><b>運営</b> {{ phase().staff.join(' / ') }}</div>
+    </div>
+  </div>
+</section>
+
+<main class="panels">
+  <app-panel title="操作パネル1" initialViewer="A" />
+  <app-panel title="操作パネル2" initialViewer="C" />
+</main>
+
+<section class="history-wrap">
+  <h2>操作履歴 <small class="muted">誰が・いつ・何をして、どの枠や案内が変わったか</small></h2>
+  <app-history [state]="s()" />
+</section>

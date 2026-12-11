@@ -1,0 +1,127 @@
+<section class="card">
+  <h3>お知らせ</h3>
+  <p>
+    会場: <strong>{{ venue() }}</strong>
+  </p>
+  @if (onlineOnly(); as oo) {
+    <p class="banner bad">
+      現地開催は取りやめになり、オンラインのみの開催です({{ hhmm(oo.at) }} 決定。理由:
+      {{ oo.reason }})。
+      現地で申し込んでいた方は、募集締切前ならご自身でオンライン枠に申し込めます。
+    </p>
+  }
+  @if (notice(); as n) {
+    <p class="banner info">
+      <strong>{{ hhmm(n.at) }} 会場変更:</strong> {{ n.venue }}
+      @if (n.message) {
+        <br />{{ n.message }}
+      }
+    </p>
+  }
+</section>
+
+<section class="card" data-testid="my-entry">
+  <h3>イベント本体の申込</h3>
+  @if (main(); as m) {
+    <p class="status-line">
+      <span class="chip" [class]="m.entry.status">{{ m.status }}</span>
+      <strong>{{ m.slot }}</strong>
+      <span class="mono">申込番号 {{ m.entry.id }}</span>
+    </p>
+    @if (m.position) {
+      <p>待ち順: {{ m.position }}番目(空きが出ると先頭から順に案内されます)</p>
+    }
+    @if (m.deadline) {
+      <p class="deadline">
+        席を取り置き中です。{{
+          m.deadline
+        }}
+        より前に承諾してください(期限ちょうどは受け付けません)。
+      </p>
+    }
+    @if (m.entry.status === 'applied') {
+      <p>抽選結果の公開をお待ちください。</p>
+    }
+  } @else {
+    <p class="status-line"><span class="chip">未申込</span> 有効な申込はありません。</p>
+  }
+  <app-actions [actions]="mainActions()" />
+</section>
+
+<section class="card" data-testid="my-handson">
+  <h3>ハンズオン(同時刻・確定できるのは片方)</h3>
+  <div class="two">
+    @for (h of handson(); track h.slot) {
+      <div class="sub">
+        <h4>
+          {{ h.label }}
+          @if (h.cancelled) {
+            <span class="chip danger">中止</span>
+          }
+        </h4>
+        @if (h.cancelled; as c) {
+          <p class="muted">{{ hhmm(c.at) }} 中止(理由: {{ c.reason }})</p>
+        } @else {
+          <p class="muted">
+            定員 {{ h.usage.capacity }}・空き {{ h.usage.free }}・待ち {{ h.usage.waiting }}
+          </p>
+        }
+        <p class="status-line">
+          <span class="chip" [class.confirmed]="h.status === '確定'">{{ h.status }}</span>
+          @if (h.entryId) {
+            <span class="mono">{{ h.entryId }}</span>
+          }
+        </p>
+        @if (h.position) {
+          <p>待ち順: {{ h.position }}番目</p>
+        }
+        @if (h.deadline) {
+          <p class="deadline">{{ h.deadline }} より前に承諾してください。</p>
+        }
+        <app-actions [actions]="h.actions" />
+      </div>
+    }
+  </div>
+</section>
+
+<section class="card" data-testid="notifications">
+  <h3>
+    通知
+    @if (unread()) {
+      <span class="chip warn">未読 {{ unread() }}</span>
+    }
+  </h3>
+  @if (!notifications().length) {
+    <p class="muted">通知はありません。</p>
+  }
+  <ul class="notes">
+    @for (x of notifications(); track x.n.id) {
+      <li [class.unread]="!x.n.readAt">
+        <div class="note-head">
+          <span class="mono">{{ hhmm(x.n.at) }}</span>
+          <strong>{{ x.n.title }}</strong>
+          @if (x.n.readAt) {
+            <span class="chip">既読</span>
+          } @else {
+            <button type="button" class="link" (click)="read(x.n.id)">既読にする</button>
+          }
+        </div>
+        <p>{{ x.n.body }}</p>
+        @if (x.offer; as o) {
+          <div class="answer">
+            <span class="chip" [class]="o.status">{{ offerState(o) }}</span>
+            @if (o.status === 'pending') {
+              <button type="button" class="btn primary" (click)="respond(o.id, true)">承諾</button>
+              <button type="button" class="btn" (click)="respond(o.id, false)">辞退</button>
+            } @else {
+              <button type="button" class="btn" (click)="respond(o.id, true)">
+                この古い通知から承諾を試す
+              </button>
+            }
+            <app-code fn="respondOffer" />
+          </div>
+        }
+      </li>
+    }
+  </ul>
+</section>

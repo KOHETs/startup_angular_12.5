@@ -1,0 +1,87 @@
+Progress: resolved 1, reused 0, downloaded 0, added 0
+Update available! 12.28.0 → 12.29.0.
+Changelog: https://pnpm.io/v/12.29.0
+To update, run: curl -fsSL https://get.pnpm.io/install.sh | sh -
+Packages are hard linked from the content-addressable store to the virtual store.
+  Content-addressable store is at: /home/node/.local/share/pnpm/store/v11
+  Virtual store is at:             node_modules/.pnpm
+Progress: resolved 273, reused 0, downloaded 33, added 25
+Progress: resolved 273, reused 0, downloaded 50, added 49
+Progress: resolved 273, reused 0, downloaded 95, added 94
+Progress: resolved 273, reused 0, downloaded 121, added 121
+[WARN] Tarball download average speed 17 KiB/s (size 23 KiB) is below 50 KiB/s: https://registry.npmjs.org/picomatch/-/picomatch-4.0.7.tgz (GET)
+[WARN] Tarball download average speed 23 KiB/s (size 33 KiB) is below 50 KiB/s: https://registry.npmjs.org/esbuild/-/esbuild-0.28.2.tgz (GET)
+[WARN] Tarball download average speed 44 KiB/s (size 81 KiB) is below 50 KiB/s: https://registry.npmjs.org/@angular-devkit/core/-/core-22.3.0.tgz (GET)
+Progress: resolved 273, reused 0, downloaded 156, added 155
+Progress: resolved 273, reused 0, downloaded 175, added 174
+Progress: resolved 273, reused 0, downloaded 192, added 182
+Downloading @rolldown/binding-linux-arm64-gnu@1.2.19: 8.34 MB/8.34 MB, done
+Downloading @rolldown/binding-linux-arm64-gnu@1.3.1: 8.51 MB/8.51 MB, done
+Progress: resolved 273, reused 0, downloaded 260, added 240
+Progress: resolved 273, reused 0, downloaded 273, added 273, done
+Packages: +273 (100% downloaded)
+↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓
+
+✓ Lockfile passes supply-chain policies
+· Lockfile is up to date, resolution step is skipped
+
+Done in 13.3s using pnpm v12.28.0
+@@ install OK
+$ ng build
+❯ Building...
+✔ Building...
+Initial chunk files | Names         |  Raw size | Estimated transfer size
+main-5ZSNFDC2.js    | main          | 232.38 kB |                60.81 kB
+styles-JM7GZXLR.css | styles        |   6.51 kB |                 1.78 kB
+
+                    | Initial total | 238.89 kB |                62.60 kB
+
+Application bundle generation complete. [5.181 seconds] - 2026-12-11T09:22:59.692Z
+
+Output location: /tmp/app/dist/meetup-desk
+
+@@ build OK
+$ ng test --watch=false
+❯ Building...
+✔ Building...
+Initial chunk files           | Names                      |  Raw size
+spec-app-app.js               | spec-app-app               | 205.51 kB | 
+chunk-DW7J5SAK.js             | -                          |  67.55 kB | 
+spec-app-domain-staff.js      | spec-app-domain-staff      |  17.19 kB | 
+spec-app-domain-waitlist.js   | spec-app-domain-waitlist   |  14.61 kB | 
+spec-app-domain-checkin.js    | spec-app-domain-checkin    |  12.81 kB | 
+styles.css                    | styles                     |   8.23 kB | 
+chunk-RSTWSNOR.js             | -                          |   4.80 kB | 
+spec-app-state-event-store.js | spec-app-state-event-store |   2.44 kB | 
+init-testbed.js               | init-testbed               |   2.27 kB | 
+chunk-2I6F5XNT.js             | -                          |   2.14 kB | 
+chunk-UYUFYXYX.js             | -                          |   1.67 kB | 
+vitest-mock-patch.js          | vitest-mock-patch          | 988 bytes | 
+init-compiler.js              | init-compiler              | 166 bytes | 
+
+                              | Initial total              | 340.37 kB
+
+Application bundle generation complete. [3.079 seconds] - 2026-12-11T09:23:03.262Z
+
+
+[1m[30m[46m RUN [49m[39m[22m [36mv5.1.2 [39m[90m/tmp/app[39m
+
+ [32m✓[39m [30m[45m meetup-desk [49m[39m src/app/domain/staff.spec.ts [2m([22m[2m16 tests[22m[2m)[22m[33m 360[2mms[22m[39m
+ [32m✓[39m [30m[45m meetup-desk [49m[39m src/app/state/event-store.spec.ts [2m([22m[2m3 tests[22m[2m)[22m[33m 401[2mms[22m[39m
+   [32m✓[39m EventStore(保存・復元・別タブ) [2m(3)[22m
+     [33m[2m✓[22m[39m 再読み込み後に、時刻・申込・待ち順・取り置き・通知・履歴を復元する[33m 339[2mms[22m[39m
+ [32m✓[39m [30m[45m meetup-desk [49m[39m src/app/domain/checkin.spec.ts [2m([22m[2m18 tests[22m[2m)[22m[33m 606[2mms[22m[39m
+   [32m✓[39m 当日受付 [2m(5)[22m
+     [33m[2m✓[22m[39m シナリオの前提[33m 433[2mms[22m[39m
+ [32m✓[39m [30m[45m meetup-desk [49m[39m src/app/domain/waitlist.spec.ts [2m([22m[2m17 tests[22m[2m)[22m[33m 611[2mms[22m[39m
+ [32m✓[39m [30m[45m meetup-desk [49m[39m src/app/app.spec.ts [2m([22m[2m3 tests[22m[2m)[22m[33m 1935[2mms[22m[39m
+   [32m✓[39m 画面(90秒デモと古い画面) [2m(3)[22m
+     [33m[2m✓[22m[39m Aキャンセル → Cに案内 → 10分進める → Cの古い案内は承諾できない → Dが承諾[33m 1315[2mms[22m[39m
+     [33m[2m✓[22m[39m 止めた(古い)画面からの承諾は、確定時の最新状態で拒否される[33m 396[2mms[22m[39m
+
+[2m Test Files [22m [1m[32m5 passed[39m[22m[90m (5)[39m
+[2m      Tests [22m [1m[32m57 passed[39m[22m[90m (57)[39m
+[2m   Start at [22m 09:23:03
+[2m   Duration [22m 5.26s[2m (environment 30%, setup 25%, tests 22%, transform 21%, import 2%)[22m
+
+@@ test OK

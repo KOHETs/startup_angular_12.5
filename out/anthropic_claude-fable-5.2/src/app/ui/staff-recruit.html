@@ -1,0 +1,246 @@
+<section class="card" data-testid="slots">
+  <h3>募集状況と待ち順 <app-code fn="seatUsage" /></h3>
+  <div class="slots">
+    @for (x of slots(); track x.slot) {
+      <article class="slot" [attr.data-slot]="x.slot">
+        <h4>
+          {{ x.label }}
+          @if (x.cancelled) {
+            <span class="chip danger">中止</span>
+          }
+          @if (x.usage.overflow) {
+            <span class="chip danger">定員を{{ x.usage.overflow }}超過</span>
+          }
+        </h4>
+        <dl class="nums">
+          <div>
+            <dt>定員</dt>
+            <dd>{{ x.usage.capacity }}</dd>
+          </div>
+          <div>
+            <dt>確定</dt>
+            <dd>{{ x.usage.confirmed }}</dd>
+          </div>
+          <div>
+            <dt>取り置き</dt>
+            <dd>{{ x.usage.held }}</dd>
+          </div>
+          <div>
+            <dt>空き</dt>
+            <dd>{{ x.usage.free }}</dd>
+          </div>
+          <div>
+            <dt>待ち</dt>
+            <dd>{{ x.usage.waiting }}</dd>
+          </div>
+        </dl>
+        @if (x.usage.overflow) {
+          <p class="why">
+            既存の確定と取り置きは維持しています。空席ができるまで新規確定と繰り上げを止めています。
+          </p>
+        } @else if (x.stopped && (x.usage.waiting || x.usage.applied)) {
+          <p class="why">繰り上げ停止中: {{ x.stopped }}</p>
+        }
+        @if (x.slot === 'general' && x.usage.toWalkin) {
+          <p class="muted">欠席扱いの {{ x.usage.toWalkin }} 席は当日受付枠へ回しています。</p>
+        }
+        @if (x.slot === 'walkin') {
+          <p class="muted">
+            定員は「欠席扱いで実際に空いた席数」です。募集時の待ち列には戻しません。
+          </p>
+        }
+        <p><span class="k">確定</span> {{ x.confirmed.join('、') || '—' }}</p>
+        @if (x.held.length) {
+          <p><span class="k">回答待ち</span> {{ x.held.join('、') }}</p>
+        }
+        @if (x.applied.length) {
+          <p><span class="k">抽選応募</span> {{ x.applied.join('、') }}</p>
+        }
+        @if (x.noShow.length) {
+          <p><span class="k">欠席扱い</span> {{ x.noShow.join('、') }}</p>
+        }
+        @if (x.waiting.length) {
+          <p class="k">待ち順</p>
+          <ol class="queue">
+            @for (w of x.waiting; track w) {
+              <li>{{ w }}</li>
+            }
+          </ol>
+        }
+        @if (x.editable) {
+          <div class="row">
+            <label
+              >定員 <input #cap type="number" min="0" class="num" [value]="x.usage.capacity"
+            /></label>
+            <button type="button" class="btn" (click)="setCapacity(x.slot, cap.value)">変更</button>
+            <app-code fn="setCapacity" />
+          </div>
+        }
+        @if (x.handson && !x.cancelled) {
+          <div class="row">
+            <input
+              #why
+              type="text"
+              placeholder="中止の理由"
+              [attr.aria-label]="x.label + ' 中止の理由'"
+            />
+            <button type="button" class="btn danger" (click)="cancelHandson(x.slot, why.value)">
+              中止する
+            </button>
+            <app-code fn="cancelHandson" />
+          </div>
+        }
+      </article>
+    }
+  </div>
+  <p class="muted">
+    空いた席を誰に案内するかは、どの操作の後でも同じ処理が決めます。<app-code fn="settle" />
+  </p>
+</section>
+
+<section class="card" data-testid="lottery">
+  <h3>現地一般枠の方式と抽選</h3>
+  <div class="row">
+    <span
+      >方式: <strong>{{ mode() === 'lottery' ? '抽選' : '先着' }}</strong></span
+    >
+    <button
+      type="button"
+      class="btn"
+      [disabled]="!!modeBlock() || mode() === 'fcfs'"
+      (click)="setMode('fcfs')"
+    >
+      先着にする
+    </button>
+    <button
+      type="button"
+      class="btn"
+      [disabled]="!!modeBlock() || mode() === 'lottery'"
+      (click)="setMode('lottery')"
+    >
+      抽選にする
+    </button>
+    <app-code fn="setGeneralMode" />
+  </div>
+  @if (modeBlock(); as b) {
+    <p class="why">今はできません: {{ b }}</p>
+  }
+
+  @if (mode() === 'lottery') {
+    <div class="row">
+      <label>シード <input #seedIn type="text" [value]="seed()" /></label>
+      <button type="button" class="btn" [disabled]="!!published()" (click)="saveSeed(seedIn.value)">
+        シードを保存
+      </button>
+      <app-code fn="setLotterySeed" />
+    </div>
+    @if (published(); as p) {
+      <p class="banner ok">
+        {{ p.at }} に公開済み(シード「{{ p.seed }}」)。再度公開しても結果と通知は変わりません。
+      </p>
+      <table class="grid">
+        <thead>
+          <tr>
+            <th>抽選順位</th>
+            <th>応募者</th>
+            <th>結果</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (r of p.rows; track r.id) {
+            <tr [class.win]="r.win">
+              <td>{{ r.rank }}</td>
+              <td>
+                {{ r.who }} <span class="mono">{{ r.id }}</span>
+              </td>
+              <td>{{ r.result }}</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    } @else {
+      <div class="row">
+        <button type="button" class="btn" (click)="doPreview()">当落・待ち順位をプレビュー</button>
+        <app-code fn="previewLottery" />
+      </div>
+      @if (lotteryBlock(); as b) {
+        <p class="why">公開は今はできません: {{ b }}</p>
+      }
+    }
+    @if (preview(); as p) {
+      <div class="sub" data-testid="lottery-preview">
+        <p>
+          <strong>プレビュー</strong>(シード「{{ p.token.seed }}」・当選数
+          {{ p.token.winnerCount }}・応募 {{ p.token.applicantIds.length }}人) —
+          この内容に対してだけ公開できます。
+        </p>
+        <table class="grid">
+          <thead>
+            <tr>
+              <th>抽選順位</th>
+              <th>応募者</th>
+              <th>結果</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (r of previewRows(); track r.id) {
+              <tr [class.win]="r.win">
+                <td>{{ r.rank }}</td>
+                <td>
+                  {{ r.who }} <span class="mono">{{ r.id }}</span>
+                </td>
+                <td>{{ r.result }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+        <div class="row">
+          <button type="button" class="btn primary" (click)="publish()">
+            このプレビューの結果を公開
+          </button>
+          <button type="button" class="link" (click)="preview.set(null)">プレビューを閉じる</button>
+          <app-code fn="publishLottery" />
+        </div>
+      </div>
+    }
+  }
+</section>
+
+<section class="card" data-testid="reserved">
+  <h3>登壇者・スタッフ枠</h3>
+  <div class="row">
+    <label>
+      招待する人
+      <select #inv [value]="invitee()" (change)="invitee.set(inv.value)">
+        @for (p of persons(); track p.id) {
+          <option [value]="p.id" [selected]="p.id === invitee()">
+            参加者{{ p.id }} {{ p.name }}
+          </option>
+        }
+      </select>
+    </label>
+    <label>回答期限 <input #mins type="number" min="1" class="num" value="30" /> 分後</label>
+    <button
+      type="button"
+      class="btn primary"
+      [disabled]="!!inviteBlock()"
+      (click)="invite(mins.value)"
+    >
+      招待する
+    </button>
+    <app-code fn="invite" />
+  </div>
+  @if (inviteBlock(); as b) {
+    <p class="why">今はできません: {{ b }}</p>
+  }
+  <div class="row">
+    <span
+      >使われていない確保枠: <strong>{{ unusedReserved() }}</strong> 席</span
+    >
+    <label><input #cnt type="number" min="1" class="num" value="1" /> 席を</label>
+    <button type="button" class="btn" [disabled]="!unusedReserved()" (click)="transfer(cnt.value)">
+      現地一般枠へ移す
+    </button>
+    <app-code fn="transferReserved" />
+  </div>
+</section>

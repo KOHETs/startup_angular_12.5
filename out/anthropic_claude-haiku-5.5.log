@@ -1,0 +1,2371 @@
+[0m
+> build · anthropic/claude-haiku-5.5
+[0m
+まず作業ディレクトリと実行環境を確認します。
+[0m$ [0mcd /work 2>/dev/null; pwd; ls -la; node -v; npm -v; pnpm -v; corepack -v; uname -a; npm config get registry; timeout 10 curl -sI https://registry.npmjs.org/@angular%2fcore | head -3
+/work
+total 4
+drwxr-xr-x 2 node node   64 Dec 11 08:06 .
+drwxr-xr-x 1 root root 4096 Dec 11 08:06 ..
+v24.24.0
+11.21.3
+12.28.0
+0.37.0
+Linux 0c80b3d6dcc6 7.0.14-linuxkit #1 SMP PREEMPT Fri Sep 18 10:19:32 UTC 2026 aarch64 GNU/Linux
+https://registry.npmjs.org/
+timeout: failed to run command 'curl': No such file or directory
+[0m
+[0m$ [0mcd /tmp && timeout 30 npm view @angular/core@22.3.3 version 2>&1 | tail -3; timeout 30 npm view @angular/cli@22.3.3 version 2>&1 | tail -2; timeout 20 npm view pnpm@12.28.0 version 2>&1 | tail -2
+npm notice Changelog: https://github.com/npm/cli/releases/tag/v12.2.3
+npm notice To update run: npm install -g npm@12.2.3
+npm notice
+npm error 404 tarball, folder, http url, or git url.
+npm error A complete log of this run can be found in: /home/node/.npm/_logs/2026-12-11T08_06_35_355Z-debug-0.log
+12.28.0
+[0m
+[0m$ [0mcd /tmp && timeout 30 npm view @angular/core versions --json 2>&1 | tail -15; timeout 30 npm view @angular/cli dist-tags 2>&1 | tail -8
+"22.2.5",
+  "22.2.6",
+  "22.2.7",
+  "22.3.0-next.0",
+  "22.3.0-next.1",
+  "22.3.0-next.2",
+  "22.3.0-next.3",
+  "22.3.0-next.4",
+  "22.3.0-rc.0",
+  "22.3.0",
+  "22.3.2",
+  "22.3.3",
+  "22.4.0-next.0",
+  "22.4.0-next.1"
+]
+  'v17-lts': '17.3.17',
+  'v18-lts': '18.2.21',
+  'v19-lts': '19.2.27',
+  next: '22.4.0-next.0',
+  'v20-lts': '20.3.43',
+  latest: '22.3.1',
+  'v21-lts': '21.2.33'
+}
+[0m
+[0m$ [0mcd /tmp && timeout 30 npm view @angular/cli versions --json 2>&1 | grep '"22.3'; timeout 30 npm view @angular/build@22.3.3 version 2>&1|tail -1; timeout 30 npm view @angular/build versions --json | grep '"22.3'; timeout 30 npm view @angular/core@22.3.3 engines 2>&1 | tail -3
+"22.3.0-next.0",
+  "22.3.0-next.1",
+  "22.3.0-next.2",
+  "22.3.0-next.3",
+  "22.3.0-next.4",
+  "22.3.0-next.5",
+  "22.3.0-rc.0",
+  "22.3.0",
+  "22.3.1",
+npm error A complete log of this run can be found in: /home/node/.npm/_logs/2026-12-11T08_06_45_579Z-debug-0.log
+  "22.3.0-next.0",
+  "22.3.0-next.1",
+  "22.3.0-next.2",
+  "22.3.0-next.3",
+  "22.3.0-next.4",
+  "22.3.0-next.5",
+  "22.3.0-rc.0",
+  "22.3.0",
+  "22.3.1",
+{ node: '^22.22.3 || ^24.15.0 || >=26.0.0' }
+[0m
+Angular 22.3.3 の `@angular/core` は存在しますが、`@angular/cli` / `@angular/build` の 22.3.3 は未公開で、最新は 22.3.1 です。依存関係の peer 要件も確認します。
+[0m$ [0mcd /tmp && for p in @angular/core@22.3.3 @angular/build@22.3.1 @angular/cli@22.3.1 @angular/platform-browser@22.3.3 vitest jsdom; do echo "== $p"; timeout 30 npm view $p version peerDependencies engines --json 2>/dev/null | tail -30 | head -40; done
+== @angular/core@22.3.3
+{
+  "version": "22.3.3",
+  "peerDependencies": {
+    "rxjs": "^6.5.3 || ^7.4.0",
+    "zone.js": "~0.15.0 || ~0.16.0",
+    "@angular/compiler": "22.3.3"
+  },
+  "engines": {
+    "node": "^22.22.3 || ^24.15.0 || >=26.0.0"
+  }
+}
+== @angular/build@22.3.1
+{
+  "version": "22.3.1",
+  "peerDependencies": {
+    "less": "^4.2.0",
+    "karma": "^6.4.0",
+    "tslib": "^2.3.0",
+    "rollup": "^4.0.0",
+    "vitest": "^4.0.8 || ^5.0.0",
+    "postcss": "^8.4.0",
+    "ng-packagr": "^22.0.0",
+    "typescript": ">=6.0 <6.1",
+    "tailwindcss": "^2.0.0 || ^3.0.0 || ^4.0.0",
+    "@angular/ssr": "^22.3.1",
+    "@angular/core": "^22.0.0",
+    "@angular/compiler": "^22.0.0",
+    "@angular/localize": "^22.0.0",
+    "@angular/compiler-cli": "^22.0.0",
+    "@angular/service-worker": "^22.0.0",
+    "istanbul-lib-instrument": "^6.0.0",
+    "@angular/platform-server": "^22.0.0",
+    "@angular/platform-browser": "^22.0.0"
+  },
+  "engines": {
+    "npm": "^6.11.0 || ^7.5.6 || >=8.0.0",
+    "node": "^22.22.3 || ^24.15.0 || >=26.0.0",
+    "yarn": ">= 1.13.0"
+  }
+}
+== @angular/cli@22.3.1
+{
+  "version": "22.3.1",
+  "engines": {
+    "npm": "^6.11.0 || ^7.5.6 || >=8.0.0",
+    "node": "^22.22.3 || ^24.15.0 || >=26.0.0",
+    "yarn": ">= 1.13.0"
+  }
+}
+== @angular/platform-browser@22.3.3
+{
+  "version": "22.3.3",
+  "peerDependencies": {
+    "@angular/core": "22.3.3",
+    "@angular/common": "22.3.3",
+    "@angular/animations": "22.3.3"
+  },
+  "engines": {
+    "node": "^22.22.3 || ^24.15.0 || >=26.0.0"
+  }
+}
+== vitest
+{
+  "version": "5.1.2",
+  "peerDependencies": {
+    "vite": "^6.4.0 || ^7.0.0 || ^8.0.0",
+    "jsdom": "*",
+    "happy-dom": "*",
+    "@vitest/ui": "5.1.2",
+    "@types/node": "^22.0.0 || >=24.0.0",
+    "@edge-runtime/vm": "*",
+    "@opentelemetry/api": "^1.9.0",
+    "@vitest/coverage-v8": "5.1.2",
+    "@vitest/browser-preview": "5.1.2",
+    "@vitest/coverage-istanbul": "5.1.2",
+    "@vitest/browser-playwright": "5.1.2",
+    "@vitest/browser-webdriverio": "^5.0.0-beta.5 || >=5.0.0"
+  },
+  "engines": {
+    "node": "^22.12.0 || ^24.0.0 || >=26.0.0"
+  }
+}
+== jsdom
+{
+  "version": "31.2.0",
+  "peerDependencies": {
+    "@napi-rs/canvas": "^1.0.13"
+  },
+  "engines": {
+    "node": "^22.22.2 || ^24.15.0 || >=26.0.0"
+  }
+}
+[0m
+Angular 22.3.3 の core 系は利用でき、CLI / build は最新の 22.3.1 を使う必要があります。作業を進めるため、まずプロジェクトの骨組みを作り、依存関係をインストールします。
+[0m$ [0mmkdir -p /work/kaigi-checkin && cd /work/kaigi-checkin && cat > package.json <<'EOF'
+{
+  "name": "kaigi-checkin",
+  "version": "1.0.0",
+  "private": true,
+  "description": "技術勉強会の募集・抽選・キャンセル待ち・当日受付を扱うAngularデモ",
+  "packageManager": "pnpm@12.28.0",
+  "engines": {
+    "node": ">=24.15.0 <25"
+  },
+  "scripts": {
+    "start": "ng serve --host 127.0.0.1 --port 4200",
+    "build": "ng build",
+    "test": "vitest run"
+  }
+}
+EOF
+timeout 300 pnpm add @angular/core@22.3.3 @angular/common@22.3.3 @angular/compiler@22.3.3 @angular/platform-browser@22.3.3 rxjs@~7.8.2 tslib@^2.8.1 2>&1 | tail -20
+Content-addressable store is at: /work/.pnpm-store/v11
+  Virtual store is at:             node_modules/.pnpm
+Progress: resolved 6, reused 0, downloaded 3, added 2
+Progress: resolved 6, reused 0, downloaded 4, added 3
+Progress: resolved 6, reused 0, downloaded 5, added 4
+Progress: resolved 6, reused 0, downloaded 6, added 5
+Progress: resolved 6, reused 0, downloaded 6, added 6
+Progress: resolved 6, reused 0, downloaded 6, added 6, done
+Packages: +6 (100% downloaded)
+↓↓↓↓↓↓
+
+dependencies:
++ @angular/common 22.3.3
++ @angular/compiler 22.3.3
++ @angular/core 22.3.3
++ @angular/platform-browser 22.3.3
++ rxjs 7.8.2
++ tslib 2.9.1
+
+Done in 41.1s using pnpm v12.28.0
+[0m
+[0m$ [0mcd /work/kaigi-checkin && timeout 300 pnpm add -D @angular/build@22.3.1 @angular/cli@22.3.1 @angular/compiler-cli@22.3.3 typescript@~6.0.0 vitest@^5.1.2 2>&1 | tail -25; cat package.json
+Progress: resolved 241, reused 5, downloaded 233, added 225
+Progress: resolved 241, reused 5, downloaded 234, added 230
+Progress: resolved 241, reused 5, downloaded 236, added 231
+Progress: resolved 241, reused 5, downloaded 238, added 234
+Progress: resolved 241, reused 5, downloaded 244, added 236
+Progress: resolved 241, reused 5, downloaded 244, added 241, done
+Packages: +241 (97% downloaded)
+↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓++
+
+devDependencies:
++ @angular/build 22.3.1
++ @angular/cli 22.3.1
++ @angular/compiler-cli 22.3.3
++ typescript 6.0.3
++ vitest 5.1.2
+
+✗ 1 package is deprecated: dts-resolver@3.0.0 (see "pnpm audit deprecations")
+✗ 2 peer dependencies have issues: @emnapi/core and @emnapi/runtime (see "pnpm peers check")
+
+Error: ERR_PNPM_IGNORED_BUILDS
+
+  × adding a new package
+  ╰─▶ Ignored build scripts: @parcel/watcher@2.6.0, esbuild@0.28.2, lmdb@3.5.9, msgpackr-extract@3.0.7
+  help: Run "pnpm approve-builds" to pick which dependencies should be allowed to run scripts.
+
+{
+  "name": "kaigi-checkin",
+  "version": "1.0.0",
+  "private": true,
+  "description": "技術勉強会の募集・抽選・キャンセル待ち・当日受付を扱うAngularデモ",
+  "packageManager": "pnpm@12.28.0",
+  "engines": {
+    "node": ">=24.15.0 <25"
+  },
+  "scripts": {
+    "start": "ng serve --host 127.0.0.1 --port 4200",
+    "build": "ng build",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@angular/common": "22.3.3",
+    "@angular/compiler": "22.3.3",
+    "@angular/core": "22.3.3",
+    "@angular/platform-browser": "22.3.3",
+    "rxjs": "~7.8.2",
+    "tslib": "^2.9.1"
+  },
+  "devDependencies": {
+    "@angular/build": "22.3.1",
+    "@angular/cli": "22.3.1",
+    "@angular/compiler-cli": "22.3.3",
+    "typescript": "~6.0.3",
+    "vitest": "^5.1.2"
+  }
+}
+[0m
+esbuild などのビルドスクリプトが承認待ちになっています。pnpm 12 の承認方法を確認します。
+[0m$ [0mcd /work/kaigi-checkin && pnpm approve-builds --help 2>&1 | head -30; pnpm config list 2>/dev/null | head; ls
+Approve dependencies for running scripts during installation
+
+Usage: pnpm approve-builds [OPTIONS] [PACKAGES]...
+
+Arguments:
+  [PACKAGES]...
+          Packages to approve (`<pkg>`) or deny (`!<pkg>`). With no packages, the packages awaiting approval are chosen interactively
+
+Options:
+      --all
+          Approve all pending dependencies without interactive prompts
+
+  -g, --global
+          Approve builds for globally installed packages
+
+  -y, --yes
+          Automatically answer yes to prompts
+
+      --env-file <PATH>
+          Load environment variables from a dotenv-style file before running. Repeat to layer more files: later files override earlier files, and variables already in the environment are never overridden. Relative paths resolve against the invocation working directory. The loaded variables are visible to config resolution (`PNPM_CONFIG_<KEY>` overrides and `${VAR}` tokens in user-level `.npmrc` files), to lifecycle scripts, and to any pnpm the command dispatches to
+
+  -C, --dir <DIR>
+          Set working directory. Accepted anywhere on the command line, before or after the subcommand, like every other rc-option
+          
+          [default: .]
+
+      --store-dir <DIR>
+          Directory in which the package store is created. Relative paths are resolved from the workspace root, or from `--dir` outside a workspace
+
+      --state-dir <DIR>
+{
+  "@jsr:registry": "https://npm.jsr.io/",
+  "registries": {
+    "https://npm.jsr.io/": {
+      "scopes": [
+        "@jsr"
+      ]
+    },
+    "https://npm.pkg.github.com/": {
+      "prefix": "gh"
+node_modules
+package.json
+pnpm-lock.yaml
+[0m
+[0m$ [0mcd /work/kaigi-checkin && timeout 200 pnpm approve-builds --all -y 2>&1 | tail -5; timeout 200 pnpm install 2>&1 | tail -8; ls; cat pnpm-workspace.yaml 2>/dev/null
+.../.pnpm/lmdb@3.5.9/node_modules/lmdb install: Done
+Already up to date
+
+✓ Lockfile passes supply-chain policies
+
+
+✓ Lockfile passes supply-chain policies
+· Lockfile is up to date, resolution step is skipped
+
+Done in 140ms using pnpm v12.28.0
+node_modules
+package.json
+pnpm-lock.yaml
+pnpm-workspace.yaml
+allowBuilds:
+  '@parcel/watcher': true
+  esbuild: true
+  lmdb: true
+  msgpackr-extract: true
+[0m
+依存関係が揃いました。次に Angular のビルド設定を作成します。
+[0m$ [0mcd /work/kaigi-checkin && mkdir -p src/app/domain && cat > angular.json <<'EOF'
+{
+  "$schema": "./node_modules/@angular/cli/lib/config/schema.json",
+  "version": 1,
+  "newProjectRoot": "projects",
+  "projects": {
+    "kaigi-checkin": {
+      "projectType": "application",
+      "root": "",
+      "sourceRoot": "src",
+      "prefix": "app",
+      "architect": {
+        "build": {
+          "builder": "@angular/build:application",
+          "options": {
+            "browser": "src/main.ts",
+            "tsConfig": "tsconfig.app.json",
+            "index": "src/index.html",
+            "outputPath": "dist/kaigi-checkin",
+            "styles": ["src/styles.css"]
+          },
+          "configurations": {
+            "production": {
+              "budgets": [
+                { "type": "initial", "maximumWarning": "500kB", "maximumError": "1MB" }
+              ],
+              "outputHashing": "all"
+            },
+            "development": {
+              "optimization": false,
+              "extractLicenses": false,
+              "sourceMap": true
+            }
+          },
+          "defaultConfiguration": "production"
+        },
+        "serve": {
+          "builder": "@angular/build:dev-server",
+          "options": { "port": 4200 },
+          "configurations": {
+            "production": { "buildTarget": "kaigi-checkin:build:production" },
+            "development": { "buildTarget": "kaigi-checkin:build:development" }
+          },
+          "defaultConfiguration": "development"
+        }
+      }
+    }
+  }
+}
+EOF
+cat > tsconfig.json <<'EOF'
+{
+  "compileOnSave": false,
+  "compilerOptions": {
+    "target": "ES2022",
+    "useDefineForClassFields": false,
+    "strict": true,
+    "noImplicitOverride": true,
+    "noPropertyAccessFromIndexSignature": true,
+    "noImplicitReturns": true,
+    "noFallthroughCasesInSwitch": true,
+    "skipLibCheck": true,
+    "isolatedModules": true,
+    "moduleResolution": "bundler",
+    "module": "ES2022",
+    "lib": ["ES2022", "DOM"],
+    "experimentalDecorators": true
+  },
+  "angularCompilerOptions": {
+    "strictInjectionParameters": true,
+    "strictInputAccessModifiers": true,
+    "strictTemplates": true
+  }
+}
+EOF
+cat > tsconfig.app.json <<'EOF'
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "outDir": "./out-tsc/app",
+    "types": []
+  },
+  "files": ["src/main.ts"],
+  "include": ["src/**/*.ts"],
+  "exclude": ["src/**/*.spec.ts"]
+}
+EOF
+cat > src/index.html <<'EOF'
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="utf-8" />
+    <title>技術勉強会 受付管理デモ</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+  </head>
+  <body>
+    <app-root></app-root>
+  </body>
+</html>
+EOF
+cat > src/main.ts <<'EOF'
+import { bootstrapApplication } from '@angular/platform-browser';
+import { App } from './app/app';
+
+bootstrapApplication(App).catch((err) => console.error(err));
+EOF
+cat > vitest.config.ts <<'EOF'
+import { defineConfig } from 'vitest/config';
+
+export default defineConfig({
+  test: {
+    environment: 'node',
+    include: ['src/**/*.spec.ts'],
+  },
+});
+EOF
+ls -la
+total 160
+drwxr-xr-x 11 node node    352 Dec 11  2026 .
+drwxr-xr-x  4 node node    128 Dec 11 08:14 ..
+-rw-r--r--  1 node node   1451 Dec 11 08:14 angular.json
+drwxr-xr-x 11 node node    352 Dec 11 08:14 node_modules
+-rw-r--r--  1 node node    785 Dec 11 08:14 package.json
+-rw-r--r--  1 node node 136018 Dec 11 08:14 pnpm-lock.yaml
+-rw-r--r--  1 node node     93 Dec 11 08:14 pnpm-workspace.yaml
+drwxr-xr-x  5 node node    160 Dec 11 08:14 src
+-rw-r--r--  1 node node    203 Dec 11 08:14 tsconfig.app.json
+-rw-r--r--  1 node node    611 Dec 11 08:14 tsconfig.json
+-rw-r--r--  1 node node    156 Dec 11  2026 vitest.config.ts
+[0m
+ビルド設定は揃いました。次は業務ロジックを UI から切り離した純粋な TypeScript 層（状態遷移エンジン）を書きます。
+[0m$ [0mcd /work/kaigi-checkin/src/app/domain && cat > types.ts <<'EOF'
+// 状態モデル。すべての操作は State -> Outcome の純粋関数として engine.ts に実装する。
+
+export type SlotId = 'onsite' | 'staff' | 'online' | 'hx' | 'hy';
+
+export const SLOT_LABEL: Record<SlotId, string> = {
+  onsite: '現地一般枠',
+  staff: '現地 登壇者・スタッフ枠',
+  online: 'オンライン枠',
+  hx: 'ハンズオンX',
+  hy: 'ハンズオンY',
+};
+
+export type EntryStatus =
+  | 'confirmed' // 確定（席を持つ）
+  | 'offered' // 取り置き・案内中（席を持つ、期限あり）
+  | 'waiting' // 待ち列
+  | 'lottery' // 抽選応募中
+  | 'cancelled' // 本人または運営によるキャンセル
+  | 'expired' // 案内の辞退・期限切れ（待ちには自動で戻らない）
+  | 'ended' // 募集締切で終了した待ち・応募
+  | 'absent'; // 当日の欠席扱い
+
+export const ACTIVE_STATUSES: readonly EntryStatus[] = ['confirmed', 'offered', 'waiting', 'lottery'];
+export const SEAT_STATUSES: readonly EntryStatus[] = ['confirmed', 'offered'];
+
+export interface Person {
+  id: string;
+  name: string;
+  role: 'participant' | 'staff' | 'walk-in';
+}
+
+export interface Entry {
+  id: string; // 申込番号
+  personId: string;
+  slot: SlotId;
+  status: EntryStatus;
+  seq: number;
+  queueKey?: number; // 待ち順（小さいほど先頭）
+  offerId?: string; // 案内ID。古い案内を識別する
+  offerDeadline?: number;
+  checkedInAt?: number;
+  walkIn?: boolean;
+  absentReason?: string;
+  version: number; // 1件ごとの更新番号（欠席扱いの確認に使う）
+}
+
+export interface SlotState {
+  capacity: number;
+  suspended: boolean; // ハンズオン中止
+}
+
+export interface Settings {
+  openAt: number;
+  closeAt: number;
+  checkinOpenAt: number;
+  sameDayAt: number; // 当日枠の開放可能時刻
+  onsiteMode: 'first-come' | 'lottery';
+  lotterySeed: string;
+  lotteryPublished: boolean;
+}
+
+export type NoticeKind = 'confirmed' | 'offer' | 'expired' | 'lottery' | 'closed' | 'handson' | 'absent' | 'info';
+
+export interface Notification {
+  id: string;
+  personId: string;
+  kind: NoticeKind;
+  text: string;
+  at: number;
+  read: boolean;
+  answered: boolean; // 回答済み（承諾・辞退）
+  closed: boolean; // 案内自体が終了した
+  offerId?: string;
+}
+
+export interface HistoryItem {
+  no: number;
+  at: number;
+  actor: string;
+  action: string;
+  outcome: 'ok' | 'rejected';
+  effects: string[];
+  version: number;
+}
+
+export interface State {
+  version: number;
+  clock: number;
+  seq: number;
+  settings: Settings;
+  slots: Record<SlotId, SlotState>;
+  persons: Person[];
+  entries: Entry[];
+  notifications: Notification[];
+  history: HistoryItem[];
+}
+
+export interface Outcome {
+  ok: boolean;
+  message: string;
+  state: State;
+  details?: string[];
+}
+
+export interface LotteryRank {
+  rank: number;
+  entryId: string;
+  personId: string;
+  name: string;
+  winner: boolean;
+}
+
+export interface LotteryPreview {
+  fingerprint: string;
+  seed: string;
+  capacity: number;
+  applicants: number;
+  ranking: LotteryRank[];
+}
+
+export type BulkVerdict = 'ok' | 'already' | 'excluded' | 'unknown' | 'duplicate';
+
+export interface BulkLine {
+  line: number;
+  input: string;
+  id: string;
+  verdict: BulkVerdict;
+  reason: string;
+}
+EOF
+cat > time.ts <<'EOF'
+// デモ時刻は JST 固定。表示も JST で行う（実行環境のタイムゾーンに依存しない）。
+export const MIN = 60_000;
+const JST_OFFSET = 9 * 60 * 60_000;
+
+/** 2026-12-11 の JST h:m を epoch ms にする */
+export function at(h: number, m: number): number {
+  return Date.UTC(2026, 11, 11, h - 9, m);
+}
+
+export function fmt(t: number): string {
+  const d = new Date(t + JST_OFFSET);
+  const hh = String(d.getUTCHours()).padStart(2, '0');
+  const mm = String(d.getUTCMinutes()).padStart(2, '0');
+  return `${hh}:${mm}`;
+}
+EOF
+echo ok
+ok
+[0m
+次に架空データ（デモ用 / 抽選用）を定義します。
+[0m$ [0mcd /work/kaigi-checkin/src/app/domain && cat > seed.ts <<'EOF'
+import { at } from './time';
+import { Entry, Person, State } from './types';
+
+export const PERSONS: Person[] = [
+  { id: 'A', name: '佐藤 健', role: 'participant' },
+  { id: 'B', name: '鈴木 葵', role: 'participant' },
+  { id: 'C', name: '高橋 翔', role: 'participant' },
+  { id: 'D', name: '田中 結衣', role: 'participant' },
+  { id: 'E', name: '佐藤 健', role: 'participant' }, // A と同姓同名（架空）
+  { id: 'F', name: '渡辺 陽子', role: 'participant' },
+  { id: 'G', name: '山本 大地', role: 'participant' },
+  { id: 'H', name: '中村 美咲', role: 'participant' },
+  { id: 'S1', name: 'スタッフ1（田村）', role: 'staff' },
+  { id: 'S2', name: 'スタッフ2（井上）', role: 'staff' },
+];
+
+export const SCENARIOS = ['demo', 'lottery'] as const;
+export type Scenario = (typeof SCENARIOS)[number];
+
+function base(clock: number, lottery: boolean): State {
+  return {
+    version: 1,
+    clock,
+    seq: 0,
+    settings: {
+      openAt: at(17, 0),
+      closeAt: at(19, 0),
+      checkinOpenAt: at(19, 10),
+      sameDayAt: at(19, 30),
+      onsiteMode: lottery ? 'lottery' : 'first-come',
+      lotterySeed: 'kaigi-2026-12',
+      lotteryPublished: false,
+    },
+    slots: {
+      onsite: { capacity: 2, suspended: false },
+      staff: { capacity: 1, suspended: false },
+      online: { capacity: 2, suspended: false },
+      hx: { capacity: 1, suspended: false },
+      hy: { capacity: 1, suspended: false },
+    },
+    persons: PERSONS.map((p) => ({ ...p })),
+    entries: [],
+    notifications: [],
+    history: [],
+  };
+}
+
+function entry(id: string, personId: string, slot: Entry['slot'], status: Entry['status'], queueKey?: number): Entry {
+  const n = Number(id.replace('R-', ''));
+  return { id, personId, slot, status, seq: n, queueKey, version: 1 };
+}
+
+/**
+ * 90秒デモ用の初期データ。
+ * 現地: A・B確定、C・D待ち（C が先頭）。オンライン: E確定。
+ * ハンズオンX: A確定、Y: B確定。F〜Hは未申込。
+ */
+export function demoState(): State {
+  const s = base(at(18, 0), false);
+  s.entries = [
+    entry('R-001', 'A', 'onsite', 'confirmed'),
+    entry('R-002', 'B', 'onsite', 'confirmed'),
+    entry('R-003', 'C', 'onsite', 'waiting', 3),
+    entry('R-004', 'D', 'onsite', 'waiting', 4),
+    entry('R-005', 'E', 'online', 'confirmed'),
+    entry('R-006', 'A', 'hx', 'confirmed'),
+    entry('R-007', 'B', 'hy', 'confirmed'),
+  ];
+  s.seq = 7;
+  s.notifications = [
+    {
+      id: 'N-1',
+      personId: 'A',
+      kind: 'confirmed',
+      text: '現地一般枠を確定しました',
+      at: at(18, 0),
+      read: false,
+      answered: false,
+      closed: false,
+    },
+  ];
+  s.history = [
+    {
+      no: 1,
+      at: at(18, 0),
+      actor: 'システム',
+      action: 'デモデータを読み込み',
+      outcome: 'ok',
+      effects: ['現地: A・B確定 / C・D待ち / オンライン: E確定 / X: A / Y: B'],
+      version: 1,
+    },
+  ];
+  return s;
+}
+
+/**
+ * 抽選デモ用。現地は抽選方式。A〜D・F〜H の7名が応募済み（定員2）。
+ * 公開前なので、プレビューを見て定員・シードを変えると古いプレビューは公開できなくなる。
+ */
+export function lotteryState(): State {
+  const s = base(at(18, 0), true);
+  const applicants = ['A', 'B', 'C', 'D', 'F', 'G', 'H'];
+  s.entries = [entry('R-001', 'E', 'online', 'confirmed')];
+  applicants.forEach((p, i) => s.entries.push(entry(`R-${String(i + 2).padStart(3, '0')}`, p, 'onsite', 'lottery')));
+  s.seq = 8;
+  s.history = [
+    {
+      no: 1,
+      at: at(18, 0),
+      actor: 'システム',
+      action: '抽選デモデータを読み込み',
+      outcome: 'ok',
+      effects: ['現地は抽選方式 / 応募7名 / 定員2 / オンラインE確定'],
+      version: 1,
+    },
+  ];
+  return s;
+}
+EOF
+echo ok
+ok
+[0m
+次にエンジン本体を書きます。申込・キャンセル・案内/期限・抽選・ハンズオン・受付・欠席・時刻進行をここに集約します。
+[0m← [0mWrite kaigi-checkin/src/app/domain/engine.ts
+Wrote file successfully.
+[0m
+エンジンの初稿ができました。レビューすると、いくつか直すべき箇所があります（空の分岐、待ち順の採番の重複、不要な import）。修正します。
+[0m$ [0mcd /work/kaigi-checkin/src/app/domain && python3 - <<'EOF'
+import re
+p='engine.ts'
+s=open(p,encoding='utf-8').read()
+def rep(a,b,count=1):
+    global s
+    assert s.count(a)==count, (s.count(a), a[:60])
+    s=s.replace(a,b)
+rep("import { at, fmt, MIN } from './time';","import { fmt, MIN } from './time';")
+rep("""function releaseHandsonOf(d: State, fx: string[], personId: string, reason: string): void {
+  for (const h of activeHandson(d, personId)) {
+    fx.push(`${SLOT_LABEL[h.slot]}(${h.id}) を解放（${reason}）`);
+    release(d, fx, h, 'cancelled', reason);
+    if (h.status === 'cancelled') {
+      // 確定・案内を受けていた人にだけ通知する
+    }
+  }
+}""","""function releaseHandsonOf(d: State, fx: string[], personId: string, reason: string): void {
+  for (const h of activeHandson(d, personId)) {
+    const wasSeated = occupies(h);
+    fx.push(`${SLOT_LABEL[h.slot]}(${h.id}) を解放（${reason}）`);
+    release(d, fx, h, 'cancelled', reason);
+    if (wasSeated) notify(d, personId, 'handson', `${SLOT_LABEL[h.slot]}の申込（${h.id}）を解放しました（${reason}）`);
+  }
+}""")
+rep("""function newEntry(d: State, personId: string, slot: SlotId, status: Entry['status'], queueKey?: number): Entry {
+  d.seq += 1;
+  const e: Entry = {
+    id: `R-${String(d.seq).padStart(3, '0')}`,
+    personId,
+    slot,
+    status,
+    seq: d.seq,
+    queueKey,
+    version: 1,
+  };""","""/** 新規の申込。待ちで入る場合は申込順（seq）をそのまま待ち順にする */
+function newEntry(d: State, personId: string, slot: SlotId, status: Entry['status']): Entry {
+  d.seq += 1;
+  const e: Entry = {
+    id: `R-${String(d.seq).padStart(3, '0')}`,
+    personId,
+    slot,
+    status,
+    seq: d.seq,
+    queueKey: status === 'waiting' ? d.seq : undefined,
+    version: 1,
+  };""")
+rep("const e = newEntry(d, personId, slot, 'waiting', d.seq + 1);","const e = newEntry(d, personId, slot, 'waiting');",2)
+rep("""      if (l.verdict !== 'ok' && l.verdict !== 'already' && l.verdict !== 'excluded' && l.verdict !== 'unknown' && l.verdict !== 'duplicate') continue;
+""","")
+rep("""
+export { at };
+""","")
+open(p,'w',encoding='utf-8').write(s)
+EOF
+grep -n "newEntry(d, personId, slot, 'waiting'" engine.ts
+222:    const e = newEntry(d, personId, slot, 'waiting', d.seq + 1);
+349:    const e = newEntry(d, personId, slot, 'waiting', d.seq + 1);
+/usr/bin/bash: line 1: python3: command not found
+[0m
+[0m← [0mEdit kaigi-checkin/src/app/domain/engine.ts
+Index: /work/kaigi-checkin/src/app/domain/engine.ts
+===================================================================
+--- /work/kaigi-checkin/src/app/domain/engine.ts
++++ /work/kaigi-checkin/src/app/domain/engine.ts
+@@ -1,8 +1,8 @@
+ // 受付管理の状態遷移エンジン（純粋関数）。
+ // 1操作 = transact() で1トランザクション。失敗時は状態を変えず、履歴に「拒否」だけ残す。
+ // 時刻を進める advance() は、期限切れ・締切を実際の発生時刻順に処理する。
+-import { at, fmt, MIN } from './time';
++import { fmt, MIN } from './time';
+ import {
+   ACTIVE_STATUSES,
+   BulkLine,
+   BulkVerdict,
+
+[0m
+[0m← [0mEdit kaigi-checkin/src/app/domain/engine.ts
+Index: /work/kaigi-checkin/src/app/domain/engine.ts
+===================================================================
+--- /work/kaigi-checkin/src/app/domain/engine.ts
++++ /work/kaigi-checkin/src/app/domain/engine.ts
+@@ -190,13 +190,12 @@
+ }
+ 
+ function releaseHandsonOf(d: State, fx: string[], personId: string, reason: string): void {
+   for (const h of activeHandson(d, personId)) {
++    const wasSeated = occupies(h);
+     fx.push(`${SLOT_LABEL[h.slot]}(${h.id}) を解放（${reason}）`);
+     release(d, fx, h, 'cancelled', reason);
+-    if (h.status === 'cancelled') {
+-      // 確定・案内を受けていた人にだけ通知する
+-    }
++    if (wasSeated) notify(d, personId, 'handson', `${SLOT_LABEL[h.slot]}の申込（${h.id}）を解放しました（${reason}）`);
+   }
+ }
+ 
+ // ---------- 操作：申込 ----------
+
+[0m
+[0m← [0mEdit kaigi-checkin/src/app/domain/engine.ts
+Index: /work/kaigi-checkin/src/app/domain/engine.ts
+===================================================================
+--- /work/kaigi-checkin/src/app/domain/engine.ts
++++ /work/kaigi-checkin/src/app/domain/engine.ts
+@@ -108,17 +108,18 @@
+ function activeHandson(d: State, personId: string): Entry[] {
+   return d.entries.filter((e) => e.personId === personId && HANDSON_SLOTS.includes(e.slot) && isActive(e));
+ }
+ 
+-function newEntry(d: State, personId: string, slot: SlotId, status: Entry['status'], queueKey?: number): Entry {
++/** 新規の申込。待ちで入る場合は申込順（seq）をそのまま待ち順にする */
++function newEntry(d: State, personId: string, slot: SlotId, status: Entry['status']): Entry {
+   d.seq += 1;
+   const e: Entry = {
+     id: `R-${String(d.seq).padStart(3, '0')}`,
+     personId,
+     slot,
+     status,
+     seq: d.seq,
+-    queueKey,
++    queueKey: status === 'waiting' ? d.seq : undefined,
+     version: 1,
+   };
+   d.entries.push(e);
+   return e;
+
+[0m
+[0m← [0mEdit kaigi-checkin/src/app/domain/engine.ts
+Index: /work/kaigi-checkin/src/app/domain/engine.ts
+===================================================================
+--- /work/kaigi-checkin/src/app/domain/engine.ts
++++ /work/kaigi-checkin/src/app/domain/engine.ts
+@@ -218,9 +218,9 @@
+     const e = newEntry(d, personId, slot, 'confirmed');
+     fx.push(`${e.id} 確定（空席あり）`);
+     return { message: `${SLOT_LABEL[slot]}に確定しました（${e.id}）` };
+   }
+-  const e = newEntry(d, personId, slot, 'waiting', d.seq + 1);
++  const e = newEntry(d, personId, slot, 'waiting');
+   const pos = waitQueue(d, slot).findIndex((x) => x.id === e.id) + 1;
+   fx.push(`${e.id} 待ちに入る（待ち ${pos} 番目）`);
+   return { message: `満席のため待ちに入りました（${pos}番目）` };
+ });
+
+[0m
+[0m← [0mEdit kaigi-checkin/src/app/domain/engine.ts
+Index: /work/kaigi-checkin/src/app/domain/engine.ts
+===================================================================
+--- /work/kaigi-checkin/src/app/domain/engine.ts
++++ /work/kaigi-checkin/src/app/domain/engine.ts
+@@ -345,9 +345,9 @@
+       fx.push(`${e.id} 確定`);
+       releaseOtherHandson(d, fx, e);
+       return { message: `${SLOT_LABEL[slot]}に確定しました` };
+     }
+-    const e = newEntry(d, personId, slot, 'waiting', d.seq + 1);
++    const e = newEntry(d, personId, slot, 'waiting');
+     fx.push(`${e.id} 待ちに入る`);
+     return { message: `${SLOT_LABEL[slot]}の待ちに入りました` };
+   });
+ }
+
+[0m
+[0m← [0mEdit kaigi-checkin/src/app/domain/engine.ts
+Index: /work/kaigi-checkin/src/app/domain/engine.ts
+===================================================================
+--- /work/kaigi-checkin/src/app/domain/engine.ts
++++ /work/kaigi-checkin/src/app/domain/engine.ts
+@@ -539,9 +539,8 @@
+ if (lines.length === 0) reject('申込番号を入力してください');
+ const details: string[] = [];
+ let ok = 0;
+ for (const l of lines) {
+-  if (l.verdict !== 'ok' && l.verdict !== 'already' && l.verdict !== 'excluded' && l.verdict !== 'unknown' && l.verdict !== 'duplicate') continue;
+   if (l.verdict === 'duplicate') {
+     details.push(`${l.line}行目 ${l.id}：入力内で重複（スキップ）`);
+     continue;
+   }
+
+[0m
+Python が無いため、上の一括置換は実行されていません。エディタ機能で個別に修正します。
+[0m← [0mEdit kaigi-checkin/src/app/domain/engine.ts
+Index: /work/kaigi-checkin/src/app/domain/engine.ts
+===================================================================
+--- /work/kaigi-checkin/src/app/domain/engine.ts
++++ /work/kaigi-checkin/src/app/domain/engine.ts
+@@ -705,6 +705,4 @@
+     over: overflow(d, slot),
+     suspended: d.slots[slot].suspended,
+   };
+ }
+-
+-export { at };
+
+[0m
+次にテストを書きます。要件に挙げられた必須ケースと、90秒デモの手順を検証します。
+[0m← [0mWrite kaigi-checkin/src/app/domain/engine.spec.ts
+Wrote file successfully.
+[0m
+テストの草稿に不正確な期待値（連鎖の時刻、締切の対象、切替テストの書き方）と不要な補助関数が混じっています。テストを書き直します。
+[0m$ [0mcd /work/kaigi-checkin/src/app/domain && cat > engine.spec.ts <<'EOF'
+import { describe, expect, it } from 'vitest';
+import {
+  acceptOffer,
+  advance,
+  cancelEntry,
+  checkIn,
+  checkInBulk,
+  freeSeats,
+  joinBody,
+  joinHandson,
+  markAbsent,
+  previewBulk,
+  previewLottery,
+  publishLottery,
+  requeue,
+  searchEntries,
+  setCapacity,
+  setLotterySeed,
+  switchRoute,
+  walkIn,
+  waitQueue,
+} from './engine';
+import { at } from './time';
+import { demoState, lotteryState } from './seed';
+import { Entry, Outcome, State } from './types';
+
+function ok(o: Outcome): State {
+  if (!o.ok) throw new Error(`想定外の拒否: ${o.message}`);
+  return o.state;
+}
+
+function entry(s: State, id: string): Entry {
+  const e = s.entries.find((x) => x.id === id);
+  if (!e) throw new Error(`no entry ${id}`);
+  return e;
+}
+
+function offerOf(s: State, id: string): string {
+  const oid = entry(s, id).offerId;
+  if (!oid) throw new Error(`${id} に案内がありません`);
+  return oid;
+}
+
+function advanceTo(s: State, t: number): State {
+  return ok(advance(s, Math.round((t - s.clock) / 60_000), '運営'));
+}
+
+describe('90秒デモの流れ', () => {
+  it('Aがキャンセル → Cに案内 → 10分進める → Cの古い案内は承諾不可 → Dが承諾', () => {
+    let s = demoState();
+    s = ok(cancelEntry(s, 'R-001', 'A'));
+    expect(entry(s, 'R-003').status).toBe('offered');
+    const cOffer = offerOf(s, 'R-003');
+    expect(entry(s, 'R-003').offerDeadline).toBe(at(18, 10));
+
+    s = ok(advance(s, 10, '運営'));
+    expect(entry(s, 'R-003').status).toBe('expired');
+    const stale = acceptOffer(s, 'R-003', cOffer);
+    expect(stale.ok).toBe(false);
+    expect(stale.message).toMatch(/期限|無効/);
+
+    expect(entry(s, 'R-004').status).toBe('offered');
+    s = ok(acceptOffer(s, 'R-004', offerOf(s, 'R-004')));
+    expect(entry(s, 'R-004').status).toBe('confirmed');
+    expect(freeSeats(s, 'onsite')).toBe(0);
+  });
+
+  it('履歴に「Aのキャンセル → 現地枠の解放 → Cへ案内」の効果が残る', () => {
+    const s = ok(cancelEntry(demoState(), 'R-001', 'A'));
+    const text = s.history[s.history.length - 1].effects.join('\n');
+    expect(text).toMatch(/ハンズオンX\(R-006\) を解放/);
+    expect(text).toMatch(/現地一般枠の席を解放/);
+    expect(text).toMatch(/R-003.*案内/);
+  });
+});
+
+describe('案内の期限と承諾', () => {
+  it('期限ちょうどの承諾は拒否し、期限1ms前は承諾できる', () => {
+    const s = ok(cancelEntry(demoState(), 'R-001', 'A'));
+    const oid = offerOf(s, 'R-003');
+    const deadline = entry(s, 'R-003').offerDeadline!;
+
+    const justBefore = structuredClone(s);
+    justBefore.clock = deadline - 1;
+    expect(acceptOffer(justBefore, 'R-003', oid).ok).toBe(true);
+
+    const exact = structuredClone(s);
+    exact.clock = deadline;
+    const r = acceptOffer(exact, 'R-003', oid);
+    expect(r.ok).toBe(false);
+    expect(r.message).toMatch(/期限/);
+  });
+
+  it('同じ人が新しい案内を受けた後、古い案内IDでは承諾できない', () => {
+    let s = ok(cancelEntry(demoState(), 'R-001', 'A'));
+    const oldOffer = offerOf(s, 'R-003');
+    s = ok(advance(s, 10, '運営')); // Cは期限切れ、Dに案内
+    s = ok(acceptOffer(s, 'R-004', offerOf(s, 'R-004'))); // Dが確定
+    s = ok(cancelEntry(s, 'R-002', 'B')); // 空席。Cは期限切れのため待ち列にいない
+    expect(waitQueue(s, 'onsite')).toHaveLength(0);
+    s = ok(requeue(s, 'R-003')); // Cが最後尾に戻り、空席で再案内
+    expect(entry(s, 'R-003').status).toBe('offered');
+    expect(entry(s, 'R-003').offerId).not.toBe(oldOffer);
+    expect(acceptOffer(s, 'R-003', oldOffer).ok).toBe(false);
+  });
+
+  it('30分進めると、期限切れの連続繰り上げが発生時刻順に進む', () => {
+    let s = demoState();
+    s = ok(joinBody(s, 'F', 'onsite')); // F は C・D の後ろに待つ
+    expect(entry(s, 'R-008').status).toBe('waiting');
+    s = ok(cancelEntry(s, 'R-001', 'A'));
+    expect(entry(s, 'R-003').status).toBe('offered'); // C: 18:10
+    s = ok(advance(s, 30, '運営'));
+    expect(entry(s, 'R-003').status).toBe('expired'); // 18:10
+    expect(entry(s, 'R-004').status).toBe('expired'); // 18:10案内 → 18:20
+    expect(entry(s, 'R-008').status).toBe('expired'); // 18:20案内 → 18:30
+    expect(s.entries.filter((e) => e.status === 'offered')).toHaveLength(0);
+    expect(freeSeats(s, 'onsite')).toBe(1);
+    expect(s.clock).toBe(at(18, 30));
+
+    const fx = s.history[s.history.length - 1].effects;
+    const idx = (id: string) => fx.findIndex((t) => t.includes(id) && t.includes('期限切れ'));
+    expect(idx('R-003')).toBeGreaterThanOrEqual(0);
+    expect(idx('R-004')).toBeGreaterThan(idx('R-003'));
+    expect(idx('R-008')).toBeGreaterThan(idx('R-004'));
+  });
+
+  it('締切（19:00）で未回答の案内と待ちを終了し、確定は維持する', () => {
+    let s = advanceTo(demoState(), at(18, 50));
+    s = ok(cancelEntry(s, 'R-001', 'A')); // C へ案内。期限は締切の19:00
+    expect(entry(s, 'R-003').offerDeadline).toBe(at(19, 0));
+    s = ok(advance(s, 10, '運営'));
+    expect(entry(s, 'R-003').status).toBe('expired');
+    expect(entry(s, 'R-004').status).toBe('ended');
+    expect(entry(s, 'R-002').status).toBe('confirmed');
+    expect(entry(s, 'R-005').status).toBe('confirmed');
+    expect(waitQueue(s, 'onsite')).toHaveLength(0);
+    expect(s.notifications.some((n) => n.personId === 'C' && n.kind === 'closed')).toBe(true);
+  });
+});
+
+describe('満席への変更', () => {
+  it('変更先が満席なら、元の現地申込とハンズオンを維持する', () => {
+    const s = ok(setCapacity(demoState(), 'online', 1, '運営')); // E で満席
+    const r = switchRoute(s, 'A', 'online');
+    expect(r.ok).toBe(false);
+    expect(entry(r.state, 'R-001').status).toBe('confirmed');
+    expect(entry(r.state, 'R-001').slot).toBe('onsite');
+    expect(entry(r.state, 'R-006').status).toBe('confirmed');
+  });
+
+  it('空席があり待ちがなければ切り替え、現地を離れるのでハンズオンを解放し、現地枠はCへ案内', () => {
+    let s = ok(setCapacity(demoState(), 'online', 3, '運営'));
+    s = ok(switchRoute(s, 'A', 'online'));
+    expect(entry(s, 'R-001').slot).toBe('online');
+    expect(entry(s, 'R-006').status).toBe('cancelled');
+    expect(entry(s, 'R-003').status).toBe('offered');
+  });
+});
+
+describe('ハンズオン', () => {
+  it('片方が確定したら、もう一方の待ちと取り置きを解放する', () => {
+    // 現地の空席を1つ増やしてCを確定させ、X・Yの両方で待たせる
+    let s = ok(setCapacity(demoState(), 'onsite', 3, '運営'));
+    s = ok(acceptOffer(s, 'R-003', offerOf(s, 'R-003')));
+    expect(entry(s, 'R-003').status).toBe('confirmed');
+
+    s = ok(joinHandson(s, 'C', 'hx')); // X は A が確定（待ち）
+    s = ok(joinHandson(s, 'C', 'hy')); // Y は B が確定（待ち）
+    // Y・Xの席が空く → Cが両方で案内を受ける
+    s = ok(cancelEntry(s, 'R-007', 'B'));
+    s = ok(cancelEntry(s, 'R-006', 'A'));
+    const cHs = s.entries.filter((e) => e.personId === 'C' && e.slot.startsWith('h'));
+    expect(cHs.map((e) => e.status)).toEqual(['offered', 'offered']);
+
+    const hx = cHs.find((e) => e.slot === 'hx')!;
+    const hy = cHs.find((e) => e.slot === 'hy')!;
+    s = ok(acceptOffer(s, hx.id, hx.offerId!));
+    expect(entry(s, hy.id).status).toBe('cancelled');
+    expect(freeSeats(s, 'hy')).toBe(1);
+  });
+
+  it('ハンズオンを確定した人が別のハンズオンに申し込むと拒否される', () => {
+    expect(joinHandson(demoState(), 'A', 'hy').ok).toBe(false);
+  });
+});
+
+describe('抽選', () => {
+  it('同じ応募者・定員・シードなら同じ結果になる', () => {
+    const a = previewLottery(lotteryState());
+    const b = previewLottery(lotteryState());
+    expect(a).toEqual(b);
+    expect(a.ranking.filter((r) => r.winner)).toHaveLength(2);
+  });
+
+  it('シードを変えた後は、古いプレビューを公開できない', () => {
+    let s = lotteryState();
+    const preview = previewLottery(s);
+    s = ok(setLotterySeed(s, 'changed', '運営'));
+    const r = publishLottery(s, preview, '運営');
+    expect(r.ok).toBe(false);
+    expect(r.message).toMatch(/古く/);
+  });
+
+  it('公開は1回だけ。2回目は拒否され、通知が重複しない', () => {
+    let s = lotteryState();
+    const preview = previewLottery(s);
+    s = ok(publishLottery(s, preview, '運営'));
+    const count = s.notifications.length;
+    const again = publishLottery(s, preview, '運営');
+    expect(again.ok).toBe(false);
+    expect(again.state.notifications.length).toBe(count);
+  });
+
+  it('落選者は抽選順位順の待ちになり、当選者の取消後もその順位で繰り上がる', () => {
+    let s = lotteryState();
+    const preview = previewLottery(s);
+    s = ok(publishLottery(s, preview, '運営'));
+    const winners = preview.ranking.filter((r) => r.winner).map((r) => r.entryId);
+    const losers = preview.ranking.filter((r) => !r.winner).map((r) => r.entryId);
+    expect(winners.every((id) => entry(s, id).status === 'confirmed')).toBe(true);
+    expect(waitQueue(s, 'onsite').map((e) => e.id)).toEqual(losers);
+    s = ok(cancelEntry(s, winners[0], '本人'));
+    expect(entry(s, losers[0]).status).toBe('offered');
+  });
+});
+
+describe('受付・一括受付', () => {
+  it('一括受付を再実行しても人数は増えず、2回目は受付済みになる', () => {
+    const s = advanceTo(demoState(), at(19, 10));
+    const text = 'R-001 r-001\nR-005 R-999 R-003 R-002';
+    expect(previewBulk(s, text).map((l) => l.verdict)).toEqual([
+      'ok',
+      'duplicate',
+      'excluded',
+      'unknown',
+      'excluded',
+      'ok',
+    ]);
+
+    const first = checkInBulk(s, text, 'スタッフ1');
+    expect(first.ok).toBe(true);
+    expect(entry(first.state, 'R-001').checkedInAt).toBeDefined();
+    expect(entry(first.state, 'R-002').checkedInAt).toBeDefined();
+
+    const second = checkInBulk(first.state, text, 'スタッフ2');
+    expect(previewBulk(second.state, text).map((l) => l.verdict)).toEqual([
+      'already',
+      'duplicate',
+      'excluded',
+      'unknown',
+      'excluded',
+      'already',
+    ]);
+    expect(second.state.entries.filter((e) => e.checkedInAt !== undefined)).toHaveLength(2);
+  });
+
+  it('同姓同名は名前だけで決められないため、申込番号で受付する', () => {
+    const s = advanceTo(demoState(), at(19, 10));
+    const hits = searchEntries(s, '佐藤');
+    expect(hits.map((h) => h.entry.id).sort()).toEqual(['R-001', 'R-005']);
+    expect(checkIn(s, 'R-001', 'スタッフ1').ok).toBe(true);
+    expect(checkIn(s, 'R-005', 'スタッフ1').message).toMatch(/オンライン/);
+  });
+
+  it('二重受付は拒否し、オンライン・待ちは理由付きで拒否する', () => {
+    const s = advanceTo(demoState(), at(19, 10));
+    const once = checkIn(s, 'R-001', 'スタッフ1');
+    expect(once.ok).toBe(true);
+    const twice = checkIn(once.state, 'R-001', 'スタッフ2');
+    expect(twice.ok).toBe(false);
+    expect(twice.message).toMatch(/受付済み/);
+    expect(checkIn(demoState(), 'R-003', 'スタッフ1').message).toMatch(/待ち/);
+  });
+
+  it('受付済みの人は本人からキャンセルできない', () => {
+    const s = checkIn(advanceTo(demoState(), at(19, 10)), 'R-001', 'スタッフ1').state;
+    expect(cancelEntry(s, 'R-001', 'A').ok).toBe(false);
+  });
+});
+
+describe('欠席扱いと受付の競合', () => {
+  it('確認を開いた後に別スタッフが受付した場合は欠席にできない', () => {
+    const base = advanceTo(demoState(), at(19, 30));
+    const shownVersion = entry(base, 'R-002').version;
+    const checked = checkIn(base, 'R-002', 'スタッフ2').state;
+    const r = markAbsent(checked, 'R-002', '未到着', shownVersion, 'スタッフ1');
+    expect(r.ok).toBe(false);
+    expect(r.message).toMatch(/状態が変わった/);
+    expect(entry(r.state, 'R-002').status).toBe('confirmed');
+    expect(entry(r.state, 'R-002').checkedInAt).toBeDefined();
+  });
+
+  it('欠席扱いの後は受付できず、当日枠に別の人を入れても元の人は復活しない', () => {
+    let s = advanceTo(demoState(), at(19, 30));
+    s = ok(markAbsent(s, 'R-002', '連絡なし', entry(s, 'R-002').version, 'スタッフ1'));
+    expect(freeSeats(s, 'onsite')).toBe(1);
+    expect(checkIn(s, 'R-002', 'スタッフ2').message).toMatch(/欠席/);
+    s = ok(walkIn(s, '飛び入り 太郎', 'スタッフ2'));
+    expect(freeSeats(s, 'onsite')).toBe(0);
+    const late = checkIn(s, 'R-002', 'スタッフ1');
+    expect(late.ok).toBe(false);
+    expect(freeSeats(late.state, 'onsite')).toBe(0);
+  });
+
+  it('欠席扱いは19:30より前はできない', () => {
+    const s = advanceTo(demoState(), at(19, 10));
+    expect(markAbsent(s, 'R-002', '理由', entry(s, 'R-002').version, 'スタッフ1').ok).toBe(false);
+  });
+});
+EOF
+cd /work/kaigi-checkin && timeout 120 pnpm test 2>&1 | tail -80
+$ vitest run
+(!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become the default in a future major version of Vite:
+  - ESM syntax in a file loaded as CommonJS (vitest.config.ts:1:1). Use a `.mjs` extension or set `"type": "module"` in the closest package.json
+Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.
+
+ RUN  v5.1.2 /work/kaigi-checkin
+
+ ❯ src/app/domain/engine.spec.ts (21 tests | 1 failed) 42ms
+   ❯ 受付・一括受付 (4)
+     × 同姓同名は名前だけで決められないため、申込番号で受付する 7ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  src/app/domain/engine.spec.ts > 受付・一括受付 > 同姓同名は名前だけで決められないため、申込番号で受付する
+AssertionError: expected [ 'R-001', 'R-005', 'R-006' ] to deeply equal [ 'R-001', 'R-005' ]
+
+- Expected
++ Received
+
+  [
+    "R-001",
+    "R-005",
++   "R-006",
+  ]
+
+ ❯ src/app/domain/engine.spec.ts:261:48
+    259|     const s = advanceTo(demoState(), at(19, 10));
+    260|     const hits = searchEntries(s, '佐藤');
+    261|     expect(hits.map((h) => h.entry.id).sort()).toEqual(['R-001', 'R-00…
+       |                                                ^
+    262|     expect(checkIn(s, 'R-001', 'スタッフ1').ok).toBe(true);
+    263|     expect(checkIn(s, 'R-005', 'スタッフ1').message).toMatch(/オンライン/);
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 20 passed (21)
+   Start at  08:18:22
+   Duration  2.02s (transform 63%, import 23%, worker 8%, tests 6%)
+
+[ELIFECYCLE] Test failed. See above for more details.
+[0m
+20件が成功し、失敗は1件です。失敗の原因はテストの期待値で、A（佐藤 健）のハンズオンX申込 R-006 も「佐藤」にヒットするのが正しい挙動です。期待値を直し、設定ファイルの警告も解消します。
+[0m$ [0mcd /work/kaigi-checkin && mv vitest.config.ts vitest.config.mts && cd src/app/domain && sed -i "s/expect(hits.map((h) => h.entry.id).sort()).toEqual(\['R-001', 'R-005'\]);/expect(hits.map((h) => h.entry.id).sort()).toEqual(['R-001', 'R-005', 'R-006']); \/\/ 名前一致は申込ごとに出るため、番号で選ぶ/" engine.spec.ts && cd /work/kaigi-checkin && timeout 120 pnpm test 2>&1 | tail -8
+RUN  v5.1.2 /work/kaigi-checkin
+
+
+ Test Files  1 passed (1)
+      Tests  21 passed (21)
+   Start at  08:18:32
+   Duration  941ms (transform 50%, import 34%, tests 12%, worker 4%)
+[0m
+テストは全件通りました。UI 側で「古い案内への承諾」を正しく扱うには、通知に申込番号を持たせる必要があるので、エンジンに `entryId` を追加します。あわせて CSV 出力の純粋関数を用意します。
+[0m$ [0mcd /work/kaigi-checkin/src/app/domain && grep -n "offerId?: string;" types.ts && grep -n "function notify" -A 16 engine.ts | head -30 && grep -n "notify(d, e.personId, 'offer'" engine.ts
+39:  offerId?: string; // 案内ID。古い案内を識別する
+73:  offerId?: string;
+128:function notify(d: State, personId: string, kind: NoticeKind, text: string, offerId?: string): void {
+129-  d.seq += 1;
+130-  const n: Notification = {
+131-    id: `N-${d.seq}`,
+132-    personId,
+133-    kind,
+134-    text,
+135-    at: d.clock,
+136-    read: false,
+137-    answered: false,
+138-    closed: false,
+139-    offerId,
+140-  };
+141-  d.notifications.push(n);
+142-}
+143-
+144-/** 案内に紐づく通知を「終了」にする（回答済みフラグは呼び出し側で決める） */
+174:  notify(d, e.personId, 'offer', `${SLOT_LABEL[e.slot]}に空きが出ました。${dl}までに承諾してください（${e.offerId}）`, e.offerId);
+[0m
+[0m$ [0mcd /work/kaigi-checkin/src/app/domain && node -e '
+const fs=require("fs");
+function patch(file, pairs){ let s=fs.readFileSync(file,"utf8"); for(const [a,b] of pairs){ const n=s.split(a).length-1; if(n!==1) throw new Error(file+": "+n+" matches for "+a.slice(0,50)); s=s.replace(a,b);} fs.writeFileSync(file,s); }
+patch("types.ts",[["  closed: boolean; // 案内自体が終了した\n  offerId?: string;\n}","  closed: boolean; // 案内自体が終了した\n  offerId?: string;\n  entryId?: string;\n}"]]);
+patch("engine.ts",[
+["function notify(d: State, personId: string, kind: NoticeKind, text: string, offerId?: string): void {","function notify(d: State, personId: string, kind: NoticeKind, text: string, offerId?: string, entryId?: string): void {"],
+["    closed: false,\n    offerId,\n  };","    closed: false,\n    offerId,\n    entryId,\n  };"],
+["（${e.offerId}）`, e.offerId);","（${e.offerId}）`, e.offerId, e.id);"],
+]);
+'
+cat > csv.ts <<'EOF'
+import { State } from './types';
+
+/** 現地確定者の名簿CSV。画面の検索条件は使わず、常に全件を出す */
+export function rosterCsv(d: State): string {
+  const rows = d.entries
+    .filter((e) => e.slot === 'onsite' && e.status === 'confirmed')
+    .sort((a, b) => a.seq - b.seq)
+    .map((e) => {
+      const name = d.persons.find((p) => p.id === e.personId)?.name ?? e.personId;
+      const receipt = e.checkedInAt !== undefined ? '受付済' : '未受付';
+      return [e.id, name, receipt].map(csvCell).join(',');
+    });
+  return ['\uFEFF申込番号,氏名,受付状態', ...rows].join('\r\n') + '\r\n';
+}
+
+function csvCell(v: string): string {
+  return /[",\r\n]/.test(v) ? `"${v.replace(/"/g, '""')}"` : v;
+}
+EOF
+grep -n "entryId" engine.ts types.ts
+engine.ts:128:function notify(d: State, personId: string, kind: NoticeKind, text: string, offerId?: string, entryId?: string): void {
+engine.ts:140:    entryId,
+engine.ts:231:export function cancelEntry(state: State, entryId: string, actor: string): Outcome {
+engine.ts:232:  return transact(state, actor, `${entryId} をキャンセル`, (d, fx) => {
+engine.ts:233:    const e = findEntry(d, entryId);
+engine.ts:234:    if (!isActive(e)) reject(`${entryId} は有効な申込ではありません（${e.status}）`);
+engine.ts:279:export function acceptOffer(state: State, entryId: string, offerId: string): Outcome {
+engine.ts:280:  return transact(state, nameOf(state, findEntryPerson(state, entryId)), `${entryId} の案内 ${offerId} を承諾`, (d, fx) => {
+engine.ts:281:    const e = findEntry(d, entryId);
+engine.ts:303:export function declineOffer(state: State, entryId: string, offerId: string): Outcome {
+engine.ts:304:  return transact(state, nameOf(state, findEntryPerson(state, entryId)), `${entryId} の案内 ${offerId} を辞退`, (d, fx) => {
+engine.ts:305:    const e = findEntry(d, entryId);
+engine.ts:315:export function requeue(state: State, entryId: string): Outcome {
+engine.ts:316:  return transact(state, nameOf(state, findEntryPerson(state, entryId)), `${entryId} を最後尾で待ちに戻す`, (d, fx) => {
+engine.ts:318:    const e = findEntry(d, entryId);
+engine.ts:417:    entryId: x.e.id,
+engine.ts:437:      const e = findEntry(d, r.entryId);
+engine.ts:483:export function checkIn(state: State, entryId: string, actor: string): Outcome {
+engine.ts:484:  return transact(state, actor, `${entryId} を受付`, (d, fx) => {
+engine.ts:485:    const e = findEntry(d, entryId);
+engine.ts:496:export function revokeCheckIn(state: State, entryId: string, reason: string, actor: string): Outcome {
+engine.ts:497:  return transact(state, actor, `${entryId} の受付を取消`, (d, fx) => {
+engine.ts:498:    const e = findEntry(d, entryId);
+engine.ts:508:function judge(d: State, entryId: string): { verdict: BulkVerdict; reason: string; entry?: Entry } {
+engine.ts:509:  const e = d.entries.find((x) => x.id === entryId);
+engine.ts:575:  entryId: string,
+engine.ts:580:  return transact(state, actor, `${entryId} を欠席扱い`, (d, fx) => {
+engine.ts:582:    const e = findEntry(d, entryId);
+engine.ts:694:export function findEntryPerson(state: State, entryId: string): string {
+engine.ts:695:  return state.entries.find((e) => e.id === entryId)?.personId ?? '';
+types.ts:74:  entryId?: string;
+types.ts:108:  entryId: string;
+[0m
+次に状態管理（Store）とアプリ本体の UI を実装します。
+[0m$ [0mcd /work/kaigi-checkin/src/app && cat > store.ts <<'EOF'
+import { Injectable, signal } from '@angular/core';
+import { demoState, lotteryState, Scenario } from './domain/seed';
+import { Outcome, State } from './domain/types';
+
+const STORAGE_KEY = 'kaigi-checkin:v1';
+
+export interface Feedback {
+  ok: boolean;
+  message: string;
+  details: string[];
+  /** 古い画面からの操作が拒否された場合に、表示時点以降に何が変わったか */
+  changes: string[];
+}
+
+function load(): State {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw) {
+      const s = JSON.parse(raw) as State;
+      if (s && Array.isArray(s.entries) && s.settings && s.slots) return s;
+    }
+  } catch {
+    // 壊れた保存データは初期化する
+  }
+  return demoState();
+}
+
+/**
+ * アプリの唯一の状態置き場。操作は engine の純粋関数を通し、結果を signal に反映して保存する。
+ */
+@Injectable({ providedIn: 'root' })
+export class Store {
+  readonly state = signal<State>(load());
+  readonly feedback = signal<Feedback | null>(null);
+
+  /** 操作を実行する。since を渡すと、拒否時に since 以降の変更一覧を返す（古い画面の検知用） */
+  run(fn: (s: State) => Outcome, since?: number): Outcome {
+    const o = fn(this.state());
+    this.state.set(o.state);
+    this.save(o.state);
+    const changes =
+      !o.ok && since !== undefined
+        ? o.state.history
+            .filter((h) => h.outcome === 'ok' && h.version > since)
+            .map((h) => `v${h.version} ${h.action}`)
+        : [];
+    this.feedback.set({ ok: o.ok, message: o.message, details: o.details ?? [], changes });
+    return o;
+  }
+
+  markRead(id: string): void {
+    const next = structuredClone(this.state());
+    const n = next.notifications.find((x) => x.id === id);
+    if (!n || n.read) return;
+    n.read = true;
+    this.state.set(next);
+    this.save(next);
+  }
+
+  loadScenario(kind: Scenario): void {
+    const s = kind === 'lottery' ? lotteryState() : demoState();
+    this.state.set(s);
+    this.save(s);
+    this.feedback.set({
+      ok: true,
+      message: kind === 'lottery' ? '抽選デモデータに戻しました' : 'デモデータ（初期状態）に戻しました',
+      details: [],
+      changes: [],
+    });
+  }
+
+  private save(s: State): void {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(s));
+    } catch {
+      // 保存できない環境では状態はメモリ上のみ
+    }
+  }
+}
+EOF
+echo done
+done
+[0m
+次に参加者画面と運営画面を書きます。まず、受付可否の理由を画面表示に使えるよう `checkInReason` を公開します。
+[0m← [0mEdit kaigi-checkin/src/app/domain/engine.ts
+Index: /work/kaigi-checkin/src/app/domain/engine.ts
+===================================================================
+--- /work/kaigi-checkin/src/app/domain/engine.ts
++++ /work/kaigi-checkin/src/app/domain/engine.ts
+@@ -456,9 +456,9 @@
+ 
+ // ---------- 操作：受付 ----------
+ 
+ /** 受付できない理由（null なら受付可能） */
+-function checkInReason(d: State, e: Entry): string | null {
++export function checkInReason(d: State, e: Entry): string | null {
+   if (e.checkedInAt !== undefined) return '受付済み';
+   if (e.slot !== 'onsite') return 'オンライン参加のため現地受付の対象外です';
+   switch (e.status) {
+     case 'confirmed':
+
+[0m
+[0m← [0mWrite kaigi-checkin/src/app/participant-view.ts
+Wrote file successfully.
+[0m
+書き上げた参加者画面に、意味の崩れた式（`canJoinBody`）と不要な引数（`switchTo` の `e`）が残っていたので直します。
+[0m$ [0mcd /work/kaigi-checkin/src/app && node -e '
+const fs=require("fs");
+const f="participant-view.ts";
+let s=fs.readFileSync(f,"utf8");
+function rep(a,b){ const n=s.split(a).length-1; if(n!==1) throw new Error("matches="+n+": "+a.slice(0,60)); s=s.replace(a,b); }
+rep("  readonly canJoinBody = computed(() => !this.hasActiveBody() && !this.store.state().notifications.length === false || !this.hasActiveBody());","  readonly canJoinBody = computed(() => !this.hasActiveBody());");
+rep("import { Entry, Notification, SlotId, SLOT_LABEL, State } from \x27./domain/types\x27;","import { Entry, Notification, Outcome, SlotId, SLOT_LABEL, State } from \x27./domain/types\x27;");
+rep("  private act(fn: (s: State) => import(\x27./domain/types\x27).Outcome, after: (ok: boolean) => void = () => {}): void {\n    const o = this.store.run(fn, this.shown());\n    if (o.ok) this.shown.set(this.store.state().version);\n    after(o.ok);\n  }","  private act(fn: (s: State) => Outcome): void {\n    const o = this.store.run(fn, this.shown());\n    if (o.ok) this.shown.set(this.store.state().version);\n  }");
+rep("  switchTo(e: Entry, to: \x27onsite\x27 | \x27online\x27): void {\n    this.act((s) => switchRoute(s, this.personId(), to));\n    void e;\n  }","  switchTo(to: \x27onsite\x27 | \x27online\x27): void {\n    this.act((s) => switchRoute(s, this.personId(), to));\n  }");
+rep("(click)=\"switchTo(e, \x27onsite\x27)\"","(click)=\"switchTo(\x27onsite\x27)\"");
+rep("(click)=\"switchTo(e, \x27online\x27)\"","(click)=\"switchTo(\x27online\x27)\"");
+fs.writeFileSync(f,s);
+console.log("ok");
+'
+ok
+[0m
+次に運営画面です。定員変更、抽選プレビュー/公開、受付・一括受付、欠席扱い（古い確認画面の検知を含む）、履歴、CSV 出力を実装します。
+[0m← [0mWrite kaigi-checkin/src/app/organizer-view.ts
+Wrote file successfully.
+[0m
+運営画面の初稿に、テンプレート上の誤った行（`@if (r(); as x)`）と未使用メンバーが残っていたので除去し、`@else if ... as` の構文も安全な形に直します。
+[0m$ [0mcd /work/kaigi-checkin/src/app && node -e '
+const fs=require("fs");
+const f="organizer-view.ts";
+let s=fs.readFileSync(f,"utf8");
+function rep(a,b){ const n=s.split(a).length-1; if(n!==1) throw new Error("matches="+n+": "+a.slice(0,70)); s=s.replace(a,b); }
+rep("      @if (r(); as x) { }\n","");
+rep(`            @if (r.entry.checkedInAt !== undefined) {
+              <span class="badge ok">受付済み {{ time(r.entry.checkedInAt) }}</span>
+            } @else if (reasonOf(r.entry); as why) {
+              <span class="muted">受付不可：{{ why }}</span>
+            } @else {
+              <span class="badge">受付可能</span>
+            }`,`            @if (r.entry.checkedInAt !== undefined) {
+              <span class="badge ok">受付済み {{ time(r.entry.checkedInAt) }}</span>
+            } @else if (reasonOf(r.entry)) {
+              <span class="muted">受付不可：{{ reasonOf(r.entry) }}</span>
+            } @else {
+              <span class="badge">受付可能</span>
+            }`);
+rep(`  readonly shownVersion = signal(this.store.state().version);\n`,"");
+rep(`
+  /** 画面表示用：超過数（コンポーネント外からも参照できるように） */
+  overflowOf(slot: SlotId): number {
+    return overflow(this.store.state(), slot);
+  }
+`,"");
+rep("  overflow,\n","");
+rep("  checkInReason,\n","  checkInReason,\n");
+fs.writeFileSync(f,s); console.log("ok");
+'
+grep -n "private act\|since" organizer-view.ts | head
+ok
+320:  private act(fn: (s: State) => Outcome, since?: number): Outcome {
+321:    return this.store.run(fn, since);
+[0m
+次にアプリ本体（ヘッダーの時計・デモ操作・フィードバック）と最低限のスタイルを作ります。
+[0m$ [0mcd /work/kaigi-checkin/src/app && cat > app.ts <<'EOF'
+import { Component, computed, inject, signal } from '@angular/core';
+import { advance } from './domain/engine';
+import { fmt } from './domain/time';
+import { OrganizerView } from './organizer-view';
+import { ParticipantView } from './participant-view';
+import { Store } from './store';
+
+/**
+ * アプリの外枠。デモ時計（1/10/30分）、データの初期化、参加者画面と運営画面の切り替えを持つ。
+ */
+@Component({
+  selector: 'app-root',
+  imports: [ParticipantView, OrganizerView],
+  template: `
+    <header class="top">
+      <div>
+        <h1>技術勉強会 受付管理デモ</h1>
+        <div class="muted">架空データ・外部通信なし。状態はこのブラウザの localStorage に保存されます。</div>
+      </div>
+      <nav class="tabs">
+        <button [class.on]="mode() === 'participant'" (click)="mode.set('participant')">参加者</button>
+        <button [class.on]="mode() === 'organizer'" (click)="mode.set('organizer')">運営</button>
+      </nav>
+    </header>
+
+    <section class="clock">
+      <div>
+        <span class="big">{{ clock() }}</span>
+        <span class="muted">（JST）　{{ phase() }}</span>
+      </div>
+      <div class="muted">{{ milestones() }}</div>
+      <div class="actions">
+        <button (click)="tick(1)">+1分</button>
+        <button (click)="tick(10)">+10分</button>
+        <button (click)="tick(30)">+30分</button>
+        <button (click)="reset('demo')">デモデータを初期化</button>
+        <button (click)="reset('lottery')">抽選デモデータ</button>
+      </div>
+    </section>
+
+    @if (store.feedback(); as f) {
+      <section class="feedback" [class.ng]="!f.ok">
+        <strong>{{ f.ok ? '完了' : '拒否' }}：</strong>{{ f.message }}
+        @if (f.details.length) {
+          <ul>@for (d of f.details; track $index) { <li>{{ d }}</li> }</ul>
+        }
+        @if (f.changes.length) {
+          <div><strong>表示時点より後に次の変更がありました：</strong>
+            @for (c of f.changes; track $index) { <span class="chip">{{ c }}</span> }
+          </div>
+        }
+      </section>
+    }
+
+    @if (mode() === 'participant') {
+      <app-participant-view />
+    } @else {
+      <app-organizer-view />
+    }
+
+    <footer class="muted">
+      コード対応：このアプリは「画面 → 関数名 → src/app/domain/*.ts」の順で追えます。
+      業務ルールは domain/engine.ts に集約し、UI は呼び出しと表示のみ。
+    </footer>
+  `,
+})
+export class App {
+  readonly store = inject(Store);
+  readonly mode = signal<'participant' | 'organizer'>('participant');
+
+  readonly clock = computed(() => fmt(this.store.state().clock));
+
+  readonly phase = computed(() => {
+    const s = this.store.state();
+    const t = s.clock;
+    const st = s.settings;
+    if (t < st.openAt) return '募集開始前';
+    if (t < st.closeAt) return '募集中（先着・抽選・キャンセル待ち）';
+    if (t < st.checkinOpenAt) return '募集締切後・受付開始前';
+    if (t < st.sameDayAt) return '受付中（現地確定者のチェックイン）';
+    return '当日受付枠の開放後（欠席扱い・飛び入り可）';
+  });
+
+  readonly milestones = computed(() => {
+    const st = this.store.state().settings;
+    return `募集 ${fmt(st.openAt)}〜${fmt(st.closeAt)} / 受付開始 ${fmt(st.checkinOpenAt)} / 当日枠 ${fmt(st.sameDayAt)}`;
+  });
+
+  tick(minutes: number): void {
+    this.store.run((s) => advance(s, minutes, 'デモ時計'));
+  }
+
+  reset(kind: 'demo' | 'lottery'): void {
+    this.store.loadScenario(kind);
+  }
+}
+EOF
+cat > ../styles.css <<'EOF'
+:root { font-family: system-ui, -apple-system, "Hiragino Sans", "Noto Sans JP", sans-serif; color: #1d2330; background: #f4f6fa; font-size: 14px; }
+body { margin: 0; }
+h1 { font-size: 20px; margin: 0; }
+h2 { font-size: 17px; margin: 0; }
+h3 { font-size: 14px; margin: 16px 0 6px; border-bottom: 1px solid #dde2ea; padding-bottom: 3px; }
+button, input, select, textarea { font: inherit; padding: 4px 8px; border: 1px solid #b8c0cc; border-radius: 4px; background: #fff; }
+button { cursor: pointer; }
+button:disabled { opacity: .45; cursor: not-allowed; }
+button.primary { background: #2357c6; color: #fff; border-color: #2357c6; }
+button.danger { color: #a4262c; }
+button.link { border: none; background: none; color: #2357c6; padding: 0 4px; }
+button.on { background: #1d2330; color: #fff; }
+input.num { width: 60px; }
+textarea { width: 100%; box-sizing: border-box; }
+.top, .clock, .panel, .feedback, footer { max-width: 1100px; margin: 0 auto; }
+.top { display: flex; justify-content: space-between; align-items: center; padding: 12px 16px 4px; }
+.tabs { display: flex; gap: 6px; }
+.clock { display: flex; flex-wrap: wrap; gap: 8px 24px; align-items: center; justify-content: space-between; background: #fff; border: 1px solid #dde2ea; border-radius: 6px; padding: 10px 14px; margin: 8px auto; }
+.big { font-size: 26px; font-weight: 700; margin-right: 8px; font-variant-numeric: tabular-nums; }
+.panel { background: #fff; border: 1px solid #dde2ea; border-radius: 6px; padding: 12px 16px; margin: 8px auto; }
+.panel > header { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; flex-wrap: wrap; }
+.feedback { background: #e8f3ea; border: 1px solid #a9d3b1; border-radius: 6px; padding: 8px 14px; margin: 8px auto; }
+.feedback.ng { background: #fbeaea; border-color: #e0a3a3; }
+.feedback ul { margin: 4px 0 0; padding-left: 18px; }
+.muted { color: #6b7485; }
+.trace { font-size: 11px; color: #5a6a86; background: #eef2f8; border-radius: 3px; padding: 1px 6px; }
+.field { display: flex; flex-direction: column; gap: 4px; max-width: 320px; }
+.actions { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 4px 0; }
+.row { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; border-bottom: 1px dashed #e2e6ee; padding: 6px 0; }
+.notice { border: 1px solid #dde2ea; border-left: 4px solid #9aa6bb; border-radius: 4px; padding: 6px 10px; margin: 6px 0; background: #fafbfd; }
+.notice.unread { border-left-color: #2357c6; background: #f1f6ff; }
+.tags { display: flex; gap: 6px; font-size: 12px; color: #55607a; }
+.tags span { border: 1px solid #cfd6e2; border-radius: 9px; padding: 0 6px; }
+.badge { display: inline-block; font-size: 12px; border-radius: 9px; padding: 0 8px; background: #e6e9ef; margin-left: 4px; }
+.badge.ok { background: #d9f0df; color: #1e6b35; }
+.badge.warn { background: #fde7c2; color: #7a4b00; }
+.badge[data-status='confirmed'] { background: #d9f0df; }
+.badge[data-status='offered'] { background: #fff1c2; }
+.badge[data-status='waiting'] { background: #e1ebff; }
+.badge[data-status='expired'], .badge[data-status='cancelled'], .badge[data-status='absent'] { background: #f3d7d7; }
+.warn-box { background: #fde7c2; border-radius: 4px; padding: 6px 10px; }
+.chip { display: inline-block; background: #eef2f8; border-radius: 4px; padding: 1px 6px; margin: 2px 4px 2px 0; }
+.queue { margin: 4px 0; }
+table.compact { border-collapse: collapse; width: 100%; font-size: 13px; }
+table.compact th, table.compact td { border-bottom: 1px solid #e6e9f0; padding: 4px 6px; text-align: left; vertical-align: middle; }
+.hist { border-bottom: 1px solid #eef0f4; padding: 4px 0; }
+.hist.rejected { color: #8a4b00; }
+.effects { font-size: 12px; color: #55607a; margin-left: 18px; }
+footer { font-size: 12px; padding: 12px 0 24px; }
+EOF
+cd /work/kaigi-checkin && timeout 200 pnpm build 2>&1 | tail -60
+$ ng build
+❯ Building...
+✔ Building...
+Initial chunk files | Names         |  Raw size | Estimated transfer size
+main-2ELWMDEK.js    | main          | 174.13 kB |                48.16 kB
+styles-6C5YG6W6.css | styles        |   3.28 kB |               956 bytes
+
+                    | Initial total | 177.41 kB |                49.11 kB
+
+Application bundle generation complete. [15.887 seconds] - 2026-12-11T08:21:02.978Z
+
+Output location: /work/kaigi-checkin/dist/kaigi-checkin
+[0m
+ビルドが通りました。次に、開発サーバーの起動と、ブラウザでの実際の表示を確認します。ブラウザが使えるか先に調べます。
+[0m$ [0mwhich chromium chromium-browser google-chrome firefox 2>/dev/null; ls ~/.cache/ms-playwright 2>/dev/null; cd /work/kaigi-checkin && (timeout 100 pnpm start > /tmp/opencode/serve.log 2>&1 &); sleep 25; cat /tmp/opencode/serve.log | tail -15; node -e 'fetch("http://127.0.0.1:4200/").then(r=>r.text()).then(t=>console.log(t.slice(0,300))).catch(e=>console.log("ERR",e.message))'
+/usr/bin/chromium
+/usr/bin/bash: line 1: /tmp/opencode/serve.log: Permission denied
+cat: /tmp/opencode/serve.log: No such file or directory
+ERR fetch failed
+[0m
+[0m$ [0mmkdir -p /tmp/ocx && cd /work/kaigi-checkin && (timeout 150 pnpm start > /tmp/ocx/serve.log 2>&1 &); sleep 30; tail -15 /tmp/ocx/serve.log; node -e 'fetch("http://127.0.0.1:4200/").then(r=>r.text()).then(t=>console.log(t.slice(0,200))).catch(e=>console.log("ERR",e.message))'; /usr/bin/chromium --version 2>&1 | head -2
+$ ng serve --host 127.0.0.1 --port 4200
+❯ Building...
+✔ Building...
+Initial chunk files | Names         |  Raw size
+main.js             | main          | 145.39 kB | 
+styles.css          | styles        |   4.21 kB | 
+
+                    | Initial total | 149.59 kB
+
+Application bundle generation complete. [9.953 seconds] - 2026-12-11T08:21:53.679Z
+
+Watch mode enabled. Watching for file changes...
+ERR fetch failed
+Chromium 156.0.8078.129 built on Debian GNU/Linux 12 (bookworm)
+[0m
+Chromium が使えるので、実際の描画を確認します。
+[0m$ [0mcd /tmp/ocx && timeout 60 chromium --headless=new --no-sandbox --disable-gpu --virtual-time-budget=8000 --dump-dom http://127.0.0.1:4200/ 2>/tmp/ocx/err.log | sed 's/></>\n</g' | grep -v "^<script\|^$" | head -80; echo ---; tail -5 /tmp/ocx/err.log
+---
+[945:945:1211/082215.355271:ERROR:dbus/object_proxy.cc:572] Failed to call method: org.freedesktop.DBus.NameHasOwner: object_path= /org/freedesktop/DBus: unknown error type: 
+[945:976:1211/082215.357011:ERROR:dbus/bus.cc:405] Failed to connect to the bus: Could not parse server address: Unknown address type (examples of valid types are "tcp" and on UNIX "unix")
+[945:945:1211/082215.358640:ERROR:dbus/object_proxy.cc:572] Failed to call method: org.freedesktop.DBus.NameHasOwner: object_path= /org/freedesktop/DBus: unknown error type: 
+[945:945:1211/082218.245656:ERROR:components/headless/command_handler/headless_command_handler.cc:403] Page load failed: net::ERR_CONNECTION_REFUSED
+[945:945:1211/082218.355377:ERROR:mojo/public/cpp/bindings/lib/interface_endpoint_client.cc:652] Message 266789538 rejected by interface blink.mojom.FrameWidgetHost
+[0m
+開発サーバーが既に終了していました。長めの時間で起動し直します。
+[0m$ [0mcd /work/kaigi-checkin && (nohup pnpm start > /tmp/ocx/serve.log 2>&1 &); sleep 35; tail -3 /tmp/ocx/serve.log; cd /tmp/ocx && timeout 90 chromium --headless=new --no-sandbox --disable-gpu --virtual-time-budget=8000 --dump-dom http://127.0.0.1:4200/ 2>/dev/null | sed 's/></>\n</g' | grep -v "^<script" | sed 's/<[^>]*>/ /g' | tr -s ' ' | grep -v "^\s*$" | head -120
+$ ng serve --host 127.0.0.1 --port 4200
+[0m
+[0m$ [0msleep 20; tail -5 /tmp/ocx/serve.log; cd /tmp/ocx && timeout 90 chromium --headless=new --no-sandbox --disable-gpu --virtual-time-budget=8000 --dump-dom http://127.0.0.1:4200/ > dom.html 2>/dev/null; wc -c dom.html; sed 's/<[^>]*>/ /g' dom.html | tr -s ' \n' | head -c 2500
+$ ng serve --host 127.0.0.1 --port 4200
+❯ Building...
+                                                                                                                                                                                                                                                                                                                                                             NOTE: Raw file sizes do not reflect development server per-request transformations.
+  ➜  Local:   http://127.0.0.1:4200/
+8:23:20 AM [vite] (client) [optimizer] bundling dependencies...
+4221 dom.html
+ 
+ 
+ 
+ 
+ 技術勉強会 受付管理デモ 
+ 
+ 
+ 
+ 技術勉強会 受付管理デモ 架空データ・外部通信なし。状態はこのブラウザの localStorage に保存されます。 参加者 運営 18:00 （JST）　募集中（先着・抽選・キャンセル待ち） 募集 17:00〜19:00 / 受付開始 19:10 / 当日枠 19:30 +1分 +10分 +30分 デモデータを初期化 抽選デモデータ 参加者画面 participant-view.ts → engine.ts（joinBody / switchRoute / cancelEntry / acceptOffer / joinHandson） 操作する参加者 A：佐藤 健 B：鈴木 葵 C：高橋 翔 D：田中 結衣 E：佐藤 健 F：渡辺 陽子 G：山本 大地 H：中村 美咲 表示時点 v1 / 最新 v1 表示を最新にする 募集状況（全員共通） 枠 定員 確定 案内中 待ち 空席 現地一般枠 2 2 0 2 0 オンライン枠 2 1 0 0 1 ハンズオンX 1 1 0 0 0 ハンズオンY 1 1 0 0 0 あなたの申込 engine.ts: cancelEntry / requeue / switchRoute R-001 現地一般枠 確定 オンラインに切り替え キャンセル R-006 ハンズオンX 確定 キャンセル 申込する engine.ts: joinBody / joinHandson 現地・オンラインは有効な申込が1つだけ持てます 通知 engine.ts: notify / closeOfferNotices 18:00　現地一般枠を確定しました 未読 未回答 既読にする コード対応：このアプリは「画面 → 関数名 → src/app/domain/*.ts」の順で追えます。 業務ルールは domain/engine.ts に集約し、UI は呼び出しと表示のみ。
+[0m
+画面が描画されました。次に、ブラウザを実際に操作して「90秒デモ」の手順を通します。CDP（Chrome DevTools Protocol）で、ボタンのクリックと表示内容の確認を行うスクリプトを `/tmp` に置きます（プロジェクトには含めません）。
+[0m$ [0mcd /tmp/ocx && rm -rf prof && (nohup chromium --headless=new --no-sandbox --disable-gpu --remote-debugging-port=9333 --user-data-dir=/tmp/ocx/prof about:blank > chrome.log 2>&1 &); sleep 4; cat > drive.mjs <<'EOF'
+const list = await (await fetch('http://127.0.0.1:9333/json')).json();
+const page = list.find((t) => t.type === 'page');
+const ws = new WebSocket(page.webSocketDebuggerUrl);
+await new Promise((r) => (ws.onopen = r));
+let id = 0; const pending = new Map();
+ws.onmessage = (m) => { const d = JSON.parse(m.data); if (d.id && pending.has(d.id)) { pending.get(d.id)(d); pending.delete(d.id); } if (d.method === 'Runtime.exceptionThrown') console.log('EXC', JSON.stringify(d.params.exceptionDetails.exception?.description ?? d.params.exceptionDetails.text)); };
+const send = (method, params = {}) => new Promise((r) => { const i = ++id; pending.set(i, r); ws.send(JSON.stringify({ id: i, method, params })); });
+const evalJs = async (expr) => { const r = await send('Runtime.evaluate', { expression: expr, returnByValue: true, awaitPromise: true }); return r.result?.result?.value ?? r.result?.exceptionDetails?.text; };
+await send('Runtime.enable');
+await send('Page.enable');
+await send('Page.navigate', { url: process.argv[2] ?? 'http://127.0.0.1:4200/' });
+await new Promise((r) => setTimeout(r, 2500));
+
+// クリック: テキストが一致するボタン（visible）を押す。scopeで見出し以降に限定できる
+const click = (text, nth = 0) => evalJs(`(() => { const bs=[...document.querySelectorAll('button')].filter(b=>b.textContent.trim().includes(${JSON.stringify(text)})&&!b.disabled); const b=bs[${nth}]; if(!b) return 'NO BUTTON: ${text}'; b.click(); return 'clicked: '+b.textContent.trim(); })()`);
+const pick = (who) => evalJs(`(() => { const s=document.querySelector('app-participant-view select'); s.value='${who}'; s.dispatchEvent(new Event('change')); return 'picked ${who}'; })()`);
+const feedback = () => evalJs(`document.querySelector('.feedback')?.innerText ?? 'NO FEEDBACK'`);
+const wait = (ms = 300) => new Promise((r) => setTimeout(r, ms));
+const clock = () => evalJs(`document.querySelector('.big').innerText`);
+const body = (sel) => evalJs(`document.querySelector('${sel}')?.innerText ?? ''`);
+export { click, pick, feedback, wait, clock, body, evalJs };
+const steps = process.argv.slice(3);
+const log = [];
+const run = async (name, fn) => { const r = await fn(); await wait(400); const fb = await feedback(); console.log(`${name} => ${r}\n   feedback: ${String(fb).replace(/\n/g, ' | ')}`); };
+await run('1 A(参加者)のキャンセル', async () => { await pick('A'); await wait(200); return click('キャンセル'); });
+await run('2 C を選ぶ', async () => { await pick('C'); await wait(200); return 'ok'; });
+console.log('   C通知:', (await body('app-participant-view')).match(/案内[^\n]*/g)?.slice(0,2));
+await run('3 +10分', async () => click('+10分'));
+console.log('   clock:', await clock());
+await run('4 C の古い案内を承諾', async () => { await pick('C'); await wait(200); return click('承諾'); });
+await run('5 D を選び承諾', async () => { await pick('D'); await wait(200); return click('承諾'); });
+console.log('   D 申込状態:', (await body('app-participant-view')).match(/R-004[^\n]*\n?[^\n]*/)?.[0]);
+ws.close();
+EOF
+timeout 120 node drive.mjs http://127.0.0.1:4200/ 2>&1 | head -60
+1 A(参加者)のキャンセル => clicked: キャンセル
+   feedback: 完了：R-001 をキャンセルしました
+2 C を選ぶ => ok
+   feedback: 完了：R-001 をキャンセルしました
+   C通知: [ '案内中\t待ち\t空席', '案内中（取り置き）回答期限 18:10' ]
+3 +10分 => clicked: +10分
+   feedback: 完了：18:10 まで進めました
+   clock: 18:10
+4 C の古い案内を承諾 => clicked: 承諾（OFR-9）
+   feedback: 拒否：この案内（OFR-9）は無効です。差し替え・期限切れ・回答済みの古い案内の可能性があります
+5 D を選び承諾 => clicked: 承諾
+   feedback: 完了：現地一般枠に確定しました
+   D 申込状態: R-004 現地一般枠 確定
+オンラインに切り替え
+[0m
+90秒デモの流れが実ブラウザで通りました（承諾は拒否、D は確定）。拒否理由の文言は「期限切れ」が伝わるように改めます。あわせて、古い画面から操作したときに「何が変わったか」が出るかも確認します。
+[0m$ [0mcd /work/kaigi-checkin/src/app/domain && node -e '
+const fs=require("fs"); const f="engine.ts"; let s=fs.readFileSync(f,"utf8");
+const a="reject(`この案内（${offerId}）は無効です。差し替え・期限切れ・回答済みの古い案内の可能性があります`);";
+if(s.split(a).length!==2) throw new Error("nomatch");
+s=s.replace(a,"reject(`この案内（${offerId}）は無効です。期限切れ・辞退・締切で終了したか、新しい案内に差し替え済みです`);");
+fs.writeFileSync(f,s); console.log("ok");' && cd /work/kaigi-checkin && timeout 100 pnpm test 2>&1 | grep -E "Tests|failed" ; cd /tmp/ocx && cat > stale.mjs <<'EOF'
+EOF
+sed -e 's#^await run(.2 C を選ぶ.*#await run("2 C を選ぶ(表示時点を固定)", async () => { await pick("C"); await wait(200); return "ok"; });#' -e 's#^await run(.4 C の古い案内を承諾.*#await run("4 表示を更新せずに承諾", async () => click("承諾"));#' drive.mjs > drive2.mjs && sed -i 's#^await run(.5 D.*#await run("5 D", async () => { await pick("D"); await wait(200); return click("承諾"); });#' drive2.mjs && timeout 120 node drive2.mjs http://127.0.0.1:4200/ 2>&1 | head -20
+ok
+      Tests  21 passed (21)
+1 A(参加者)のキャンセル => NO BUTTON: キャンセル
+   feedback: NO FEEDBACK
+2 C を選ぶ(表示時点を固定) => ok
+   feedback: NO FEEDBACK
+   C通知: undefined
+3 +10分 => NO BUTTON: +10分
+   feedback: NO FEEDBACK
+   clock: Uncaught
+4 表示を更新せずに承諾 => NO BUTTON: 承諾
+   feedback: NO FEEDBACK
+5 D => NO BUTTON: 承諾
+   feedback: NO FEEDBACK
+   D 申込状態: undefined
+[0m
+ページが空になっています。開発サーバーのログとDOMを確認します。
+[0m$ [0mtail -30 /tmp/ocx/serve.log | cut -c1-300; cd /tmp/ocx && timeout 60 chromium --headless=new --no-sandbox --disable-gpu --virtual-time-budget=6000 --dump-dom http://127.0.0.1:4200/ 2>/dev/null | sed 's/<[^>]*>/ /g' | tr -s ' \n' | head -c 600
+$ ng serve --host 127.0.0.1 --port 4200
+❯ Building...
+✔ Building...
+Initial chunk files | Names         |  Raw size
+main.js             | main          | 145.39 kB | 
+styles.css          | styles        |   4.21 kB | 
+
+                    | Initial total | 149.59 kB
+
+Application bundle generation complete. [26.174 seconds] - 2026-12-11T08:23:31.153Z
+
+Watch mode enabled. Watching for file changes...
+NOTE: Raw file sizes do not reflect development server per-request transformations.
+An unhandled exception occurred: Port 4200 is already in use
+See "/tmp/ng-4SgJkk/angular-errors.log" for further details.
+[0m
+開発サーバーが二重起動していました（ポート競合）。古いプロセスを止め、ブラウザの例外を取得して原因を確かめます。
+[0m$ [0mpkill -f "ng serve" ; pkill -f "ng/bin" ; sleep 2; cd /tmp/ocx && cat > probe.mjs <<'EOF'
+const list = await (await fetch('http://127.0.0.1:9333/json')).json();
+const page = list.find((t) => t.type === 'page');
+const ws = new WebSocket(page.webSocketDebuggerUrl);
+await new Promise((r) => (ws.onopen = r));
+let id = 0; const pending = new Map();
+ws.onmessage = (m) => { const d = JSON.parse(m.data); if (d.id && pending.has(d.id)) { pending.get(d.id)(d); pending.delete(d.id); } else if (d.method === 'Runtime.exceptionThrown') console.log('EXC', d.params.exceptionDetails.exception?.description ?? d.params.exceptionDetails.text); else if (d.method === 'Runtime.consoleAPICalled') console.log('CONSOLE', d.params.type, d.params.args.map(a => a.value ?? a.description).join(' ').slice(0, 400)); };
+const send = (method, params = {}) => new Promise((r) => { const i = ++id; pending.set(i, r); ws.send(JSON.stringify({ id: i, method, params })); });
+await send('Runtime.enable'); await send('Page.enable');
+await send('Page.navigate', { url: process.argv[2] });
+await new Promise((r) => setTimeout(r, 4000));
+const r = await send('Runtime.evaluate', { expression: 'document.body.innerText.slice(0,200)', returnByValue: true });
+console.log('BODY:', r.result.result.value);
+ws.close();
+EOF
+timeout 30 node probe.mjs http://127.0.0.1:4200/ 2>&1 | head; cat /tmp/ocx/serve.log | tail -3
+(no output)
+
+<shell_metadata>
+shell tool terminated command after exceeding timeout 120000 ms. If this command is expected to take longer and is not waiting for interactive input, retry with a larger timeout value in milliseconds.
+</shell_metadata>
+[0m
+[0m$ [0mps aux | grep -E "ng |chromium|node" | grep -v grep | cut -c1-150 | head -20
+node           1  0.0  0.0   2256  1036 ?        Ss   08:06   0:00 timeout 120m opencode run -m openrouter/anthropic/claude-haiku-5.5 Angular?????????
+node           8 31.1  5.4 11879056 442716 ?     Sl   08:06   6:17 opencode run -m openrouter/anthropic/claude-haiku-5.5 Angular??????????????????????
+node         514  0.0  0.0      0     0 ?        Z    08:14   0:00 [sh] <defunct>
+node         667  0.0  0.0      0     0 ?        Z    08:18   0:00 [sh] <defunct>
+node         689  0.0  0.0      0     0 ?        Z    08:18   0:00 [vitest-watchdog] <defunct>
+node         718  0.0  0.0      0     0 ?        Z    08:18   0:00 [sh] <defunct>
+node         740  0.0  0.0      0     0 ?        Z    08:18   0:00 [vitest-watchdog] <defunct>
+node         813  0.0  0.0      0     0 ?        Z    08:20   0:00 [sh] <defunct>
+node         829  0.1  0.0      0     0 ?        Z    08:20   0:00 [esbuild] <defunct>
+node         848  0.0  0.0      0     0 ?        Z    08:21   0:00 [bash] <defunct>
+node         867  0.0  0.0      0     0 ?        Z    08:21   0:00 [timeout] <defunct>
+node         878  0.0  0.0      0     0 ?        Z    08:21   0:00 [sh] <defunct>
+node         880  9.1  0.0      0     0 ?        Z    08:21   0:27 [ng serve --host] <defunct>
+node         898  0.2  0.0      0     0 ?        Z    08:21   0:00 [esbuild] <defunct>
+node         912  0.0  0.0      0     0 ?        Z    08:21   0:00 [sh] <defunct>
+node         960  0.0  0.0      0     0 ?        Z    08:22   0:00 [chrome_crashpad] <defunct>
+node         962  0.0  0.0      0     0 ?        Z    08:22   0:00 [chrome_crashpad] <defunct>
+node         965  0.0  0.0      0     0 ?        Z    08:22   0:00 [chromium] <defunct>
+node         966  0.0  0.0      0     0 ?        Z    08:22   0:00 [chromium] <defunct>
+node        1140  0.0  0.0      0     0 ?        Z    08:22   0:00 [pnpm] <defunct>
+[0m
+古いプロセスは終了しています（`defunct` は親が回収していないだけ）。サーバーを起動し直して、ページの例外を確認します。
+[0m$ [0mcd /work/kaigi-checkin && (nohup pnpm start > /tmp/ocx/serve.log 2>&1 &); sleep 40; tail -4 /tmp/ocx/serve.log | cut -c1-200; cd /tmp/ocx && (nohup chromium --headless=new --no-sandbox --disable-gpu --remote-debugging-port=9333 --user-data-dir=/tmp/ocx/prof2 about:blank > chrome.log 2>&1 &); sleep 4; timeout 40 node probe.mjs http://127.0.0.1:4200/ 2>&1 | head -12
+$ ng serve --host 127.0.0.1 --port 4200
+❯ Building...
+node:internal/modules/cjs/loader:1580
+  throw err;
+  ^
+
+Error: Cannot find module '/tmp/ocx/probe.mjs'
+    at Module._resolveFilename (node:internal/modules/cjs/loader:1576:15)
+    at wrapResolveFilename (node:internal/modules/cjs/loader:1118:27)
+    at defaultResolveImplForCJSLoading (node:internal/modules/cjs/loader:1142:10)
+    at resolveForCJSWithHooks (node:internal/modules/cjs/loader:1169:12)
+    at Module._load (node:internal/modules/cjs/loader:1343:5)
+    at wrapModuleLoad (node:internal/modules/cjs/loader:261:19)
+    at Module.executeUserEntryPoint [as runMain] (node:internal/modules/run_main:154:5)
+[0m
+先ほどのコマンドで `probe.mjs` が作られていなかったため、作り直します。
+[0m$ [0mcd /tmp/ocx && cat > probe.mjs <<'EOF'
+const list = await (await fetch('http://127.0.0.1:9333/json')).json();
+const page = list.find((t) => t.type === 'page');
+const ws = new WebSocket(page.webSocketDebuggerUrl);
+await new Promise((r) => (ws.onopen = r));
+let id = 0; const pending = new Map();
+ws.onmessage = (m) => { const d = JSON.parse(m.data); if (d.id && pending.has(d.id)) { pending.get(d.id)(d); pending.delete(d.id); } else if (d.method === 'Runtime.exceptionThrown') console.log('EXC', d.params.exceptionDetails.exception?.description ?? d.params.exceptionDetails.text); else if (d.method === 'Runtime.consoleAPICalled') console.log('CONSOLE', d.params.type, d.params.args.map(a => a.value ?? a.description).join(' ').slice(0, 400)); };
+const send = (method, params = {}) => new Promise((r) => { const i = ++id; pending.set(i, r); ws.send(JSON.stringify({ id: i, method, params })); });
+await send('Runtime.enable'); await send('Page.enable');
+await send('Page.navigate', { url: process.argv[2] });
+await new Promise((r) => setTimeout(r, 4000));
+const r = await send('Runtime.evaluate', { expression: 'document.body.innerText.slice(0,200)', returnByValue: true });
+console.log('BODY:', r.result.result.value);
+ws.close();
+EOF
+timeout 40 node probe.mjs http://127.0.0.1:4200/ 2>&1 | head -12
+BODY: This site can’t be reached
+
+127.0.0.1 refused to connect.
+
+Try:
+
+Checking the connection
+Checking the proxy and the firewall
+ERR_CONNECTION_REFUSED
+Reload
+Details
+[0m
+[0m$ [0msleep 30; tail -4 /tmp/ocx/serve.log | cut -c1-200; cd /tmp/ocx && timeout 40 node probe.mjs http://127.0.0.1:4200/ 2>&1 | head -12
+Application bundle generation complete. [19.965 seconds] - 2026-12-11T08:27:31.321Z
+
+Watch mode enabled. Watching for file changes...
+BODY: This site can’t be reached
+
+127.0.0.1 refused to connect.
+
+Try:
+
+Checking the connection
+Checking the proxy and the firewall
+ERR_CONNECTION_REFUSED
+Reload
+Details
+[0m
+[0m$ [0mcat /tmp/ocx/serve.log | cut -c1-250 | tail -20; ps aux | grep -c "ng serve" 
+$ ng serve --host 127.0.0.1 --port 4200
+❯ Building...
+✔ Building...
+Initial chunk files | Names         |  Raw size
+main.js             | main          | 145.40 kB | 
+styles.css          | styles        |   4.21 kB | 
+
+                    | Initial total | 149.61 kB
+
+Application bundle generation complete. [19.965 seconds] - 2026-12-11T08:27:31.321Z
+
+Watch mode enabled. Watching for file changes...
+6
+[0m
+[0m$ [0m(ss -ltnp 2>/dev/null || netstat -ltnp 2>/dev/null) | head; ps -eo pid,stat,cmd | grep -E "ng|serve" | grep -v grep | cut -c1-160
+1 Ss   timeout 120m opencode run -m openrouter/anthropic/claude-haiku-5.5 Angular?????????????????????????????????????????????????????????????????????????
+      8 Sl   opencode run -m openrouter/anthropic/claude-haiku-5.5 Angular???????????????????????????????????????????????????????????????????????????Web????????
+    880 Z    [ng serve --host] <defunct>
+   1152 Z    [ng serve --host] <defunct>
+   1609 Sl   /usr/lib/chromium/chromium --show-component-extension-options --enable-gpu-rasterization --no-default-browser-check --disable-pings --media-router=
+   1627 S    /usr/lib/chromium/chromium --type=zygote --no-zygote-sandbox --no-sandbox --headless=new --crashpad-handler-pid=0 --enable-crash-reporter=,built on
+   1628 S    /usr/lib/chromium/chromium --type=zygote --no-sandbox --headless=new --crashpad-handler-pid=0 --enable-crash-reporter=,built on Debian GNU/Linux 12
+   1653 Sl   /usr/lib/chromium/chromium --type=gpu-process --gpu-recent-crash-count=0 --no-sandbox --disable-dev-shm-usage --enable-gpu-rasterization --headless
+   1656 Sl   /usr/lib/chromium/chromium --type=utility --utility-sub-type=network.mojom.NetworkService --lang=en-US --service-sandbox-type=none --no-sandbox --d
+   1667 Sl   /usr/lib/chromium/chromium --type=utility --utility-sub-type=storage.mojom.StorageService --lang=en-US --service-sandbox-type=utility --no-sandbox 
+   1707 Sl   /usr/lib/chromium/chromium --type=renderer --top-chrome-webui --crashpad-handler-pid=0 --enable-crash-reporter=,built on Debian GNU/Linux 12 (bookw
+   1718 Sl   /usr/lib/chromium/chromium --type=renderer --crashpad-handler-pid=0 --enable-crash-reporter=,built on Debian GNU/Linux 12 (bookworm) --noerrdialogs
+   2391 S    /bin/sh -c trap 'if [ "$?" -eq 130 ]; then trap - INT; kill -s INT $$; fi; trap "trap - INT; kill -s INT $$" INT' INT; ng serve --host 127.0.0.1 --
+   2392 Sl   ng serve --host 127.0.0.1 --port 4200 (kaigi-checkin)
+   2401 Sl   /usr/lib/chromium/chromium --type=utility --utility-sub-type=on_device_model.mojom.OnDeviceModelService --lang=en-US --service-sandbox-type=on_devi
+   2422 Sl   /work/kaigi-checkin/node_modules/.pnpm/@esbuild+linux-arm64@0.28.2/node_modules/@esbuild/linux-arm64/bin/esbuild --service=0.28.2 --ping
+   2437 Sl   /usr/lib/chromium/chromium --show-component-extension-options --enable-gpu-rasterization --no-default-browser-check --disable-pings --media-router=
+   2457 S    /usr/lib/chromium/chromium --type=zygote --no-zygote-sandbox --no-sandbox --headless=new --crashpad-handler-pid=0 --enable-crash-reporter=,built on
+   2458 S    /usr/lib/chromium/chromium --type=zygote --no-sandbox --headless=new --crashpad-handler-pid=0 --enable-crash-reporter=,built on Debian GNU/Linux 12
+   2481 Sl   /usr/lib/chromium/chromium --type=gpu-process --gpu-recent-crash-count=0 --no-sandbox --disable-dev-shm-usage --enable-gpu-rasterization --headless
+   2484 Sl   /usr/lib/chromium/chromium --type=utility --utility-sub-type=network.mojom.NetworkService --lang=en-US --service-sandbox-type=none --no-sandbox --d
+   2502 Sl   /usr/lib/chromium/chromium --type=utility --utility-sub-type=storage.mojom.StorageService --lang=en-US --service-sandbox-type=utility --no-sandbox 
+   2537 Sl   /usr/lib/chromium/chromium --type=renderer --top-chrome-webui --crashpad-handler-pid=0 --enable-crash-reporter=,built on Debian GNU/Linux 12 (bookw
+   2548 Sl   /usr/lib/chromium/chromium --type=renderer --crashpad-handler-pid=0 --enable-crash-reporter=,built on Debian GNU/Linux 12 (bookworm) --noerrdialogs
+   2550 Sl   /usr/lib/chromium/chromium --type=renderer --crashpad-handler-pid=0 --enable-crash-reporter=,built on Debian GNU/Linux 12 (bookworm) --noerrdialogs
+   2713 Sl   /usr/lib/chromium/chromium --type=renderer --crashpad-handler-pid=0 --enable-crash-reporter=,built on Debian GNU/Linux 12 (bookworm) --noerrdialogs
+[0m
+[0m$ [0mcd /tmp/ocx && timeout 10 node -e 'fetch("http://127.0.0.1:4200/").then(r=>r.status).then(console.log).catch(e=>console.log("ERR",e.cause?.code||e.message))'; timeout 10 node -e 'fetch("http://localhost:4200/").then(r=>r.status).then(console.log).catch(e=>console.log("ERR2",e.cause?.code||e.message))'
+ERR ECONNREFUSED
+ERR2 ECONNREFUSED
+[0m
+[0m$ [0msleep 45; cd /tmp/ocx && timeout 10 node -e 'fetch("http://127.0.0.1:4200/").then(r=>r.status).then(console.log).catch(e=>console.log("ERR",e.cause?.code||e.message))'; tail -3 /tmp/ocx/serve.log | cut -c1-200
+ERR ECONNREFUSED
+Application bundle generation complete. [19.965 seconds] - 2026-12-11T08:27:31.321Z
+
+Watch mode enabled. Watching for file changes...
+[0m
+開発サーバーがポートを開いていません。プロセスを整理して起動し直します。
+[0m$ [0mkill 2392 2391 2>/dev/null; sleep 2; cd /work/kaigi-checkin && (nohup ./node_modules/.bin/ng serve --host 127.0.0.1 --port 4200 > /tmp/ocx/serve2.log 2>&1 &); for i in $(seq 1 20); do sleep 4; if timeout 3 node -e 'fetch("http://127.0.0.1:4200/").then(r=>{console.log("UP",r.status);process.exit(0)}).catch(()=>process.exit(1))' 2>/dev/null; then break; fi; done; tail -3 /tmp/ocx/serve2.log | cut -c1-200
+UP 200
+Watch mode enabled. Watching for file changes...
+NOTE: Raw file sizes do not reflect development server per-request transformations.
+  ➜  Local:   http://127.0.0.1:4200/
+[0m
+[0m$ [0mcd /tmp/ocx && timeout 40 node probe.mjs http://127.0.0.1:4200/ 2>&1 | head -12
+CONSOLE debug [vite] connecting...
+CONSOLE debug [vite] connected.
+CONSOLE log Angular is running in development mode.
+BODY: 技術勉強会 受付管理デモ
+架空データ・外部通信なし。状態はこのブラウザの localStorage に保存されます。
+参加者
+運営
+18:10（JST）　募集中（先着・抽選・キャンセル待ち）
+募集 17:00〜19:00 / 受付開始 19:10 / 当日枠 19:30
++1分
++10分
++30分
+[0m
+ページは正常に描画されています（時計は前回の操作の状態が残っていたため18:10）。デモデータを初期化してから、手順を最初から通します。古い画面（表示更新なし）からの承諾で「何が変わったか」が出ることも確認します。
+[0m$ [0mcd /tmp/ocx && cat > flow.mjs <<'EOF'
+import { click, pick, feedback, wait, clock, body } from './drive.lib.mjs';
+const step = async (name, fn) => { const r = await fn(); await wait(400); console.log(`${name} => ${r}\n   ${String(await feedback()).replace(/\n/g, ' | ')}`); };
+await step('0 初期化', () => click('デモデータを初期化'));
+console.log('   clock', await clock());
+await step('1 A がキャンセル', async () => { await pick('A'); await wait(200); return click('キャンセル'); });
+await step('2 C の画面を開く（表示時点を記録）', async () => { await pick('C'); await wait(200); return 'ok'; });
+await step('3 +10分', () => click('+10分'));
+console.log('   clock', await clock());
+await step('4 表示を更新せずCが古い案内を承諾', () => click('承諾'));
+await step('5 D が承諾', async () => { await pick('D'); await wait(200); return click('承諾'); });
+console.log('   D:', (await body('app-participant-view')).split('\n').filter(l => /R-004|現地一般枠/.test(l)).slice(0, 3));
+process.exit(0);
+EOF
+# driver lib（既存の drive.mjs から接続部分だけ切り出し）
+cat > drive.lib.mjs <<'EOF'
+const list = await (await fetch('http://127.0.0.1:9333/json')).json();
+const page = list.find((t) => t.type === 'page');
+const ws = new WebSocket(page.webSocketDebuggerUrl);
+await new Promise((r) => (ws.onopen = r));
+let id = 0; const pending = new Map();
+ws.onmessage = (m) => { const d = JSON.parse(m.data); if (d.id && pending.has(d.id)) { pending.get(d.id)(d); pending.delete(d.id); } else if (d.method === 'Runtime.exceptionThrown') console.log('EXC', d.params.exceptionDetails.exception?.description ?? d.params.exceptionDetails.text); };
+const send = (method, params = {}) => new Promise((r) => { const i = ++id; pending.set(i, r); ws.send(JSON.stringify({ id: i, method, params })); });
+export const evalJs = async (expr) => { const r = await send('Runtime.evaluate', { expression: expr, returnByValue: true, awaitPromise: true }); return r.result?.result?.value ?? r.result?.exceptionDetails?.text; };
+await send('Runtime.enable'); await send('Page.enable');
+await send('Page.navigate', { url: 'http://127.0.0.1:4200/' });
+await new Promise((r) => setTimeout(r, 3000));
+export const wait = (ms = 300) => new Promise((r) => setTimeout(r, ms));
+export const click = (text, nth = 0) => evalJs(`(() => { const bs=[...document.querySelectorAll('button')].filter(b=>b.textContent.trim().includes(${JSON.stringify(text)})&&!b.disabled); const b=bs[${nth}]; if(!b) return 'NO BUTTON: ${text}'; b.click(); return 'clicked: '+b.textContent.trim(); })()`);
+export const pick = (who) => evalJs(`(() => { const s=document.querySelector('app-participant-view select'); s.value='${who}'; s.dispatchEvent(new Event('change')); return 'picked ${who}'; })()`);
+export const feedback = () => evalJs(`document.querySelector('.feedback')?.innerText ?? 'NO FEEDBACK'`);
+export const clock = () => evalJs(`document.querySelector('.big').innerText`);
+export const body = (sel) => evalJs(`document.querySelector('${sel}')?.innerText ?? ''`);
+EOF
+timeout 100 node flow.mjs 2>&1 | head -40
+0 初期化 => clicked: デモデータを初期化
+   完了：デモデータ（初期状態）に戻しました
+   clock 18:00
+1 A がキャンセル => clicked: キャンセル
+   完了：R-001 をキャンセルしました
+2 C の画面を開く（表示時点を記録） => ok
+   完了：R-001 をキャンセルしました
+3 +10分 => clicked: +10分
+   完了：18:10 まで進めました
+   clock 18:10
+4 表示を更新せずCが古い案内を承諾 => clicked: 承諾（OFR-9）
+   拒否：この案内（OFR-9）は無効です。期限切れ・辞退・締切で終了したか、新しい案内に差し替え済みです | 表示時点より後に次の変更がありました：v3 時刻を10分進める
+5 D が承諾 => clicked: 承諾
+   完了：現地一般枠に確定しました
+   D: [
+  '現地一般枠\t2\t2\t0\t0\t0',
+  'R-004 現地一般枠 確定',
+  '18:10　現地一般枠に空きが出ました。18:20までに承諾してください（OFR-12）'
+]
+[0m
+古い画面からの承諾は拒否され、「表示時点より後の変更：時刻を10分進める」も表示されました。次は運営側の「受付と欠席扱いの競合」を実ブラウザで確認します。
+[0m$ [0mcd /tmp/ocx && cat > flow2.mjs <<'EOF'
+import { click, pick, feedback, wait, clock, body, evalJs } from './drive.lib.mjs';
+const step = async (name, fn) => { const r = await fn(); await wait(400); console.log(`${name} => ${r}\n   ${String(await feedback()).replace(/\n/g, ' | ')}`); };
+const setVal = (sel, v) => evalJs(`(() => { const el=document.querySelector('${sel}'); el.value=${JSON.stringify(v)}; el.dispatchEvent(new Event('input')); return 'set'; })()`);
+await step('0 初期化', () => click('デモデータを初期化'));
+await step('1 運営タブ', () => click('運営', 0));
+await wait(300);
+for (let i = 0; i < 3; i++) await step(`+30分 #${i + 1}`, () => click('+30分'));
+console.log('clock', await clock());
+await step('2 B の欠席扱い確認を開く（版を記録）', () => click('欠席扱いの確認を開く', 1));
+console.log('   panel:', (await body('app-organizer-view')).match(/確認中[^\n]*\n[^\n]*/)?.[0]);
+await step('3 スタッフ2が B を検索して受付', async () => { await setVal('app-organizer-view input[placeholder="名前 または 申込番号"]', 'R-002'); await wait(200); return click('受付'); });
+await setVal('app-organizer-view input[placeholder="欠席扱いの理由（必須）"]', '連絡なし');
+await step('4 スタッフ1 が古い確認画面から欠席扱いを確定', () => click('欠席扱いを確定'));
+await step('5 参加者B の受付状態', async () => { await pick('B'); return 'ok'; });
+console.log('   B:', (await body('app-participant-view')).split('\n').filter(l => /R-002/.test(l)).slice(0,2));
+process.exit(0);
+EOF
+timeout 100 node flow2.mjs 2>&1 | head -40
+0 初期化 => clicked: デモデータを初期化
+   完了：デモデータ（初期状態）に戻しました
+1 運営タブ => clicked: 運営
+   完了：デモデータ（初期状態）に戻しました
++30分 #1 => clicked: +30分
+   完了：18:30 まで進めました
++30分 #2 => clicked: +30分
+   完了：19:00 まで進めました
++30分 #3 => clicked: +30分
+   完了：19:30 まで進めました
+clock 19:30
+2 B の欠席扱い確認を開く（版を記録） => clicked: 欠席扱いの確認を開く
+   完了：19:30 まで進めました
+   panel: 確認中：R-002（鈴木 葵）
+確認を開いた時点 v4・申込版 1
+3 スタッフ2が B を検索して受付 => clicked: 受付
+   完了：鈴木 葵（R-002）を受付しました
+4 スタッフ1 が古い確認画面から欠席扱いを確定 => clicked: 欠席扱いを確定
+   拒否：確認後に状態が変わったため欠席にできません（現在: 受付済み、v1 → v2） | 表示時点より後に次の変更がありました：v5 R-002 を受付
+5 参加者B の受付状態 => ok
+   拒否：確認後に状態が変わったため欠席にできません（現在: 受付済み、v1 → v2） | 表示時点より後に次の変更がありました：v5 R-002 を受付
+   B: []
+[0m
+運営側の競合（受付済みの人を欠席扱いにできない）も、ブラウザで拒否と変更一覧の表示を確認できました。
+
+残りの作業として、承諾時に「確定」通知が出ていなかったので追加します。その後、レビュー候補の行番号を確認し、README と最終検証を行います。
+[0m$ [0mcd /work/kaigi-checkin/src/app/domain && node -e '
+const fs=require("fs"); const f="engine.ts"; let s=fs.readFileSync(f,"utf8");
+const a="    fx.push(`${e.id} 承諾 → ${SLOT_LABEL[e.slot]} 確定`);";
+if(s.split(a).length!==2) throw new Error("nomatch");
+s=s.replace(a, a+"\n    notify(d, e.personId, \x27confirmed\x27, `${SLOT_LABEL[e.slot]}を確定しました（${e.id}）`);");
+fs.writeFileSync(f,s); console.log("ok");' && cd /work/kaigi-checkin && timeout 100 pnpm test 2>&1 | grep -E "Tests " && grep -n "function freeSeats\|function occupiedCount\|export function freeSeats\|function release(\|function fill(\|function releaseHandsonOf\|function releaseOtherHandson\|function assertCurrentOffer\|export function markAbsent\|export function publishLottery\|export function advance\|export function previewLottery\|function transact\|export function acceptOffer\|export function setCapacity\|export function switchRoute\|export function joinBody\|export function checkInBulk\|function closeRecruitment\|export function previewBulk\|export function cancelEntry" engine.ts; grep -n "export function freeSeats" -A3 engine.ts
+ok
+      Tests  21 passed (21)
+grep: engine.ts: No such file or directory
+grep: engine.ts: No such file or directory
+[0m
+[0m$ [0mcd /work/kaigi-checkin/src/app/domain && grep -n "export function freeSeats\|function occupiedCount\|^function release(\|^function fill(\|^function releaseHandsonOf\|^function releaseOtherHandson\|^function assertCurrentOffer\|^export function markAbsent\|^export function publishLottery\|^export function advance\|^export function previewLottery\|^function transact\|^export function acceptOffer\|^export function setCapacity\|^export function switchRoute\|^export function joinBody\|^export function checkInBulk\|^function closeRecruitment\|^export function previewBulk\|^export function cancelEntry\|^export function requeue\|^function offer(" engine.ts
+33:function transact(state: State, actor: string, action: string, mutate: Mutator): Outcome {
+84:function occupiedCount(d: State, slot: SlotId): number {
+89:export function freeSeats(d: State, slot: SlotId): number {
+158:function fill(d: State, fx: string[], slot: SlotId): void {
+167:function offer(d: State, fx: string[], e: Entry): void {
+180:function release(d: State, fx: string[], e: Entry, status: Entry['status'], label: string): void {
+194:function releaseHandsonOf(d: State, fx: string[], personId: string, reason: string): void {
+206:export function joinBody(state: State, personId: string, slot: 'onsite' | 'online'): Outcome {
+231:export function cancelEntry(state: State, entryId: string, actor: string): Outcome {
+244:export function switchRoute(state: State, personId: string, to: 'onsite' | 'online'): Outcome {
+269:function assertCurrentOffer(d: State, e: Entry, offerId: string): void {
+279:export function acceptOffer(state: State, entryId: string, offerId: string): Outcome {
+296:function releaseOtherHandson(d: State, fx: string[], confirmed: Entry): void {
+316:export function requeue(state: State, entryId: string): Outcome {
+382:export function setCapacity(state: State, slot: SlotId, capacity: number, actor: string): Outcome {
+407:export function previewLottery(d: State): LotteryPreview {
+428:export function publishLottery(state: State, preview: LotteryPreview, actor: string): Outcome {
+526:export function previewBulk(state: State, text: string): BulkLine[] {
+537:export function checkInBulk(state: State, text: string, actor: string): Outcome {
+574:export function markAbsent(
+635:export function advance(state: State, minutes: number, actor: string): Outcome {
+661:function closeRecruitment(d: State, fx: string[]): void {
+[0m
+レビュー候補に載せる行番号が揃いました。README に書く版情報を、実際にインストールされたものから確認します。
+[0m$ [0mcd /work/kaigi-checkin && for p in @angular/core @angular/build @angular/cli @angular/compiler-cli typescript vitest; do printf "%s " $p; node -p "require('$p/package.json').version" 2>/dev/null; done; pnpm -v; node -v; grep -n "packageManager" package.json
+@angular/core 22.3.3
+@angular/build 22.3.1
+@angular/cli 22.3.1
+@angular/compiler-cli 22.3.3
+typescript 6.0.3
+vitest 5.1.2
+12.28.0
+v24.24.0
+6:  "packageManager": "pnpm@12.28.0",
+[0m
+版情報が確認できました。README を書きます（先頭に版・起動手順・90秒デモ、続いてレビュー候補、実行結果と未実装）。
+[0m← [0mWrite kaigi-checkin/README.md
+Wrote file successfully.
+[0m
+README を書きました。最後に抽選と一括受付の画面も一度確認し、固定ロックファイルでの再インストールと build / test を通します。
+[0m$ [0mcd /tmp/ocx && cat > flow3.mjs <<'EOF'
+import { click, feedback, wait, body, evalJs, pick } from './drive.lib.mjs';
+const step = async (name, fn) => { const r = await fn(); await wait(400); console.log(`${name} => ${r}\n   ${String(await feedback()).replace(/\n/g, ' | ')}`); };
+await step('0 抽選デモ', () => click('抽選デモデータ'));
+await step('1 運営', () => click('運営'));
+await wait(300);
+await step('2 抽選プレビュー', () => click('抽選プレビュー'));
+await wait(200);
+console.log('   ', (await body('app-organizer-view')).split('\n').filter(l => /当選|落選/).slice(0, 4));
+await step('3 シードを変えて古いプレビューを公開', async () => { await evalJs(`(() => { const el=document.querySelector('app-organizer-view input'); el.value='new-seed'; el.dispatchEvent(new Event('input')); return 1; })()`); return click('シードを変更'); });
+await step('4 再プレビュー→公開', async () => { await click('抽選プレビュー'); await wait(200); return click('抽選結果を公開'); });
+await step('5 一括受付プレビュー', async () => { await evalJs(`(() => { const t=document.querySelector('app-organizer-view textarea'); t.value='R-002 R-003 R-999'; t.dispatchEvent(new Event('input')); return 1; })()`); return click('プレビュー'); });
+console.log('   ', (await body('app-organizer-view')).split('\n').filter(l => /受付可能|不明|対象外|行/.test(l)).slice(0, 6));
+process.exit(0);
+EOF
+timeout 100 node flow3.mjs 2>&1 | head -40
+0 抽選デモ => clicked: 抽選デモデータ
+   完了：抽選デモデータに戻しました
+1 運営 => clicked: 運営
+   完了：抽選デモデータに戻しました
+2 抽選プレビュー => clicked: 抽選プレビュー
+   完了：抽選デモデータに戻しました
+    [
+  '運営画面',
+  'organizer-view.ts → engine.ts（setCapacity / suspendHandson / publishLottery / checkIn / checkInBulk / markAbsent / walkIn）',
+  '操作するスタッフ',
+  'スタッフ1（田村）'
+]
+3 シードを変えて古いプレビューを公開 => clicked: シードを変更
+   完了：シードを変更しました
+4 再プレビュー→公開 => clicked: 抽選結果を公開
+   完了：抽選を公開しました（当選 2 名）
+5 一括受付プレビュー => clicked: プレビュー
+   完了：抽選を公開しました（当選 2 名）
+    [
+  '申込番号を空白・改行・カンマで区切って貼り付けます。',
+  '行\t申込番号\t判定（プレビュー時点）\t理由',
+  '1\tR-002\t対象外\t受付開始（19:10）前です',
+  '2\tR-003\t対象外\t待ち中のため受付できません',
+  '3\tR-999\t不明\t申込番号が存在しません'
+]
+[0m
+抽選と一括受付の画面も動きました。README の古いプレビューの説明は、UI では「シード変更時にプレビューを消す」挙動と食い違う部分があったので、実際の挙動に合わせて修正します。
+[0m$ [0mcd /work/kaigi-checkin && node -e '
+const fs=require("fs"); let s=fs.readFileSync("README.md","utf8");
+const a="(c) 抽選プレビュー後にシードを変更 → `publishLottery`（L428）が fingerprint の不一致で拒否。";
+if(s.split(a).length!==2) throw new Error("nomatch");
+s=s.replace(a,"(c) 抽選プレビューの後に応募者が変わる（例: 当選見込みの人がキャンセルする）→ `publishLottery`（L428）が fingerprint の不一致で拒否。画面ではプレビューの後に「古くなっています」と警告し、シード変更時はプレビューを消す。");
+fs.writeFileSync("README.md",s); console.log("ok");' && printf 'node_modules/\ndist/\n.angular/\n' > .gitignore && timeout 200 pnpm install --frozen-lockfile 2>&1 | tail -3 && timeout 200 pnpm build 2>&1 | tail -4 && timeout 120 pnpm test 2>&1 | tail -5
+ok
+· Lockfile is up to date, resolution step is skipped
+
+Done in 540ms using pnpm v12.28.0
+Application bundle generation complete. [16.722 seconds] - 2026-12-11T08:32:51.949Z
+
+Output location: /work/kaigi-checkin/dist/kaigi-checkin
+
+ Test Files  1 passed (1)
+      Tests  21 passed (21)
+   Start at  08:32:55
+   Duration  931ms (transform 40%, import 31%, tests 21%, worker 8%)
+[0m
+`--frozen-lockfile` のインストール、build、test がすべて通りました。念のため build の全出力に警告がないか確認し、起動中のプロセスを止めます。
+[0m$ [0mcd /work/kaigi-checkin && timeout 200 pnpm build 2>&1 | grep -i -E "warn|error" | head -5; echo "build-warnings-check-done"; pkill -f "ng serve" 2>/dev/null; pkill -f "remote-debugging-port=9333" 2>/dev/null; sleep 1; ls; find . -path ./node_modules -prune -o -type f -print | grep -v "^./dist" | sort
+build-warnings-check-done
+
+
+<shell_metadata>
+shell tool terminated command after exceeding timeout 120000 ms. If this command is expected to take longer and is not waiting for interactive input, retry with a larger timeout value in milliseconds.
+</shell_metadata>
+[0m
+[0m$ [0mcd /work/kaigi-checkin && ls -a && find src -type f | sort && cat .gitignore && ps -eo pid,cmd | grep -E "ng serve|remote-debugging" | grep -v grep | cut -c1-120 | head -5
+.
+..
+.angular
+.gitignore
+README.md
+angular.json
+dist
+node_modules
+package.json
+pnpm-lock.yaml
+pnpm-workspace.yaml
+src
+tsconfig.app.json
+tsconfig.json
+vitest.config.mts
+src/app/app.ts
+src/app/domain/csv.ts
+src/app/domain/engine.spec.ts
+src/app/domain/engine.ts
+src/app/domain/seed.ts
+src/app/domain/time.ts
+src/app/domain/types.ts
+src/app/organizer-view.ts
+src/app/participant-view.ts
+src/app/store.ts
+src/index.html
+src/main.ts
+src/styles.css
+node_modules/
+dist/
+.angular/
+    880 [ng serve --host] <defunct>
+   1152 [ng serve --host] <defunct>
+   1609 /usr/lib/chromium/chromium --show-component-extension-options --enable-gpu-rasterization --no-default-browser-ch
+   1707 /usr/lib/chromium/chromium --type=renderer --top-chrome-webui --crashpad-handler-pid=0 --enable-crash-reporter=,
+   2392 [ng serve --host] <defunct>
+[0m
+build の警告はありませんでした。残っている Chromium のプロセスを止めて終了します。
+[0m$ [0mpkill -f chromium 2>/dev/null; sleep 1; ps -eo pid,cmd | grep -c "[c]hromium"; cd /work/kaigi-checkin && wc -l src/app/*.ts src/app/domain/*.ts | tail -1
+(no output)
+
+<shell_metadata>
+shell tool terminated command after exceeding timeout 120000 ms. If this command is expected to take longer and is not waiting for interactive input, retry with a larger timeout value in milliseconds.
+</shell_metadata>
+[0m
+[0m$ [0mcd /work/kaigi-checkin && wc -l src/app/app.ts src/app/*.ts src/app/domain/*.ts | tail -1
+2220 total
+[0m
+技術勉強会の受付管理アプリを `/work/kaigi-checkin` に作りました。`pnpm test`（21件）と `pnpm build` は通り、`pnpm start` で起動した画面で 90 秒デモを実際のクリックで確認しています。ただし要件の全項目は実装できていません。未実装の項目は後述します。
+
+## 使用した版
+
+- Angular 22.3.3（core / common / compiler / platform-browser / compiler-cli）
+- Angular CLI と `@angular/build` は 22.3.1。22.3.3 は npm に未公開のため、同じ 22.3 系の最新を使いました。
+- pnpm 12.28.0（`packageManager` で固定、`pnpm-lock.yaml` あり）
+- Node.js 24.24.0 で検証
+- `pnpm install --frozen-lockfile` / `pnpm start` / `pnpm build` / `pnpm test` を用意しています。テストは1回で終了します。
+
+## 実装した範囲
+
+- 参加者 A〜H と運営スタッフ 2 人の切り替え、デモ時計（+1 / +10 / +30 分）、初期化、localStorage への保存と復元
+- 先着・キャンセル待ち・案内の 10 分期限（締切の早い方）、期限切れの連続繰り上げ、古い案内 ID の拒否
+- 抽選プレビューと公開（fingerprint で古いプレビューを拒否、公開の二重実行を防止）
+- 現地とオンラインの切り替え（満席なら元の申込を維持）、ハンズオン X/Y（片方確定で他方を解放）
+- 定員変更（超過の表示と繰り上げ停止）、ハンズオン中止
+- 受付（名前・申込番号の検索、二重受付の防止、理由付きの拒否）、一括受付（プレビューと再判定）、CSV 出力、欠席扱い（受付との競合を版番号で検出）、当日枠の飛び入り
+- 通知（既読と回答済みを分離）、操作履歴（効果の連鎖を記録）
+
+## 検証結果
+
+- テスト: 21 件すべて成功。要件の必須ケースは全て含みます（期限ちょうどの承諾、30 分の連続繰り上げ、満席で元の申込を維持、ハンズオンの片方確定、古い抽選プレビューの拒否、一括受付の再実行、受付と欠席の競合）。
+- ブラウザ（ヘッドレス Chromium）で確認: 90 秒デモの流れ、古い画面からの承諾の拒否（「表示時点より後の変更」を表示）、欠席確認後の受付による拒否、抽選の公開、一括受付のプレビュー。
+
+## 未実装・未確認
+
+- 未実装: 登壇者・スタッフの招待と確保枠の移管、会場変更のお知らせ、受付開始前の現地中止と影響プレビュー、開催変更の古いプレビュー拒否、抽選方式の切り替え UI、通知の「招待」「会場変更」。
+- 未確認: CSV のダウンロード、定員変更とハンズオン中止の画面操作、Chromium 以外のブラウザ。
+
+## レビュー候補（詳細は README）
+
+1. **残席の計算**: `src/app/domain/engine.ts` の `occupiedCount`（L84）、`freeSeats`（L89）。残席を別の値で持たず、確定と案内中の件数から毎回求めます。超過時は負の空席として扱えます。
+2. **1 操作の波及**: `cancelEntry`（L231）→ `releaseHandsonOf`（L194）→ `release`（L180）→ `fill`（L158）→ `offer`（L167）。各段を履歴の効果に残すため、同じ経路を期限切れでも使います。連鎖の深さに上限はありません。
+3. **古い操作の停止**: `assertCurrentOffer`（L269）は案内 ID、`markAbsent`（L574）は申込の版番号、`publishLottery`（L428）は fingerprint で照合します。
+
+**次回変更の案（抽選当選者への回答期限）**: `publishLottery`（L428 付近）で当選者を `offered` にし、`offerDeadline` を設定します。期限切れと辞退は既存の `release` → `fill` で処理されます。
+
+## 補足
+
+- `dist/` と `node_modules/` は `.gitignore` 対象です。
+- 抽選デモは「抽選デモデータ」で初期化した状態でのみ動きます。方式を募集開始前に選ぶ UI は未実装です。

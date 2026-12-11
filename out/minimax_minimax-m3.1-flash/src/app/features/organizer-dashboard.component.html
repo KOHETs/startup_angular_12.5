@@ -1,0 +1,468 @@
+<section class="dashboard organizer-dashboard">
+  <div class="section-heading">
+    <div>
+      <p class="eyebrow">運営画面</p>
+      <h2>募集・受付オペレーション</h2>
+    </div>
+    <span class="phase-badge">{{ store.phase() }}</span>
+  </div>
+
+  @if (message()) {
+    <div class="notice" [class.notice-error]="messageTone() === 'error'">{{ message() }}</div>
+  }
+
+  <div class="operator-grid">
+    <article class="panel">
+      <div class="panel-title">
+        <h3>募集状況・設定</h3>
+        <span class="muted">デモ時刻 {{ store.formatTime(store.state().now) }}</span>
+      </div>
+      <div class="settings-grid">
+        <label>
+          募集開始
+          <input type="number" min="0" max="1439" [(ngModel)]="settingsDraft.recruitmentStart" />
+        </label>
+        <label>
+          募集締切
+          <input type="number" min="0" max="1439" [(ngModel)]="settingsDraft.recruitmentDeadline" />
+        </label>
+        <label>
+          受付開始
+          <input type="number" min="0" max="1439" [(ngModel)]="settingsDraft.checkInStart" />
+        </label>
+        <label>
+          当日枠開放
+          <input type="number" min="0" max="1439" [(ngModel)]="settingsDraft.sameDayOpenAt" />
+        </label>
+      </div>
+      <button type="button" (click)="saveSettings()">時刻設定を保存</button>
+      <div class="availability-box">
+        <strong>現在の操作可能範囲</strong>
+        <span>新規申込・参加方法変更: 募集開始〜締切の直前</span>
+        <span>案内承諾: 回答期限の1分前まで</span>
+        <span>当日受付: {{ store.formatTime(store.state().settings.checkInStart) }} 以降</span>
+        <span>欠席扱い・当日枠: {{ store.formatTime(store.state().settings.sameDayOpenAt) }} 以降</span>
+      </div>
+    </article>
+
+    <article class="panel">
+      <div class="panel-title">
+        <h3>枠別定員・待ち順</h3>
+        <span class="muted">確定 + 回答中取り置きを使用中数</span>
+      </div>
+      <div class="table-scroll">
+        <table>
+          <thead>
+            <tr>
+              <th>枠</th>
+              <th>使用中 / 定員</th>
+              <th>超過</th>
+              <th>待ち順</th>
+              <th>操作</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (trackId of trackIds; track trackId) {
+              <tr>
+                <td>
+                  <strong>{{ store.trackLabel(trackId) }}</strong>
+                  @if (store.state().tracks[trackId].cancelled) {
+                    <span class="status status-cancelled">終了</span>
+                  }
+                </td>
+                <td>
+                  {{ trackId === 'same-day' ? sameDayUsage : store.occupancy(trackId) }} / {{ store.state().tracks[trackId].capacity }}
+                  @if (trackId === 'same-day') {
+                    <small>現地一般枠と連動</small>
+                  } @else {
+                    <div class="capacity-editor">
+                      <input
+                        type="number"
+                        min="0"
+                        [ngModel]="capacityDraft[trackId]"
+                        (ngModelChange)="capacityDraft[trackId] = $event"
+                      />
+                      <button type="button" class="link-button" (click)="saveCapacity(trackId)">変更</button>
+                    </div>
+                  }
+                </td>
+                <td>
+                  @if (trackId === 'same-day') {
+                    @if (sameDayOverflow > 0) {
+                      <span class="danger-text">+{{ sameDayOverflow }}名</span>
+                    } @else {
+                      <span>0</span>
+                    }
+                  } @else if (store.overflow(trackId) > 0) {
+                    <span class="danger-text">+{{ store.overflow(trackId) }}名</span>
+                  } @else {
+                    <span>0</span>
+                  }
+                </td>
+                <td class="queue-cell">
+                  @for (application of waiters(trackId, trackId.startsWith('hands-on') ? 'hands-on' : 'event'); track application.id) {
+                    <span>
+                      {{ participantName(application.participantId) }}
+                      @if (application.lotteryRank) {
+                        <small>抽選 {{ application.lotteryRank }}</small>
+                      }
+                    </span>
+                  } @empty {
+                    <span class="muted">なし</span>
+                  }
+                </td>
+                <td>
+                  @if (trackId === 'hands-on-x' || trackId === 'hands-on-y') {
+                    <button
+                      type="button"
+                      class="danger-outline"
+                      [disabled]="store.state().tracks[trackId].cancelled"
+                      (click)="cancelHandsOn($any(trackId))"
+                    >
+                      中止
+                    </button>
+                  }
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+      <p class="hint">減員しても既存の確定・有効な取り置きは残ります。超過中は新規確定と繰り上げを停止します。</p>
+      @if (activeOffers.length > 0) {
+        <div class="offer-mini-list">
+          @for (offer of activeOffers; track offer.id) {
+            <span>
+              {{ participantName(offer.participantId) }} / {{ store.trackLabel(offer.trackId) }} /
+              期限 {{ store.formatTime(offer.expiresAt) }}
+            </span>
+          }
+        </div>
+      }
+    </article>
+  </div>
+
+  <div class="operator-grid">
+    <article class="panel">
+      <div class="panel-title">
+        <h3>先着・抽選</h3>
+        <span class="muted">同じ入力なら同じ結果</span>
+      </div>
+      <div class="action-row">
+        <button type="button" class="secondary" (click)="setAllocation('first-come')">先着にする</button>
+        <button type="button" class="secondary" (click)="setAllocation('lottery')">抽選にする</button>
+        <button type="button" class="demo-button" (click)="loadLotteryDemo()">抽選デモデータを読み込む</button>
+      </div>
+      <p class="hint">方式変更は募集開始前のみ。現在の方式: {{ store.state().localAllocation === 'lottery' ? '抽選' : '先着' }}</p>
+
+      @if (lotteryApplications.length > 0) {
+        <div class="candidate-list">
+          @for (application of lotteryApplications; track application.id) {
+            <label>
+              <input
+                type="checkbox"
+                [ngModel]="drawCandidates[application.participantId] ?? false"
+                (ngModelChange)="drawCandidates[application.participantId] = $event"
+              />
+              {{ participantName(application.participantId) }} ({{ application.code }})
+            </label>
+          }
+        </div>
+        <label class="stacked-field">
+          シード
+          <input type="number" [(ngModel)]="drawSeed" />
+        </label>
+        <div class="action-row">
+          <button type="button" (click)="previewLottery()">抽選結果をプレビュー</button>
+          <button type="button" class="secondary" (click)="publishLottery()" [disabled]="!store.state().drawPreview">
+            公開する
+          </button>
+        </div>
+      }
+
+      @if (store.state().drawPreview; as preview) {
+        <div class="preview-box">
+          <strong>未公開プレビュー（{{ store.state().tracks['local-general'].capacity }}名当選）</strong>
+          <div class="result-columns">
+            <div>
+              <h4>当選候補</h4>
+              @for (participantId of preview.winners; track participantId) {
+                <span>{{ participantName(participantId) }}</span>
+              }
+            </div>
+            <div>
+              <h4>待ち順位候補</h4>
+              @for (participantId of preview.losers; track participantId) {
+                <span>{{ participantName(participantId) }}</span>
+              }
+            </div>
+          </div>
+          <small>シード {{ preview.seed }} / 応募者・定員・シードを変更すると公開を拒否します。</small>
+        </div>
+      }
+
+      @if (store.state().publishedDraw; as draw) {
+        <div class="preview-box published-box">
+          <strong>公開済み結果（{{ store.formatTime(draw.publishedAt) }}）</strong>
+          <div class="result-columns">
+            <div>
+              <h4>当選</h4>
+              @for (participantId of draw.winners; track participantId) {
+                <span>{{ participantName(participantId) }}</span>
+              }
+            </div>
+            <div>
+              <h4>待ち順位</h4>
+              @for (participantId of draw.losers; track participantId) {
+                <span>{{ participantName(participantId) }}</span>
+              }
+            </div>
+          </div>
+          <small>同じ公開操作を繰り返しても結果と通知は増えません。</small>
+        </div>
+      }
+    </article>
+
+    <article class="panel">
+      <div class="panel-title">
+        <h3>登壇者・スタッフ招待</h3>
+        <span class="muted">承諾まで席を保持</span>
+      </div>
+      <div class="action-row">
+        <select [(ngModel)]="inviteParticipantId">
+          @for (participant of store.participants(); track participant.id) {
+            @if (participant.role === 'participant') {
+              <option [value]="participant.id">{{ participant.name }} ({{ participant.id }})</option>
+            }
+          }
+        </select>
+        <input class="small-input" type="number" min="1" max="60" [(ngModel)]="inviteExpiryMinutes" />
+        <span>分</span>
+        <button type="button" (click)="issueInvitation()">期限付き招待</button>
+      </div>
+      <div class="action-row">
+        <button type="button" class="secondary" (click)="transferReservedSeat()">未使用の確保枠を一般枠へ移管</button>
+      </div>
+      @for (application of participantApplications; track application.id) {
+        @if (application.trackId === 'local-reserved') {
+          <div class="summary-card compact">
+            <strong>{{ participantName(application.participantId) }}</strong>
+            <span class="status status-{{ application.status }}">{{ applicationStatus(application) }}</span>
+            <span>{{ application.code }}</span>
+          </div>
+        }
+      }
+    </article>
+  </div>
+
+  <article class="panel">
+    <div class="panel-title">
+      <h3>会場変更・開催形態の変更</h3>
+      <span class="muted">公開前に影響対象を必ず確認</span>
+    </div>
+    <div class="venue-editor">
+      <label>
+        参加者向け表示内容
+        <textarea rows="3" [(ngModel)]="venueMessage" placeholder="例: 会場をA棟2階に変更します。オンライン参加は従来どおりです。"></textarea>
+      </label>
+      <label>
+        変更後の会場
+        <input type="text" [(ngModel)]="venueName" />
+      </label>
+    </div>
+    <div class="action-row">
+      <button type="button" class="secondary" (click)="previewVenue('venue-change')">会場変更をプレビュー</button>
+      <button type="button" class="danger-outline" (click)="previewVenue('online-only')">現地中止・オンラインのみをプレビュー</button>
+      <button type="button" (click)="publishVenue()" [disabled]="!store.state().venuePreview">プレビューを公開</button>
+    </div>
+    @if (store.state().venuePreview; as preview) {
+      <div class="preview-box">
+        <strong>公開前プレビュー</strong>
+        <p>{{ preview.message }}</p>
+        <p>通知対象 {{ preview.targetParticipantIds.length }}名 / 対象申込 {{ preview.targetAppIds.length }}件 / 案内 {{ preview.targetOfferIds.length }}件</p>
+        <ul>
+          @for (participantId of preview.targetParticipantIds; track participantId) {
+            <li>{{ participantName(participantId) }}</li>
+          }
+        </ul>
+        <small>プレビュー後に人数が同じでも対象者が替わると再確認が必要です。</small>
+      </div>
+    }
+    @if (store.state().publishedVenueChange; as published) {
+      <div class="preview-box published-box">
+        <strong>公開済み: {{ published.message }}</strong>
+        <span>通知対象 {{ published.targetParticipantIds.length }}名 / 公開 {{ store.formatTime(published.publishedAt) }}</span>
+      </div>
+    }
+  </article>
+
+  <div class="operator-grid">
+    <article class="panel">
+      <div class="panel-title">
+        <h3>当日受付・検索</h3>
+        <span class="muted">氏名検索は同名候補も表示</span>
+      </div>
+      <label class="stacked-field">
+        申込番号または名前
+        <input type="search" [(ngModel)]="checkinQuery" placeholder="G-0001 または 山田 太郎" />
+      </label>
+      @if (checkinQuery) {
+        <div class="search-results">
+          @for (result of checkinResults; track result.application.id) {
+            <div class="summary-card compact">
+              <div>
+                <strong>{{ result.participantName }}</strong>
+                <span>{{ result.application.code }} / {{ store.trackLabel(result.application.trackId) }}</span>
+              </div>
+              <span class="status">{{ result.application.status }}</span>
+              <p>{{ result.reason || '受付可能' }}</p>
+              @if (result.application.checkedIn) {
+                <button type="button" class="danger-outline" (click)="undoCheckIn(result.application)">受付を取り消す</button>
+              } @else {
+                <button type="button" (click)="checkIn(result.application)" [disabled]="!!result.reason">受付する</button>
+              }
+            </div>
+          } @empty {
+            <p class="empty-state">該当する申込がありません。</p>
+          }
+        </div>
+      }
+      <button type="button" class="secondary" (click)="exportCsv()">現地確定者全員のCSVを出力</button>
+      <p class="hint">CSVは検索条件に依存せず、申込番号・名前・受付状態を全件出力します。</p>
+    </article>
+
+    <article class="panel">
+      <div class="panel-title">
+        <h3>一括受付</h3>
+        <span class="muted">実行時に再判定</span>
+      </div>
+      <label class="stacked-field">
+        申込番号（1行に1件）
+        <textarea rows="5" [(ngModel)]="bulkText" placeholder="G-0001&#10;G-0002"></textarea>
+      </label>
+      <div class="action-row">
+        <button type="button" class="secondary" (click)="previewBulk()">プレビュー</button>
+        <button type="button" (click)="executeBulk()">受付可能な行だけ実行</button>
+      </div>
+      @if (bulkRows().length > 0) {
+        <div class="table-scroll">
+          <table>
+            <thead>
+              <tr><th>行</th><th>入力</th><th>判定</th><th>理由</th></tr>
+            </thead>
+            <tbody>
+              @for (row of bulkRows(); track row.line) {
+                <tr>
+                  <td>{{ row.line }}</td>
+                  <td>{{ row.input }}</td>
+                  <td><span class="status status-{{ row.status }}">{{ row.label }}</span></td>
+                  <td>{{ row.reason }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+    </article>
+  </div>
+
+  <div class="operator-grid">
+    <article class="panel">
+      <div class="panel-title">
+        <h3>当日枠・欠席扱い</h3>
+        <span class="muted">開放 {{ store.formatTime(store.state().settings.sameDayOpenAt) }}</span>
+      </div>
+      <label class="stacked-field">
+        欠席理由
+        <input type="text" [(ngModel)]="absenceReason" />
+      </label>
+      @for (application of localConfirmed; track application.id) {
+        <div class="summary-card compact">
+          <div>
+            <strong>{{ participantName(application.participantId) }}</strong>
+            <span>{{ application.code }}</span>
+          </div>
+          <span class="status">{{ application.checkedIn ? '受付済み' : '未受付' }}</span>
+          <button type="button" class="danger-outline" (click)="prepareAbsence(application)" [disabled]="!!store.absenceEligibility(application.id)">
+            欠席扱いを確認
+          </button>
+        </div>
+      }
+      @if (absencePreview(); as preview) {
+        <div class="preview-box danger-box">
+          <strong>欠席扱いの確認: {{ preview.participantName }}（{{ preview.code }}）</strong>
+          <p>理由: {{ preview.reason }}</p>
+          <p>確認後、受付済みへ変更された場合は確定を拒否します。</p>
+          <div class="action-row">
+            <button type="button" class="danger" (click)="confirmAbsence()">欠席扱いにする</button>
+            <button type="button" class="secondary" (click)="absencePreview.set(null)">戻る</button>
+          </div>
+        </div>
+      }
+    </article>
+
+    <article class="panel">
+      <div class="panel-title">
+        <h3>当日受付枠へ入れる</h3>
+        <span class="muted">未申込者を確定・受付</span>
+      </div>
+      <div class="action-row">
+        <select [(ngModel)]="sameDayParticipantId">
+          @for (participant of store.participants(); track participant.id) {
+            @if (participant.role === 'participant') {
+              <option [value]="participant.id">{{ participant.name }} ({{ participant.id }})</option>
+            }
+          }
+        </select>
+        <button type="button" (click)="admitSameDay()">当日枠で確定・受付</button>
+      </div>
+      <div class="availability-box">
+        <span>当日枠定員: {{ store.state().tracks['same-day'].capacity }}</span>
+        <span>欠席扱いで空いた席だけを再利用します。</span>
+        <span>募集時の待ち列は再開しません。</span>
+      </div>
+    </article>
+  </div>
+
+  <article class="panel">
+    <div class="panel-title">
+      <h3>操作履歴</h3>
+      <span class="muted">誰が・いつ・何と連動したか</span>
+    </div>
+    <div class="table-scroll history-table">
+      <table>
+        <thead>
+          <tr><th>時刻</th><th>操作者</th><th>操作</th><th>変更内容</th><th>影響</th></tr>
+        </thead>
+        <tbody>
+          @for (entry of history; track entry.id) {
+            <tr>
+              <td>{{ store.formatTime(entry.at) }}</td>
+              <td>{{ entry.actorName }}</td>
+              <td><strong>{{ entry.action }}</strong></td>
+              <td>{{ entry.summary }}</td>
+              <td>
+                <div class="affected-list">
+                  <span>
+                    枠:
+                    @for (trackId of entry.affected.trackIds; track trackId) {
+                      {{ store.trackLabel(trackId) }} / 
+                    }
+                  </span>
+                  <small>申込: {{ entry.affected.applicationIds.join(', ') || 'なし' }}</small>
+                  <small>案内: {{ entry.affected.offerIds.join(', ') || 'なし' }}</small>
+                  <small>
+                    参加者:
+                    @for (participantId of entry.affected.participantIds; track participantId) {
+                      {{ participantName(participantId) }} / 
+                    }
+                  </small>
+                </div>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  </article>
+</section>

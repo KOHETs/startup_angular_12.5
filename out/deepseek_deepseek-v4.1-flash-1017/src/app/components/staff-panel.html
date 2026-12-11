@@ -1,0 +1,328 @@
+@if (message(); as msg) {
+  <div class="flash" [class.flash-ok]="msg.ok" [class.flash-error]="!msg.ok">
+    {{ msg.message }}
+  </div>
+}
+
+@if (me().role !== 'staff') {
+  <div class="flash flash-warn">
+    現在は参加者 {{ me().label }} として操作しています。運営操作は右上で運営1/運営2に切り替えてください。
+  </div>
+}
+
+<section class="card">
+  <div class="card-head">
+    <div>
+      <h2>募集状況ダッシュボード</h2>
+      <p class="muted">定員・確定・取り置き・待ち・超過を枠ごとに確認できます。</p>
+    </div>
+    <span class="badge" [class.badge-confirmed]="recruiting()" [class.badge-ended]="!recruiting()">
+      {{ recruiting() ? '募集中' : '締切' }} / {{ store.nowLabel() }}
+    </span>
+  </div>
+
+  <div class="route-grid">
+    @for (routeId of routeIds; track routeId) {
+      @let route = store.view().route(routeId);
+      <article class="route-card" [class.route-canceled]="route.canceled">
+        <div class="route-head">
+          <h4>{{ route.label }}</h4>
+          @if (route.kind === 'venue' && route.mode === 'lottery') {
+            <span class="badge badge-applied">抽選{{ route.resultsPublished ? '・公開済み' : '' }}</span>
+          }
+          @if (route.canceled) { <span class="badge badge-ended">中止</span> }
+        </div>
+        <div class="metric-row">
+          <div class="metric"><span>定員</span><strong>{{ route.capacity }}</strong></div>
+          <div class="metric"><span>確定</span><strong>{{ confirmedCount(routeId) }}</strong></div>
+          <div class="metric"><span>取置</span><strong>{{ offered(routeId).length }}</strong></div>
+          <div class="metric"><span>待ち</span><strong>{{ waiting(routeId).length }}</strong></div>
+          <div class="metric"><span>空席</span><strong>{{ store.view().available(routeId) }}</strong></div>
+        </div>
+        @if (overage(routeId) > 0) {
+          <p class="text-warn small">超過 {{ overage(routeId) }} 名。既存の確定・取り置きは維持し、空席ができるまで追加の繰り上げを停止します。</p>
+        }
+      </article>
+    }
+  </div>
+  <app-code-ref file="src/app/core/engine.ts" symbol="occupied() / overage() / fillOffers()" />
+</section>
+
+<section class="card">
+  <h3>待ち順と取り置き</h3>
+  <div class="route-grid">
+    @for (routeId of routeIds; track routeId) {
+      @let waitingList = waiting(routeId);
+      @let offeredList = offered(routeId);
+      @if (waitingList.length || offeredList.length) {
+        <article class="mini-card">
+          <h4>{{ routeLabel(routeId) }}</h4>
+          @if (offeredList.length) {
+            <p class="small muted">取り置き中</p>
+            <ul class="plain-list">
+              @for (reg of offeredList; track reg.id) {
+                <li>
+                  <span class="badge badge-offered">案内中</span>
+                  {{ name(reg.userId) }}
+                  <span class="mono small">{{ reg.id }}</span>
+                  @if (reg.offer) { <span class="small muted">期限 {{ store.format(reg.offer.expiresAt) }}</span> }
+                </li>
+              }
+            </ul>
+          }
+          @if (waitingList.length) {
+            <p class="small muted">キャンセル待ち</p>
+            <ol class="wait-list">
+              @for (reg of waitingList; track reg.id) {
+                <li>
+                  <span class="mono">{{ reg.waitRank }}.</span>
+                  {{ name(reg.userId) }}
+                  <span class="mono small">{{ reg.id }}</span>
+                </li>
+              }
+            </ol>
+          }
+        </article>
+      }
+    }
+  </div>
+  <p class="muted small">空席は待ち順の先頭に1席ずつ案内します。案内の期限は「案内から10分後」と「募集締切」の早い方です。</p>
+  <app-code-ref file="src/app/core/engine.ts" symbol="fillOffers() / processMinute()" />
+</section>
+
+<section class="card">
+  <div class="card-head">
+    <div>
+      <h3>抽選プレビューと公開</h3>
+      <p class="muted">応募者・定員・シードが同じなら同じ結果になります。変わった古いプレビューは公開できません。</p>
+    </div>
+    <span class="badge">{{ routeGeneral().mode === 'lottery' ? '抽選方式' : '先着方式' }}</span>
+  </div>
+
+  <div class="button-row">
+    <button class="btn btn-small" [disabled]="!canSwitchMode()" (click)="setMode('first_come')">先着にする</button>
+    <button class="btn btn-small" [disabled]="!canSwitchMode()" (click)="setMode('lottery')">抽選にする</button>
+    @if (!canSwitchMode()) {
+      <span class="small muted">方式の切り替えは募集開始前のみ。抽選デモはシナリオ「抽選」を使ってください。</span>
+    }
+  </div>
+
+  @if (routeGeneral().mode === 'lottery') {
+    <div class="form-row">
+      <label>シード
+        <input type="text" [value]="seed()" (input)="setText(seed, $event)" />
+      </label>
+      <label>定員
+        <input type="number" min="0" [value]="lotteryCapacity()" (input)="setNumber(lotteryCapacity, $event)" />
+      </label>
+      <button class="btn btn-primary" (click)="previewLottery()">プレビュー作成</button>
+    </div>
+
+    @if (lotteryPreview(); as preview) {
+      <div class="preview-box" [class.preview-stale]="lotteryStale()">
+        <div class="preview-head">
+          <strong>プレビュー: シード「{{ preview.seed }}」/ 定員 {{ preview.capacity }} / 応募 {{ preview.applicantIds.length }}名</strong>
+          @if (lotteryStale()) { <span class="badge badge-warn">古いプレビュー</span> }
+          @else { <span class="badge badge-confirmed">最新</span> }
+        </div>
+        <div class="panel-grid">
+          <div>
+            <h4 class="text-ok">当選 {{ preview.winners.length }}名</h4>
+            <ol class="wait-list">
+              @for (userId of preview.winners; track userId) {
+                <li>{{ name(userId) }} <span class="mono small">{{ userId }}</span></li>
+              }
+            </ol>
+          </div>
+          <div>
+            <h4 class="text-warn">キャンセル待ち {{ preview.waitlist.length }}名（抽選順位）</h4>
+            <ol class="wait-list">
+              @for (userId of preview.waitlist; track userId) {
+                <li>{{ name(userId) }} <span class="mono small">{{ userId }}</span></li>
+              }
+            </ol>
+          </div>
+        </div>
+        @if (lotteryStale()) {
+          <p class="text-warn small">応募者・定員・シードの変更、または公開済みのため、このプレビューは公開できません。再作成してください。</p>
+        }
+        <button class="btn btn-primary" [disabled]="lotteryStale()" (click)="publishLottery()">この内容で公開</button>
+      </div>
+    } @else {
+      <p class="muted small">プレビューはまだありません。抽選シナリオでは A〜D が応募済みです。</p>
+    }
+  } @else {
+    <p class="muted small">現在は先着方式です。抽選プレビューを使うにはシナリオ「抽選」に切り替えてください。</p>
+  }
+  <app-code-ref file="src/app/core/engine.ts" symbol="previewLottery() / publishLottery()" />
+</section>
+
+<section class="card">
+  <div class="card-head">
+    <div>
+      <h3>登壇者・スタッフ招待と確保枠の移管</h3>
+      <p class="muted">招待は承諾まで席を取り置き、辞退・期限切れで解放します。</p>
+    </div>
+    <span class="badge">{{ store.view().route('venue_invite').capacity }}席</span>
+  </div>
+  <div class="form-row">
+    <label>招待する参加者
+      <select [value]="inviteUserId()" (change)="setText(inviteUserId, $event)">
+        @for (participant of participants(); track participant.id) {
+          <option [value]="participant.id">{{ participant.label }} {{ participant.name }}</option>
+        }
+      </select>
+    </label>
+    <label>有効期限（分）
+      <input type="number" min="1" max="180" [value]="inviteTtl()" (input)="setNumber(inviteTtl, $event)" />
+    </label>
+    <button class="btn btn-primary" (click)="invite()">招待を出す</button>
+    <button class="btn" (click)="transfer()">未使用の確保枠を一般枠へ</button>
+  </div>
+  <p class="small muted">有効なイベント本体の申込（待ち・抽選応募・取り置きを含む）を持つ人には招待できません。移管すると一般枠の待ち列へ即時反映されます。</p>
+  <app-code-ref file="src/app/core/engine.ts" symbol="inviteSpeaker() / transferInviteSeat()" />
+</section>
+
+<section class="card">
+  <div class="card-head">
+    <div>
+      <h3>会場変更のお知らせ</h3>
+      <p class="muted">下書き・参加者に見える内容・通知対象を確認してから公開します。同じ内容の再公開は通知を重複させません。</p>
+    </div>
+    @if (publishedNotice(); as published) {
+      <span class="badge badge-confirmed">公開済み {{ store.format(published.publishedAt) }}</span>
+    }
+  </div>
+  <div class="form-col">
+    <label>タイトル <input type="text" [value]="noticeTitle()" (input)="setText(noticeTitle, $event)" /></label>
+    <label>本文 <textarea rows="3" [value]="noticeBody()" (input)="setText(noticeBody, $event)"></textarea></label>
+    <div class="form-row">
+      <label>会場名 <input type="text" [value]="noticeVenue()" (input)="setText(noticeVenue, $event)" /></label>
+      <label>部屋 <input type="text" [value]="noticeRoom()" (input)="setText(noticeRoom, $event)" /></label>
+      <label>オンラインURL <input type="text" [value]="noticeUrl()" (input)="setText(noticeUrl, $event)" /></label>
+    </div>
+  </div>
+  <div class="button-row">
+    <button class="btn" (click)="saveNotice()">下書き保存</button>
+    <button class="btn" (click)="loadDraft()">保存済み下書きを読込</button>
+    <button class="btn btn-primary" (click)="publishNotice()">公開して通知</button>
+  </div>
+  <div class="preview-box">
+    <strong>プレビュー（参加者に見える内容）</strong>
+    <h4>{{ noticeTitle() }}</h4>
+    <p class="pre-line">{{ noticeBody() }}</p>
+    <p class="small muted">会場: {{ noticeVenue() }} {{ noticeRoom() }} / URL: {{ noticeUrl() }}</p>
+    <p class="small">通知対象 {{ noticeTargets().length }}名:
+      {{ noticeTargets().length ? '' : 'なし' }}
+      @for (target of noticeTargets(); track target.id) {
+        <span class="tag">{{ target.label }} {{ target.name }}</span>
+      }
+    </p>
+  </div>
+  <app-code-ref file="src/app/core/engine.ts" symbol="saveVenueNoticeDraft() / publishVenueNotice()" />
+</section>
+
+<section class="card card-danger-zone">
+  <div class="card-head">
+    <div>
+      <h3>現地開催中止 → オンラインのみへ</h3>
+      <p class="muted">受付開始前のみ。確定前に影響対象と通知対象を確認し、対象が変わったら再確認が必要です。</p>
+    </div>
+    @if (event().venueOnlineOnly) { <span class="badge badge-ended">オンラインのみ開催中</span> }
+  </div>
+  <div class="button-row">
+    <button class="btn" [disabled]="!canChangeVenue()" (click)="previewVenueOnline()">影響をプレビュー</button>
+    <button class="btn btn-danger" [disabled]="!canChangeVenue()" (click)="confirmVenueOnline()">この対象で確定</button>
+  </div>
+  @if (!canChangeVenue()) {
+    <p class="small muted">受付開始後、またはすでにオンラインのみ開催のため実行できません。</p>
+  }
+  @if (venuePreview(); as preview) {
+    <div class="preview-box" [class.preview-stale]="!venuePreviewMatches()">
+      <div class="preview-head">
+        <strong>影響プレビュー（作成 {{ store.format(preview.createdAt) }}）</strong>
+        @if (venuePreviewMatches()) { <span class="badge badge-confirmed">最新</span> }
+        @else { <span class="badge badge-warn">対象が変化 → 再確認</span> }
+      </div>
+      <div class="affected-grid">
+        <div>
+          <h4>現地確定者</h4>
+          <ul class="plain-list">
+            @for (p of preview.general; track p.registrationId) {
+              @if (p.status === 'confirmed') {
+                <li>{{ p.name }} <span class="mono small">{{ p.registrationId }}</span></li>
+              }
+            }
+          </ul>
+        </div>
+        <div>
+          <h4>待ち・回答待ち</h4>
+          <ul class="plain-list">
+            @for (p of preview.general; track p.registrationId) {
+              @if (p.status === 'waiting' || p.status === 'offered' || p.status === 'applied') {
+                <li>{{ p.name }} — {{ p.status }} <span class="mono small">{{ p.registrationId }}</span></li>
+              }
+            }
+          </ul>
+        </div>
+        <div>
+          <h4>招待</h4>
+          <ul class="plain-list">
+            @for (p of preview.invited; track p.registrationId) {
+              <li>{{ p.name }} — {{ p.status }} <span class="mono small">{{ p.registrationId }}</span></li>
+            }
+          </ul>
+        </div>
+        <div>
+          <h4>ハンズオン</h4>
+          <ul class="plain-list">
+            @for (p of preview.handsOn; track p.registrationId) {
+              <li>{{ p.name }} — {{ p.status }} <span class="mono small">{{ p.registrationId }}</span></li>
+            }
+          </ul>
+        </div>
+      </div>
+      <p class="small">通知対象 {{ preview.notifyUserIds.length }}名:
+        @for (id of preview.notifyUserIds; track id) {
+          <span class="tag">{{ name(id) }}</span>
+        }
+      </p>
+      @if (!venuePreviewMatches()) {
+        <p class="text-warn small">プレビュー後に登録・待ち・案内・ハンズオンの対象が変わりました。上の最新対象を確認して再実行してください。</p>
+      }
+    </div>
+  }
+  <p class="small muted">確定すると現地・招待・ハンズオンの申込/案内を終了し、理由を履歴に残します。オンライン確定者と待ち順は維持し、自動ではオンライン枠を消費しません。</p>
+  <app-code-ref file="src/app/core/engine.ts" symbol="computeVenueOnlinePreview() / confirmVenueOnline()" />
+</section>
+
+<section class="card">
+  <h3>定員変更</h3>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr><th>枠</th><th>現在定員</th><th>確定</th><th>取置</th><th>超過</th><th>変更</th></tr>
+      </thead>
+      <tbody>
+        @for (routeId of routeIds; track routeId) {
+          @let route = store.view().route(routeId);
+          <tr>
+            <td>{{ route.label }}</td>
+            <td>{{ route.capacity }}</td>
+            <td>{{ confirmedCount(routeId) }}</td>
+            <td>{{ offered(routeId).length }}</td>
+            <td [class.text-warn]="overage(routeId) > 0">{{ overage(routeId) }}</td>
+            <td>
+              <div class="inline-form">
+                <input #capInput type="number" min="0" [value]="route.capacity" />
+                <button class="btn btn-small" (click)="setCapacity(routeId, capInput.valueAsNumber)">変更</button>
+              </div>
+            </td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+  <p class="muted small">減員で超過しても既存の確定と有効な取り置きは残します。空席ができるまで新規確定と追加の繰り上げは止まりますが、有効な取り置きの承諾と現地確定者の受付は可能です。</p>
+  <app-code-ref file="src/app/core/engine.ts" symbol="setCapacity() / fillOffers()" />
+</section>

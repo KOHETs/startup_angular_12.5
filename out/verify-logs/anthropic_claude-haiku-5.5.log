@@ -1,0 +1,53 @@
+Update available! 12.28.0 → 12.29.0.
+Changelog: https://pnpm.io/v/12.29.0
+To update, run: curl -fsSL https://get.pnpm.io/install.sh | sh -
+Packages are hard linked from the content-addressable store to the virtual store.
+  Content-addressable store is at: /home/node/.local/share/pnpm/store/v11
+  Virtual store is at:             node_modules/.pnpm
+Progress: resolved 247, reused 0, downloaded 27, added 26
+Progress: resolved 247, reused 0, downloaded 85, added 82
+Progress: resolved 247, reused 0, downloaded 149, added 123
+Progress: resolved 247, reused 0, downloaded 194, added 191
+Progress: resolved 247, reused 0, downloaded 218, added 217
+[WARN] Tarball download average speed 32 KiB/s (size 71 KiB) is below 50 KiB/s: https://registry.npmjs.org/@angular-devkit/schematics/-/schematics-22.3.1.tgz (GET)
+Progress: resolved 247, reused 0, downloaded 228, added 228
+Progress: resolved 247, reused 0, downloaded 233, added 232
+Downloading @rolldown/binding-linux-arm64-gnu@1.3.1: 8.51 MB/8.51 MB, done
+Downloading @rolldown/binding-linux-arm64-gnu@1.2.19: 8.34 MB/8.34 MB, done
+Progress: resolved 247, reused 0, downloaded 238, added 237
+Progress: resolved 247, reused 0, downloaded 247, added 247, done
+Packages: +247 (100% downloaded)
+↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓
+
+✓ Lockfile passes supply-chain policies
+✓ 4 dependencies were built: @parcel/watcher@2.6.0, esbuild@0.28.2, lmdb@3.5.9 and 1 more
+· Lockfile is up to date, resolution step is skipped
+
+Done in 13.6s using pnpm v12.28.0
+@@ install OK
+$ ng build
+❯ Building...
+✔ Building...
+Initial chunk files | Names         |  Raw size | Estimated transfer size
+main-6JQZ6BPH.js    | main          | 174.25 kB |                48.22 kB
+styles-6C5YG6W6.css | styles        |   3.28 kB |               956 bytes
+
+                    | Initial total | 177.53 kB |                49.17 kB
+
+Application bundle generation complete. [4.526 seconds] - 2026-12-11T09:22:59.040Z
+
+Output location: /tmp/app/dist/kaigi-checkin
+
+@@ build OK
+$ vitest run
+
+[1m[30m[46m RUN [49m[39m[22m [36mv5.1.2 [39m[90m/tmp/app[39m
+
+ [32m✓[39m src/app/domain/engine.spec.ts [2m([22m[2m21 tests[22m[2m)[22m[32m 27[2mms[22m[39m
+
+[2m Test Files [22m [1m[32m1 passed[39m[22m[90m (1)[39m
+[2m      Tests [22m [1m[32m21 passed[39m[22m[90m (21)[39m
+[2m   Start at [22m 09:22:59
+[2m   Duration [22m 253ms[2m (transform 72%, tests 18%, import 9%, worker 2%)[22m
+
+@@ test OK

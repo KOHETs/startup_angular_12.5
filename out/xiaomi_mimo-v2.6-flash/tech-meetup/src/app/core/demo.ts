@@ -1,0 +1,242 @@
+import {
+  AppState,
+  STATE_SCHEMA,
+  Slot,
+  SlotId,
+} from './model';
+
+const SLOT_DEFS: Array<Omit<Slot, 'capacity'> & { capacity: number }> = [
+  {
+    id: 'onsite',
+    label: '現地一般枠',
+    kind: 'event',
+    capacity: 2,
+    mode: 'first-come',
+    seed: 'demo-seed-2026',
+    lotteryPublished: false,
+    publishedHash: null,
+    closed: false,
+    closedReason: null,
+    cancelled: false,
+  },
+  {
+    id: 'online',
+    label: 'オンライン枠',
+    kind: 'event',
+    capacity: 2,
+    mode: 'first-come',
+    seed: 'demo-seed-online',
+    lotteryPublished: false,
+    publishedHash: null,
+    closed: false,
+    closedReason: null,
+    cancelled: false,
+  },
+  {
+    id: 'speaker',
+    label: '登壇者・スタッフ枠（確保枠）',
+    kind: 'reserved',
+    capacity: 1,
+    mode: 'first-come',
+    seed: 'demo-seed-speaker',
+    lotteryPublished: false,
+    publishedHash: null,
+    closed: false,
+    closedReason: null,
+    cancelled: false,
+  },
+  {
+    id: 'handson-x',
+    label: 'ハンズオンX',
+    kind: 'handson',
+    capacity: 1,
+    mode: 'first-come',
+    seed: 'demo-seed-x',
+    lotteryPublished: false,
+    publishedHash: null,
+    closed: false,
+    closedReason: null,
+    cancelled: false,
+  },
+  {
+    id: 'handson-y',
+    label: 'ハンズオンY',
+    kind: 'handson',
+    capacity: 1,
+    mode: 'first-come',
+    seed: 'demo-seed-y',
+    lotteryPublished: false,
+    publishedHash: null,
+    closed: false,
+    closedReason: null,
+    cancelled: false,
+  },
+  {
+    id: 'dayof',
+    label: '当日受付枠',
+    kind: 'dayof',
+    capacity: 0,
+    mode: 'first-come',
+    seed: 'demo-seed-dayof',
+    lotteryPublished: false,
+    publishedHash: null,
+    closed: false,
+    closedReason: null,
+    cancelled: false,
+  },
+];
+
+/**
+ * 全作品共通のデモデータ。
+ * 初期時刻 18:00 / 募集締切 19:00 / 受付開始 19:10 / 当日枠開放 19:30
+ * 現地一般: 定員2（A・B確定、C・D待ち） 確保枠: 定員1（未使用）
+ * オンライン: 定員2（E確定） X: A確定 Y: B確定 / F〜H 未申込
+ * BとDは同姓同名（受付の名前検索で番号選択を試せる）。
+ */
+export function createInitialState(): AppState {
+  const persons: AppState['persons'] = [
+    { id: 'pA', code: 'A', name: '山田 太郎', role: 'participant' },
+    { id: 'pB', code: 'B', name: '佐藤 一郎', role: 'participant' },
+    { id: 'pC', code: 'C', name: '鈴木 次郎', role: 'participant' },
+    { id: 'pD', code: 'D', name: '佐藤 一郎', role: 'participant' },
+    { id: 'pE', code: 'E', name: '伊藤 三郎', role: 'participant' },
+    { id: 'pF', code: 'F', name: '中村 四郎', role: 'participant' },
+    { id: 'pG', code: 'G', name: '渡辺 五郎', role: 'participant' },
+    { id: 'pH', code: 'H', name: '山口 六郎', role: 'participant' },
+    { id: 'sS1', code: 'S1', name: '運営 一号', role: 'staff' },
+    { id: 'sS2', code: 'S2', name: '運営 二号', role: 'staff' },
+  ];
+
+  let appNo = 0;
+  const nextAppNo = (): number => ++appNo;
+  let admissionSeq = 0;
+
+  const admission = (
+    personId: string,
+    slotId: SlotId,
+    state: 'confirmed' | 'waiting',
+    withAppNo: boolean,
+  ): AppState['admissions'][number] => ({
+    id: `ad${++admissionSeq}`,
+    personId,
+    slotId,
+    appNo: withAppNo ? nextAppNo() : null,
+    state,
+    seq: admissionSeq,
+    lotteryRank: null,
+    offerId: null,
+    createdAt: 1020,
+    checkedInAt: null,
+    reason: null,
+  });
+
+  const admissions: AppState['admissions'] = [
+    admission('pA', 'onsite', 'confirmed', true),
+    admission('pB', 'onsite', 'confirmed', true),
+    admission('pC', 'onsite', 'waiting', true),
+    admission('pD', 'onsite', 'waiting', true),
+    admission('pE', 'online', 'confirmed', true),
+    admission('pA', 'handson-x', 'confirmed', false),
+    admission('pB', 'handson-y', 'confirmed', false),
+  ];
+
+  return {
+    schema: STATE_SCHEMA,
+    version: 1,
+    now: 18 * 60,
+    activeRoleId: 'pA',
+    settings: {
+      recruitmentStart: 17 * 60,
+      recruitmentEnd: 19 * 60,
+      checkinStart: 19 * 60 + 10,
+      dayofOpen: 19 * 60 + 30,
+    },
+    persons,
+    slots: SLOT_DEFS.map((s) => ({ ...s })),
+    admissions,
+    offers: [],
+    notifications: [
+      {
+        id: 'n-init-1',
+        personId: 'pA',
+        type: 'confirmed',
+        title: '現地一般枠が確定しました',
+        body: '申込番号 #0001 で現地一般枠が確定しています。当日は受付開始(19:10)以降にチェックインしてください。',
+        at: 1020,
+        read: false,
+        responded: false,
+        dedupeKey: 'init:pa-onsite',
+      },
+      {
+        id: 'n-init-2',
+        personId: 'pA',
+        type: 'handson',
+        title: 'ハンズオンXが確定しました',
+        body: 'ハンズオンX（定員1）が確定しています。',
+        at: 1020,
+        read: false,
+        responded: false,
+        dedupeKey: 'init:pa-x',
+      },
+      {
+        id: 'n-init-3',
+        personId: 'pB',
+        type: 'confirmed',
+        title: '現地一般枠が確定しました',
+        body: '申込番号 #0002 で現地一般枠が確定しています。',
+        at: 1020,
+        read: false,
+        responded: false,
+        dedupeKey: 'init:pb-onsite',
+      },
+      {
+        id: 'n-init-4',
+        personId: 'pC',
+        type: 'system',
+        title: '現地一般枠に待ち登録しています',
+        body: '空席が生じたら繰り上げ案内（10分以内に回答）をお送りします。',
+        at: 1020,
+        read: false,
+        responded: false,
+        dedupeKey: 'init:pc-waiting',
+      },
+      {
+        id: 'n-init-5',
+        personId: 'pE',
+        type: 'confirmed',
+        title: 'オンライン枠が確定しました',
+        body: '申込番号 #0005 でオンライン枠が確定しています。',
+        at: 1020,
+        read: false,
+        responded: false,
+        dedupeKey: 'init:pe-online',
+      },
+    ],
+    history: [
+      {
+        id: 'h-init-1',
+        opId: 'op-init',
+        ver: 1,
+        at: 1020,
+        actorId: 'system',
+        text: 'デモデータを初期化（現地 定員2: A・B確定 / C・D待ち、オンライン: E確定、X: A、Y: B）',
+        slotId: null,
+        personId: null,
+      },
+    ],
+    announcements: [],
+    lotteryPreviews: [],
+    venuePreviews: [],
+    counters: {
+      appNo,
+      admission: admissionSeq,
+      offer: 0,
+      notif: 5,
+      history: 1,
+      op: 1,
+      lotteryPreview: 0,
+      venuePreview: 0,
+      announcement: 0,
+    },
+  };
+}

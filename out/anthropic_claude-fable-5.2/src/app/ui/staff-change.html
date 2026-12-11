@@ -1,0 +1,125 @@
+<section class="card" data-testid="schedule">
+  <h3>日程</h3>
+  <div class="row wrap">
+    <label>募集開始 <input #o type="text" class="time" [value]="schedule().openAt" /></label>
+    <label>募集締切 <input #c type="text" class="time" [value]="schedule().closeAt" /></label>
+    <label>受付開始 <input #k type="text" class="time" [value]="schedule().checkinAt" /></label>
+    <label
+      >当日枠の開放可能時刻 <input #w type="text" class="time" [value]="schedule().walkinAt"
+    /></label>
+    <button type="button" class="btn" (click)="saveSchedule(o.value, c.value, k.value, w.value)">
+      日程を保存
+    </button>
+    <app-code fn="setSchedule" />
+  </div>
+  @if (scheduleError()) {
+    <p class="why">{{ scheduleError() }}</p>
+  }
+  <p class="muted">
+    すでに過ぎた時刻は変更できません。今できる操作は画面上部に表示しています。<app-code
+      fn="phases"
+    />
+  </p>
+</section>
+
+<section class="card" data-testid="notice">
+  <h3>会場変更のお知らせ</h3>
+  <div class="stack">
+    <label
+      >新しい会場
+      <input #venue type="text" [value]="draft().venue" placeholder="例: 新宿カンファレンスルームB"
+    /></label>
+    <label
+      >参加者へのメッセージ
+      <textarea #msg rows="2" [value]="draft().message" placeholder="例: 入口は2階です"></textarea>
+    </label>
+    <div class="row">
+      <button type="button" class="btn" (click)="saveDraft(venue.value, msg.value)">
+        下書きを保存
+      </button>
+      <app-code fn="saveNoticeDraft" />
+    </div>
+  </div>
+
+  @if (draft().rev > 0) {
+    <div class="sub" data-testid="notice-preview">
+      <p>
+        <strong>プレビュー(下書き 第{{ draft().rev }}版)</strong> — 参加者にはこう見えます
+      </p>
+      <p class="banner info">
+        <strong>会場変更:</strong> {{ draft().venue }}<br />{{
+          draft().message || '詳細は参加者画面のお知らせをご確認ください。'
+        }}
+      </p>
+      <p>
+        <span class="k">通知対象({{ targets().length }}人)</span> {{ targets().join('、') || '—' }}
+        <app-code fn="noticeTargets" />
+      </p>
+      <div class="row">
+        <button type="button" class="btn primary" (click)="publishNotice()">
+          第{{ draft().rev }}版を公開して通知
+        </button>
+        @if (draftPublished()) {
+          <span class="chip ok">公開済み(もう一度押しても通知は重複しません)</span>
+        }
+        <app-code fn="publishNotice" />
+      </div>
+    </div>
+  }
+  @for (n of notices(); track n.rev) {
+    <p class="muted">{{ hhmm(n.at) }} 公開 第{{ n.rev }}版: {{ n.venue }}</p>
+  }
+</section>
+
+<section class="card" data-testid="online-only">
+  <h3>現地開催を取りやめてオンラインのみにする</h3>
+  @if (onlineOnly(); as oo) {
+    <p class="banner bad">{{ hhmm(oo.at) }} に切り替え済みです(理由: {{ oo.reason }})。</p>
+  } @else {
+    @if (onlineBlock(); as b) {
+      <p class="why">今はできません: {{ b }}</p>
+    }
+    <div class="row">
+      <button type="button" class="btn" [disabled]="!!onlineBlock()" (click)="previewImpact()">
+        影響をプレビュー
+      </button>
+      <app-code fn="onlineOnlyImpact" />
+    </div>
+    @if (impact(); as shown) {
+      <div class="sub" data-testid="impact">
+        @if (shown.changed) {
+          <p class="banner warn">
+            プレビュー後に対象が変わったため、確定していません。下が最新の対象です。確認して、もう一度確定してください。
+          </p>
+        }
+        <p>
+          <strong>{{ shown.shownAt }} 時点の影響</strong>(確定はこの一覧に対して行われます)
+        </p>
+        <dl class="impact">
+          @for (g of impactGroups(); track g.label) {
+            <div>
+              <dt>{{ g.label }}({{ g.list.length }})</dt>
+              <dd>{{ g.list.join('、') || '—' }}</dd>
+            </div>
+          }
+        </dl>
+        <p class="muted">
+          既存のオンライン確定者と待ち順は変わりません。現地の対象者にオンライン枠を自動で割り当てることもしません。
+        </p>
+        <div class="row">
+          <input
+            #why
+            type="text"
+            placeholder="切り替えの理由(履歴と通知に残ります)"
+            aria-label="切り替えの理由"
+          />
+          <button type="button" class="btn danger" (click)="confirmOnlineOnly(why.value)">
+            この内容で確定
+          </button>
+          <button type="button" class="link" (click)="impact.set(null)">やめる</button>
+          <app-code fn="confirmOnlineOnly" />
+        </div>
+      </div>
+    }
+  }
+</section>

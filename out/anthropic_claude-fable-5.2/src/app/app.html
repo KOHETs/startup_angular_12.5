@@ -1,0 +1,71 @@
+<header class="top">
+  <div class="brand">
+    <p class="eyebrow">技術勉強会 募集・受付デスク(デモ)</p>
+    <h1>{{ s().title }}</h1>
+    <p class="venue">
+      会場: {{ s().venue }}
+      @if (s().onlineOnly; as oo) {
+        <span class="chip danger">オンラインのみ({{ oo.reason }})</span>
+      }
+    </p>
+  </div>
+
+  <div class="clock" aria-label="デモ時刻">
+    <span class="label">デモ時刻</span>
+    <strong data-testid="clock">{{ now() }}</strong>
+    <div class="row">
+      <button type="button" class="btn" (click)="advance(1)">+1分</button>
+      <button type="button" class="btn" (click)="advance(10)">+10分</button>
+      <button type="button" class="btn" (click)="advance(30)">+30分</button>
+    </div>
+    <app-code fn="advanceTime" />
+    @if (lastAdvance()) {
+      <p class="note" data-testid="advance-log">{{ lastAdvance() }}</p>
+    }
+  </div>
+
+  <div class="demo">
+    <span class="label">デモデータ</span>
+    <select #sc [value]="scenario()" (change)="pickScenario(sc.value)" aria-label="シナリオ">
+      @for (x of scenarios; track x.id) {
+        <option [value]="x.id" [selected]="x.id === scenario()" [title]="x.hint">
+          {{ x.label }}
+        </option>
+      }
+    </select>
+    <button type="button" class="btn danger" (click)="reset()">初期状態に戻す</button>
+    <label class="check">
+      <input type="checkbox" [checked]="showCode()" (change)="showCode.set(!showCode())" />
+      コード参照を表示
+    </label>
+  </div>
+</header>
+
+<section class="phases" aria-label="今できる操作">
+  @for (p of phases(); track p.label) {
+    <article class="phase" [class]="p.state">
+      <h2>
+        {{ p.label }}
+        <span class="chip" [class]="p.state">{{
+          p.state === 'before' ? 'これから' : p.state === 'active' ? '今できる' : '終了'
+        }}</span>
+      </h2>
+      <p class="time">{{ p.time }}</p>
+      <p>{{ p.can }}</p>
+    </article>
+  }
+</section>
+
+<p class="guide">
+  2つのパネルは同じイベントを操作します(別タブで開いても同じ状態を共有します)。
+  「この画面を止める」を押すとそのパネルだけ古い画面のままになり、古い画面からの承諾・開催変更・欠席扱いを試せます。
+  操作は確定時に必ず最新状態で判定されます。
+  <app-code fn="execute" />
+</p>
+
+<main class="panels">
+  @for (g of [generation()]; track g) {
+    <app-panel [index]="1" initialActor="A" />
+    <app-panel [index]="2" initialActor="S1" />
+  }
+</main>

@@ -1,0 +1,40 @@
+<div class="panel" [class.stale]="ctx.isStale()">
+  <header class="panel-head">
+    <strong>{{ title() }}</strong>
+    <label>操作する人
+      <select #sel [value]="viewer()" (change)="setViewer(sel.value)" [attr.aria-label]="title() + ' の操作者'">
+        <optgroup label="参加者">
+          @for (p of people; track p.id) { <option [value]="p.id" [selected]="p.id === viewer()">{{ p.id }} {{ p.name }}</option> }
+        </optgroup>
+        <optgroup label="運営">
+          @for (st of staff; track st.id) { <option [value]="st.id" [selected]="st.id === viewer()">{{ st.name }}</option> }
+        </optgroup>
+      </select>
+    </label>
+    <label class="freeze">
+      <input type="checkbox" [checked]="frozen() !== null" (change)="toggleFreeze()" />
+      この画面を固定（古い画面を再現）
+    </label>
+    @if (frozen(); as f) {
+      <span class="chip" [class.warn]="ctx.isStale()">固定中 rev {{ f.rev }} / 最新 rev {{ store.state().rev }}</span>
+      <button type="button" class="mini" (click)="refresh()">最新化</button>
+    }
+  </header>
+
+  @if (ctx.feedback(); as fb) {
+    <div class="feedback" [class.err]="fb.kind === 'error'" role="status">
+      <div>{{ fb.text }}</div>
+      @if (fb.changes.length) {
+        <div class="muted">この画面を開いた後に変わったこと:</div>
+        <ul>@for (c of fb.changes; track $index) { <li>{{ c }}</li> }</ul>
+      }
+      <button type="button" class="link" (click)="ctx.feedback.set(null)">閉じる</button>
+    </div>
+  }
+
+  @if (isStaffViewer()) {
+    <app-staff-view [ctx]="ctx" [staff]="viewer()" />
+  } @else {
+    <app-participant-view [ctx]="ctx" [person]="person()" />
+  }
+</div>

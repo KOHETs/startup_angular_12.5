@@ -1,0 +1,204 @@
+@if (message(); as msg) {
+  <div class="flash" [class.flash-ok]="msg.ok" [class.flash-error]="!msg.ok">
+    {{ msg.message }}
+  </div>
+}
+
+@if (me().role !== 'staff') {
+  <div class="flash flash-warn">
+    現在は参加者 {{ me().label }} として操作しています。受付は運営1/運営2に切り替えてください。
+  </div>
+}
+
+<section class="card">
+  <div class="card-head">
+    <div>
+      <h2>当日受付</h2>
+      <p class="muted">申込番号または名前で現地確定者を検索します。同姓同名は申込番号で選べます。</p>
+    </div>
+    <span class="badge" [class.badge-confirmed]="checkInOpen()" [class.badge-ended]="!checkInOpen()">
+      {{ checkInOpen() ? '受付中' : '受付開始前' }} / {{ store.nowLabel() }}
+    </span>
+  </div>
+
+  <div class="form-row">
+    <label class="grow">検索（申込番号 / 名前）
+      <input type="text" placeholder="例: V-1001 / 渡辺" [value]="query()" (input)="setText(query, $event)" />
+    </label>
+    <button class="btn" (click)="downloadCsv()">現地確定者CSV出力</button>
+  </div>
+  @if (!checkInOpen()) {
+    <p class="text-warn small">受付開始は {{ store.format(event().checkInStart) }} です。受付開始前はチェックインできません。</p>
+  }
+  @if (duplicateName()) {
+    <p class="small text-warn">同じ名前の現地確定者が複数います。申込番号で対象を選んでください。</p>
+  }
+
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>申込番号</th>
+          <th>名前</th>
+          <th>枠</th>
+          <th>受付状態</th>
+          <th>操作</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (reg of results(); track reg.id) {
+          <tr>
+            <td class="mono">{{ reg.id }}</td>
+            <td>{{ name(reg.userId) }}</td>
+            <td>{{ routeLabel(reg) }}</td>
+            <td>
+              <span class="badge" [class.badge-confirmed]="reg.checkedIn && !reg.noShow"
+                [class.badge-ended]="reg.noShow"
+                [class.badge-waiting]="!reg.checkedIn && !reg.noShow">
+                {{ stateLabel(reg) }}
+              </span>
+            </td>
+            <td>
+              <div class="button-row button-row-tight">
+                @if (!reg.checkedIn && !reg.noShow) {
+                  <button class="btn btn-small btn-primary" [disabled]="!checkInOpen()" (click)="checkIn(reg)">
+                    受付
+                  </button>
+                }
+                @if (reg.checkedIn) {
+                  <button class="btn btn-small" (click)="openUndo(reg)">受付取消</button>
+                }
+                @if (!reg.checkedIn && !reg.noShow && reg.routeId === 'venue_general' && daySlotOpen()) {
+                  <button class="btn btn-small btn-danger" (click)="openNoShow(reg)">欠席扱い</button>
+                }
+              </div>
+            </td>
+          </tr>
+        } @empty {
+          <tr><td colspan="5" class="muted">該当する現地確定者がいません。</td></tr>
+        }
+      </tbody>
+    </table>
+  </div>
+  <p class="muted small">二重に受付しても人数は増えません。オンライン・待ち・回答待ち・キャンセル済みの人は受付できません。CSVは検索条件に関係なく現地確定者全員を出力します。</p>
+  <app-code-ref file="src/app/core/engine.ts" symbol="searchVenue() / checkIn() / exportVenueCsv()" />
+</section>
+
+@if (noShowDraft(); as draft) {
+  <section class="card card-danger-zone">
+    <div class="card-head">
+      <div>
+        <h3>欠席扱いの確認</h3>
+        <p class="muted">{{ draft.name }} さん（{{ draft.registrationId }}）を欠席扱いにします。</p>
+      </div>
+      <span class="badge badge-warn">確認画面</span>
+    </div>
+    <p class="small">
+      この確認画面を開いた時点の受付状態: <strong>{{ draft.expectedCheckedIn ? '受付済み' : '未受付' }}</strong>。
+      別のスタッフが受付した場合は、確定時に競合として拒否されます。
+    </p>
+    <label>欠席理由
+      <input type="text" [value]="draft.reason" (input)="setNoShowReason($any($event.target).value)" />
+    </label>
+    <div class="button-row">
+      <button class="btn btn-danger" (click)="confirmNoShow()">欠席扱いを確定</button>
+      <button class="btn" (click)="noShowDraft.set(null)">戻る</button>
+    </div>
+    <p class="muted small">空席は当日受付枠に回り、募集時の待ち列は再開しません。受付済み・登壇者スタッフ・既に欠席扱いの人は対象外です。</p>
+    <app-code-ref file="src/app/core/engine.ts" symbol="markNoShow()" />
+  </section>
+}
+
+@if (undoDraft(); as draft) {
+  <section class="card">
+    <div class="card-head">
+      <div>
+        <h3>受付取消</h3>
+        <p class="muted">{{ draft.name }} さん（{{ draft.registrationId }}）の受付を取り消します。</p>
+      </div>
+    </div>
+    <label>取消理由
+      <input type="text" [value]="draft.reason" (input)="setUndoReason($any($event.target).value)" />
+    </label>
+    <div class="button-row">
+      <button class="btn btn-danger" (click)="confirmUndo()">取り消す</button>
+      <button class="btn" (click)="undoDraft.set(null)">戻る</button>
+    </div>
+    <app-code-ref file="src/app/core/engine.ts" symbol="undoCheckIn()" />
+  </section>
+}
+
+<section class="card">
+  <div class="card-head">
+    <div>
+      <h3>一括受付</h3>
+      <p class="muted">申込番号を1行に1件貼り付けます。プレビュー後、実行時にも最新状態で再判定します。</p>
+    </div>
+  </div>
+  <label>申込番号（複数行）
+    <textarea rows="5" [value]="bulkText()" (input)="setBulkText($any($event.target).value)"></textarea>
+  </label>
+  <div class="button-row">
+    <button class="btn" (click)="previewBulk()">プレビュー</button>
+    <button class="btn btn-primary" (click)="executeBulk()">一括受付を実行</button>
+  </div>
+  @if (bulkRows(); as rows) {
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th>入力</th><th>申込番号</th><th>名前</th><th>判定</th><th>理由</th></tr>
+        </thead>
+        <tbody>
+          @for (row of rows; track row.line) {
+            <tr>
+              <td class="mono">{{ row.line }}</td>
+              <td class="mono">{{ row.registrationId ?? '—' }}</td>
+              <td>{{ row.name ?? '—' }}</td>
+              <td><span class="badge" [class]="'badge ' + bulkClass(row.status)">{{ bulkLabel(row) }}</span></td>
+              <td class="small muted">{{ row.reason ?? '—' }}</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+    @if (bulkExecuted()) {
+      <p class="small text-ok">実行結果です。同じ入力でもう一度実行すると、最新状態で「受付済み」と再判定されます。</p>
+    }
+  }
+  <app-code-ref file="src/app/core/engine.ts" symbol="previewBulkCheckIn() / bulkCheckIn()" />
+</section>
+
+<section class="card">
+  <div class="card-head">
+    <div>
+      <h3>当日受付枠</h3>
+      <p class="muted">当日枠の開放可能時刻以降、未受付の一般参加者を欠席扱いにして空席を当日参加者へ回せます。</p>
+    </div>
+    <span class="badge" [class.badge-confirmed]="daySlotOpen()" [class.badge-ended]="!daySlotOpen()">
+      {{ daySlotOpen() ? '開放済み' : '開放前' }} / {{ store.format(event().daySlotRelease) }}
+    </span>
+  </div>
+  <div class="metric-row">
+    <div class="metric"><span>欠席扱い</span><strong>{{ daySummary().noShowCount }}</strong></div>
+    <div class="metric"><span>当日利用</span><strong>{{ daySummary().used }}</strong></div>
+    <div class="metric"><span>残り</span><strong>{{ daySummary().available }}</strong></div>
+  </div>
+  @if (!daySlotOpen()) {
+    <p class="text-warn small">当日枠の開放可能時刻（{{ store.format(event().daySlotRelease) }}）前は欠席扱い・当日受付できません。</p>
+  }
+  <div class="form-row">
+    <label class="grow">当日参加者の名前
+      <input type="text" [value]="walkInName()" (input)="setText(walkInName, $event)" />
+    </label>
+    <button class="btn btn-primary" [disabled]="!daySlotOpen()" (click)="addWalkIn()">当日枠で確定・受付</button>
+  </div>
+  @if (dayOfList().length) {
+    <ul class="plain-list">
+      @for (entry of dayOfList(); track entry.id) {
+        <li><span class="mono">{{ entry.id }}</span> {{ entry.name }} — 受付済み（{{ store.format(entry.createdAt) }}）</li>
+      }
+    </ul>
+  }
+  <p class="muted small">欠席扱いにした席は当日受付枠に回り、募集時の待ち列は再開しません。当日枠に別の人を入れた後、元の参加者が遅れて来ても定員を超えて復活できません。</p>
+  <app-code-ref file="src/app/core/engine.ts" symbol="markNoShow() / addDayOfWalkIn() / dayOfSummary()" />
+</section>

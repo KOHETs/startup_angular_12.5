@@ -1,0 +1,93 @@
+@let currentActor = actor();
+<div class="shell">
+  <aside class="sidebar" aria-label="デモ操作">
+    <div class="brand"><span class="brand-mark" aria-hidden="true">⌘</span><span>Meetup Desk<small>イベント運営デモ</small></span></div>
+
+    <section class="sidebar-group">
+      <h2>操作する人</h2>
+      <div class="role-switch" aria-label="役割切り替え">
+        <button [class.selected]="!isStaff(actor())" [attr.aria-pressed]="!isStaff(actor())" (click)="selectActor('A')">参加者</button>
+        <button [class.selected]="isStaff(actor())" [attr.aria-pressed]="isStaff(actor())" (click)="selectActor('staff1')">運営</button>
+      </div>
+      @if (isStaff(actor())) {
+        <div class="actor-grid staff-actors">
+          <button [class.selected]="actor() === 'staff1'" [attr.aria-pressed]="actor() === 'staff1'" (click)="selectActor('staff1')">スタッフ1</button>
+          <button [class.selected]="actor() === 'staff2'" [attr.aria-pressed]="actor() === 'staff2'" (click)="selectActor('staff2')">スタッフ2</button>
+        </div>
+      } @else {
+        <div class="actor-grid" aria-label="参加者の切り替え">
+          @for (person of persons; track person) {
+            <button [class.selected]="actor() === person" [attr.aria-pressed]="actor() === person"
+              [title]="people[person]" (click)="selectActor(person)">{{ person }}</button>
+          }
+        </div>
+      }
+    </section>
+
+    @if (isStaff(actor())) {
+      <nav class="side-nav" aria-label="運営メニュー">
+        @for (item of nav; track item.id) {
+          <button class="nav-item" [class.selected]="view() === item.id"
+            [attr.aria-current]="view() === item.id ? 'page' : null" (click)="view.set(item.id)">
+            <span aria-hidden="true">{{ item.icon }}</span>{{ item.label }}
+          </button>
+        }
+      </nav>
+    }
+
+    <section class="sidebar-group clock-panel">
+      <h2><span aria-hidden="true">◷</span> デモ時計</h2>
+      <div class="time">{{ clock(state().time) }}</div>
+      <div class="clock-buttons" aria-label="時刻を進める">
+        @for (step of clockSteps; track step) { <button (click)="advance(step)">+{{ step }}分</button> }
+      </div>
+      <ol class="timeline">
+        <li [class.reached]="state().time >= state().openAt"><time>{{ clock(state().openAt) }}</time> 募集開始</li>
+        <li [class.reached]="state().time >= state().closeAt"><time>{{ clock(state().closeAt) }}</time> 募集締切</li>
+        <li [class.reached]="state().time >= state().checkAt"><time>{{ clock(state().checkAt) }}</time> 受付開始</li>
+        <li [class.reached]="state().time >= state().walkAt"><time>{{ clock(state().walkAt) }}</time> 当日枠開放可</li>
+      </ol>
+    </section>
+    <details class="demo-tools">
+      <summary>デモデータ・別タブ</summary>
+      @for (scenario of scenarios; track scenario) {
+        <button (click)="pendingReset.set(scenario)">{{ scenarioLabels[scenario] }}</button>
+      }
+      <a [href]="actor() === 'staff2' ? '?actor=staff1' : '?actor=staff2'" target="_blank" rel="noopener">別タブで{{ actor() === 'staff2' ? 'スタッフ1' : 'スタッフ2' }}を開く ↗</a>
+      <p>別タブでも同じデモデータを使います。</p>
+    </details>
+  </aside>
+
+  <main id="main">
+    <header class="topbar">
+      <div><span class="topbar-product">イベント</span><span class="breadcrumb" aria-hidden="true">/</span>
+        <strong>{{ isStaff(actor()) ? '運営コンソール' : '参加者ポータル' }}</strong></div>
+      <span class="identity"><span aria-hidden="true">{{ isStaff(actor()) ? '運' : actor() }}</span>{{ actorLabel(actor()) }}</span>
+    </header>
+
+    <div class="content">
+      <header class="hero">
+        <div class="hero-decoration" aria-hidden="true"><span></span><span></span><span></span></div>
+        <div class="hero-body">
+          <span class="phase"><i aria-hidden="true"></i>{{ phase() }}</span>
+          <h1>Frontend Meetup</h1>
+          <p>フロントエンド技術勉強会</p>
+          <div class="hero-meta"><span>◷ 募集締切 {{ clock(state().closeAt) }}</span><span>{{ state().onlineOnly ? '◎ オンラインのみ' : '⌖ ' + state().venue }}</span></div>
+        </div>
+      </header>
+      <p class="sr-only" role="status">{{ feedback() }}</p>
+      @if (pendingReset(); as scenario) {
+        <section class="feedback warning" aria-label="デモデータの切り替え">
+          <p>現在の申込・通知・履歴を初期データで置き換えます。</p>
+          <div class="actions"><button class="danger" (click)="reset(scenario)">{{ scenarioLabels[scenario] }}</button>
+            <button (click)="pendingReset.set(null)">閉じる</button></div>
+        </section>
+      }
+      @if (isStaff(currentActor)) {
+        <app-staff-panel [actor]="currentActor" [view]="view()" />
+      } @else {
+        <app-participant-panel [person]="currentActor" />
+      }
+    </div>
+  </main>
+</div>

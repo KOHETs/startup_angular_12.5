@@ -1,0 +1,15 @@
+# The user's global pnpm config holds back packages younger than 3 days (minimumReleaseAge).
+# The user chose the latest Angular (framework 22.3.3 / CLI+build 22.3.1, published 2026-12-09),
+# so only Angular-owned packages are exempted; every other dependency still goes through the gate.
+minimumReleaseAgeExclude:
+  - '@angular/*'
+  - '@angular-devkit/*'
+  - '@schematics/angular'
+
+# Lifecycle scripts stay disabled (matches the user's ignore-scripts policy). These packages work
+# from their prebuilt optional binaries, so the scripts are denied explicitly instead of approved.
+allowBuilds:
+  '@parcel/watcher': false
+  esbuild: false
+  lmdb: false
+  msgpackr-extract: false

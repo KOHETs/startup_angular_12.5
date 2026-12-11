@@ -1,0 +1,26 @@
+# One OpenRouter model id per line. Lines starting with # are ignored.
+# OpenRouter weekly-usage top 30 (openrouter.ai/models?order=top-weekly, 2026-12-11), filtered to
+# output <= $1/M, one model per family (higher rank wins), typesafe/jev-* excluded.
+# rank / price in,out per 1M tokens
+# 1  $0.04 / $0.25
+deepseek/deepseek-v4.1-flash-1017
+# 2  $0.10 / $0.34
+z-ai/glm-5.3-flash
+# 5  $0.10 / $0.50
+openai/gpt-6-luna
+# 6  $0.07 / $0.28
+tencent/hy4-flash
+# 8  free
+meta/muse-ember-1.1:free
+# 9  $0.15 / $0.60
+minimax/minimax-m3.1-flash
+# 10 free
+nvidia/nemotron-3-ultra-550b-a55b:free
+# 12 $0.10 / $0.50
+anthropic/claude-haiku-5.5
+# 21 $0.01 / $0.04
+upstage/solar-mini-4-5
+# 24 $0.14 / $0.28
+xiaomi/mimo-v2.6-flash
+# 26 $0.83 / $4.13 (added: cheapest Gemini in top 30)
+google/gemini-3.8-flash

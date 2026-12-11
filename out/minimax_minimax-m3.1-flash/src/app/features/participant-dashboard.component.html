@@ -1,0 +1,199 @@
+<section class="dashboard participant-dashboard">
+  <div class="section-heading">
+    <div>
+      <p class="eyebrow">参加者画面</p>
+      <h2>{{ participant?.name }} さんの申込・通知</h2>
+    </div>
+    <span class="phase-badge">{{ store.phase() }}</span>
+  </div>
+
+  @if (message()) {
+    <div class="notice" [class.notice-error]="messageTone() === 'error'">{{ message() }}</div>
+  }
+
+  <div class="participant-grid">
+    <article class="panel">
+      <div class="panel-title">
+        <h3>開催情報</h3>
+        <span class="muted">{{ store.state().settings.localMode === 'online-only' ? 'オンラインのみ' : '現地 + オンライン' }}</span>
+      </div>
+      <div class="summary-card">
+        <strong>{{ store.state().settings.venue }}</strong>
+        <span>{{ store.state().settings.date }}</span>
+        <span>受付開始: {{ store.formatTime(store.state().settings.checkInStart) }}</span>
+        @if (store.state().settings.localMode === 'online-only') {
+          <span class="danger-text">現地開催は中止されています。対象者は募集締切前ならオンラインへ申し込めます。</span>
+        }
+      </div>
+    </article>
+
+    <article class="panel">
+      <div class="panel-title">
+        <h3>イベント本体</h3>
+        <span class="muted">申込番号 {{ eventApplication?.code ?? '未申込' }}</span>
+      </div>
+
+      @if (eventApplication; as application) {
+        <div class="summary-card">
+          <strong>{{ store.trackLabel(application.trackId) }}</strong>
+          <span class="status status-{{ application.status }}">{{ applicationStatus(application) }}</span>
+          <span>申込番号: {{ application.code }}</span>
+          @if (application.lotteryRank) {
+            <span>抽選順位: {{ application.lotteryRank }}</span>
+          }
+          @if (application.checkedIn) {
+            <span class="success-text">当日受付済み</span>
+          }
+        </div>
+
+        @if (application.status === 'confirmed') {
+          <div class="action-row">
+            <label for="participant-target-track">参加方法を変更</label>
+            <select id="participant-target-track" [(ngModel)]="targetTrack">
+              <option value="local-general">現地一般枠</option>
+              <option value="online">オンライン枠</option>
+            </select>
+            <button type="button" class="secondary" (click)="changeParticipation()">変更する</button>
+          </div>
+          <p class="hint">変更先に空きがない場合、または待っている人を追い越す場合は元の申込を維持します。</p>
+        }
+
+        @if (application.status !== 'cancelled' && application.status !== 'absent') {
+          <button type="button" class="danger-outline" (click)="cancel(application)">この申込をキャンセル</button>
+        }
+      } @else {
+        <p>まだイベント本体への申込はありません。</p>
+        <div class="action-grid">
+          <button type="button" (click)="apply('local-general')" [disabled]="!canApply">
+            現地一般枠に申込
+          </button>
+          <button type="button" class="secondary" (click)="apply('online')" [disabled]="!canApply">
+            オンライン枠に申込
+          </button>
+        </div>
+        @if (store.state().localAllocation === 'lottery') {
+          <p class="hint">現地一般枠は抽選方式です。申込后会席数ではなく抽選結果で確定します。</p>
+        }
+        <p class="hint">現地・オンライン・招待など、イベント本体の有効な申込は同時に1件までです。</p>
+      }
+
+      @if (myEventApplications.length > 1 || (myEventApplications.length === 1 && !eventApplication)) {
+        <h4 class="history-subheading">イベント本体の申込履歴</h4>
+        @for (application of myEventApplications; track application.id) {
+          <div class="summary-card compact">
+            <div>
+              <strong>{{ store.trackLabel(application.trackId) }}</strong>
+              <span>{{ application.code }}</span>
+            </div>
+            <span class="status status-{{ application.status }}">{{ applicationStatus(application) }}</span>
+          </div>
+        }
+      }
+    </article>
+
+    <article class="panel">
+      <div class="panel-title">
+        <h3>案内への回答</h3>
+        <span class="muted">回答期限は {{ store.formatTime(store.state().settings.recruitmentDeadline) }}</span>
+      </div>
+      @if (myOffers.length === 0) {
+        <p class="empty-state">回答できる案内はありません。</p>
+      }
+      @for (offer of myOffers; track offer.id) {
+        <div class="offer-card">
+          <div>
+            <strong>{{ store.trackLabel(offer.trackId) }}</strong>
+            <span class="status status-{{ offer.status }}">{{ offerStatus(offer) }}</span>
+          </div>
+          <p>回答期限: {{ store.formatTime(offer.expiresAt) }}</p>
+          @if (offer.status === 'active') {
+            <div class="action-row">
+              <button type="button" (click)="accept(offer)">承諾して確定</button>
+              <button type="button" class="danger-outline" (click)="decline(offer)">辞退する</button>
+            </div>
+          } @else {
+            <p class="hint">この案内は回答できません。期限ちょうどの承諾も受け付けません。</p>
+          }
+        </div>
+      }
+    </article>
+
+    <article class="panel">
+      <div class="panel-title">
+        <h3>ハンズオン</h3>
+        <span class="muted">現地確定者だけが申込可能</span>
+      </div>
+      @if (isLocalConfirmed) {
+        <div class="action-grid">
+          <button type="button" (click)="applyHandsOn('hands-on-x')" [disabled]="!canApply">Xに申込</button>
+          <button type="button" class="secondary" (click)="applyHandsOn('hands-on-y')" [disabled]="!canApply">Yに申込</button>
+        </div>
+      } @else {
+        <p class="empty-state">現地確定後に申し込めます。</p>
+      }
+      @for (application of myHandsOnApplications; track application.id) {
+        <div class="summary-card compact">
+          <strong>{{ store.trackLabel(application.trackId) }}</strong>
+          <span class="status status-{{ application.status }}">{{ applicationStatus(application) }}</span>
+          <span>{{ application.code }}</span>
+          @if (application.status !== 'cancelled') {
+            <button type="button" class="danger-outline" (click)="cancel(application)">ハンズオンだけをキャンセル</button>
+          }
+        </div>
+      }
+    </article>
+
+    <article class="panel">
+      <div class="panel-title">
+        <h3>アプリ内通知</h3>
+        <span class="muted">{{ myNotifications.length }} 件</span>
+      </div>
+      @if (myNotifications.length === 0) {
+        <p class="empty-state">通知はありません。</p>
+      }
+      @for (notification of myNotifications; track notification.id) {
+        <div class="notification-card" [class.unread]="!notification.readAt">
+          <div>
+            <strong>{{ notification.title }}</strong>
+            <span class="status">{{ notificationStatus(notification) }}</span>
+          </div>
+          <p>{{ notification.message }}</p>
+          <small>{{ store.formatTime(notification.createdAt) }}</small>
+          <div class="action-row">
+            @if (!notification.readAt) {
+              <button type="button" class="link-button" (click)="markRead(notification.id)">既読にする</button>
+            }
+            @if (notification.offerId) {
+              <button type="button" class="link-button" (click)="accept(offerFor(notification.offerId)!)">承諾</button>
+              <button type="button" class="link-button danger-text" (click)="decline(offerFor(notification.offerId)!)">辞退</button>
+            }
+          </div>
+        </div>
+      }
+    </article>
+  </div>
+
+  <article class="panel">
+    <div class="panel-title">
+      <h3>自分の操作履歴</h3>
+      <span class="muted">通知とは別の履歴</span>
+    </div>
+    @if (myHistory.length === 0) {
+      <p class="empty-state">履歴はありません。</p>
+    }
+    @for (entry of myHistory; track entry.id) {
+      <div class="history-row">
+        <time>{{ store.formatTime(entry.at) }}</time>
+        <div>
+          <strong>{{ entry.action }}</strong>
+          <p>{{ entry.summary }}</p>
+          <small>
+            枠: {{ entry.affected.trackIds.join(', ') || 'なし' }} /
+            申込: {{ entry.affected.applicationIds.length }}件 /
+            案内: {{ entry.affected.offerIds.length }}件
+          </small>
+        </div>
+      </div>
+    }
+  </article>
+</section>

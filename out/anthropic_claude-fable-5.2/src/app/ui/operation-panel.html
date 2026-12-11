@@ -1,0 +1,63 @@
+<section class="panel" [class.frozen]="ctx.frozen()" [attr.data-testid]="'panel-' + index()">
+  <header class="panel-head">
+    <h2>操作パネル {{ index() }}</h2>
+    <label>
+      操作する人
+      <select #who [value]="ctx.actorId()" (change)="ctx.actorId.set(who.value)">
+        <optgroup label="参加者">
+          @for (p of ctx.view().persons; track p.id) {
+            <option [value]="p.id" [selected]="p.id === ctx.actorId()">
+              参加者{{ p.id }} {{ p.name }}
+            </option>
+          }
+        </optgroup>
+        <optgroup label="運営">
+          @for (p of ctx.view().staff; track p.id) {
+            <option [value]="p.id" [selected]="p.id === ctx.actorId()">運営 {{ p.name }}</option>
+          }
+        </optgroup>
+      </select>
+    </label>
+    <button type="button" class="btn" [class.primary]="ctx.frozen()" (click)="ctx.toggleFreeze()">
+      {{ ctx.frozen() ? '最新の画面に戻す' : 'この画面を止める(古い画面を再現)' }}
+    </button>
+  </header>
+
+  @if (ctx.frozen()) {
+    <p class="banner warn" data-testid="frozen-note">
+      {{ shownAt() }} 時点の古い画面を表示中です(その後の変更
+      {{ ctx.behind() }} 件は未反映)。ここからの操作は最新状態で判定されます。
+    </p>
+  }
+
+  @if (last(); as l) {
+    <div
+      class="banner"
+      [class.ok]="l.result.ok"
+      [class.bad]="!l.result.ok"
+      role="status"
+      data-testid="result"
+    >
+      @if (l.result.ok) {
+        <strong>{{ l.result.noop ? '変更なし' : '完了' }}:</strong> {{ l.result.message }}
+      } @else {
+        <strong>操作できませんでした:</strong> {{ l.result.message }}
+        @if (l.result.changes?.length) {
+          <p class="changes-title">変わっていたこと</p>
+          <ul>
+            @for (c of l.result.changes; track c) {
+              <li>{{ c }}</li>
+            }
+          </ul>
+        }
+      }
+      <button type="button" class="link" (click)="last.set(null)">閉じる</button>
+    </div>
+  }
+
+  @if (ctx.isStaff()) {
+    <app-staff-view />
+  } @else {
+    <app-participant-view />
+  }
+</section>

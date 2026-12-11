@@ -1,0 +1,342 @@
+<header class="topbar">
+  <div>
+    <h1>技術勉強会 運営デモ <small>募集 → 抽選 → 受付 → 当日枠</small></h1>
+    <div class="phase">デモ時刻 <strong>{{ fmt(state().now) }}</strong> <span class="pill">{{ phase() }}</span></div>
+  </div>
+  <div class="time-controls">
+    <span class="muted">時刻を進める</span>
+    <button (click)="advance(1)">+1分</button>
+    <button (click)="advance(10)">+10分</button>
+    <button (click)="advance(30)">+30分</button>
+  </div>
+  <div class="actor-controls">
+    <label>操作する人
+      <select [value]="actor()" (change)="setActor($any($event.target).value)">
+        <optgroup label="参加者">
+          @for (p of people; track p.id) { <option [value]="p.id">{{ p.id }}・{{ p.name }}（{{ p.applicationNo }}）</option> }
+        </optgroup>
+        <optgroup label="運営">
+          @for (p of staff; track p.id) { <option [value]="p.id">{{ p.name }}</option> }
+        </optgroup>
+      </select>
+    </label>
+    @if (unread() > 0) { <span class="badge">{{ unread() }} 件の未読</span> }
+  </div>
+</header>
+
+<nav class="tabs">
+  <button [class.active]="tab() === 'participant'" (click)="setTab('participant')">参加者画面</button>
+  <button [class.active]="tab() === 'staff'" (click)="setTab('staff')">運営画面</button>
+  <button [class.active]="tab() === 'notice'" (click)="setTab('notice')">通知</button>
+  <button [class.active]="tab() === 'history'" (click)="setTab('history')">操作履歴</button>
+  <button [class.active]="tab() === 'settings'" (click)="setTab('settings')">設定・デモ</button>
+</nav>
+
+@if (lastResult(); as r) {
+  <div class="result" [class.fail]="!r.ok">
+    <strong>{{ r.ok ? '✓' : '!' }}</strong> {{ r.message }}
+    @if (r.conflict; as c) {
+      <ul>
+        @for (change of c.changes; track change) { <li>{{ change }}</li> }
+      </ul>
+    }
+  </div>
+}
+
+<div class="deadlines">
+  <span>募集開始 {{ fmt(times.start) }}</span>
+  <span [class.done]="state().now >= times.applyClose">募集締切 {{ fmt(times.applyClose) }}</span>
+  <span [class.done]="state().now >= times.checkinOpen">受付開始 {{ fmt(times.checkinOpen) }}</span>
+  <span [class.done]="state().now >= times.walkinOpen">当日枠 {{ fmt(times.walkinOpen) }}</span>
+</div>
+
+@if (tab() === 'participant') {
+  <div class="grid">
+    <section class="card">
+      <h2>{{ actor() }} の今できる操作</h2>
+      <p class="muted">現在の時刻・状態から算出しています。</p>
+      <ul class="action-list">
+        @for (a of actions(); track a.id) {
+          <li>
+            <button [disabled]="a.id === 'none' || a.id === 'checkedIn'" (click)="runAction(a.id)">{{ a.label }}</button>
+            <span class="muted">{{ a.hint }}</span>
+          </li>
+        }
+      </ul>
+      <div class="callout">
+        @for (line of actionNotice(); track line) { <div>{{ line }}</div> }
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>自分の申込・案内</h2>
+      @for (slot of slots; track slot) {
+        @if (entryFor(slot, actor()); as e) {
+          <div class="row">
+            <span class="tag">{{ labels[slot] }}</span>
+            <span class="status s-{{ e.status }}">{{ statusName(e.status) }}</span>
+            @if (e.rank) { <span class="muted">順位 {{ e.rank }}</span> }
+            @if (e.status === 'offer') { <span class="muted">期限 {{ fmt(e.expiresAt!) }}</span> }
+            @if (e.checkedIn) { <span class="pill">受付済み</span> }
+          </div>
+        }
+      }
+      @if (!myActive() && myOffers().length === 0 && myInvites().length === 0) { <p class="muted">有効な申込はありません。</p> }
+      <p class="muted">申込番号：{{ personById(actor())?.applicationNo ?? '運営' }}</p>
+    </section>
+
+    <section class="card wide">
+      <h2>90秒デモ（起動直後から試せます）</h2>
+      <ol class="demo">
+        <li><button (click)="demoCancelA()">Aが現地枠をキャンセル</button><span>Cに案内（期限10分後）</span></li>
+        <li><button (click)="advance(10)">10分進める</button><span>18:10にCの案内が期限切れ → Dへ案内</span></li>
+        <li><button (click)="demoStaleAccept()">Cの古い案内で承諾</button><span>最新の案内ではないため拒否</span></li>
+        <li><button (click)="demoAcceptD()">Dが承諾</button><span>現地一般枠が埋まります</span></li>
+      </ol>
+      <p class="muted">期限ちょうどの承諾は受け付けません。通知の既読と回答済みは別管理です。</p>
+    </section>
+  </div>
+}
+
+@if (tab() === 'staff') {
+  <div class="grid">
+    <section class="card wide">
+      <h2>枠の状況</h2>
+      <table>
+        <thead><tr><th>枠</th><th>定員</th><th>確定</th><th>待ち</th><th>回答待ち</th><th>超過</th><th>定員変更</th></tr></thead>
+        <tbody>
+          @for (slot of slots; track slot) {
+            <tr>
+              <td>{{ labels[slot] }} @if (slotOf(slot).closed) { <span class="pill red">終了</span> }</td>
+              <td>{{ slotOf(slot).quota }}</td>
+              <td>{{ confirmedOf(slot).length }}</td>
+              <td>{{ waitingOf(slot).length }}</td>
+              <td>{{ reservedCount(slot) }}</td>
+              <td [class.over]="overflowOf(slot) > 0">{{ overflowOf(slot) }}</td>
+              <td>
+                <input class="mini" type="number" min="0" [value]="slotOf(slot).quota"
+                  (input)="setQuotaDraft(slot, $any($event.target).valueAsNumber)" />
+                <button class="small" (click)="changeQuota(slot)">変更</button>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+      <p class="muted">減員で超過しても確定と有効な取り置きは残ります。空席が出るまで新規確定と追加の案内は止まります。</p>
+    </section>
+
+    <section class="card">
+      <h2>募集方式・抽選</h2>
+      <div class="btn-row">
+        <button [class.primary]="state().mode === 'first'" (click)="changeMode('first')">先着</button>
+        <button [class.primary]="state().mode === 'lottery'" (click)="changeMode('lottery')">抽選</button>
+      </div>
+      <label>シード <input [value]="state().seed" (input)="seedInput.set($any($event.target).value)" /></label>
+      <button class="small" (click)="changeSeed()">シード変更</button>
+      <p class="muted">抽選応募者：{{ lotteryPreview()?.applicants?.map(name)?.join('、') || state().lotteryApplicants.map(name).join('、') || 'なし' }}</p>
+      <button (click)="previewLottery()">当落・待ち順をプレビュー</button>
+      <button class="small" (click)="prepareLotteryDemo()">抽選デモ用に応募者F/G/Hを準備</button>
+      @if (lotteryPreview(); as lp) {
+        <table class="compact">
+          <thead><tr><th>順位</th><th>応募者</th><th>結果</th><th>スコア</th></tr></thead>
+          <tbody>
+            @for (r of lp.results; track r.personId) {
+              <tr><td>{{ r.rank }}</td><td>{{ name(r.personId) }}</td><td>{{ r.outcome === 'winner' ? '当選' : '落選（待ち）' }}</td><td>{{ r.score }}</td></tr>
+            }
+          </tbody>
+        </table>
+        <p class="muted">プレビューID {{ lp.id }}／応募者・定員・シードが変わると公開できません。</p>
+        <button class="primary" (click)="publishLottery(lp.id)">抽選結果を公開</button>
+        @if (state().lotteryPublished) { <span class="pill">公開済み（再公開しても通知は重複しません）</span> }
+      }
+    </section>
+
+    <section class="card">
+      <h2>招待・確保枠</h2>
+      <label>対象
+        <select [value]="staffTarget()" (change)="staffTarget.set($any($event.target).value)">
+          @for (p of people; track p.id) { <option [value]="p.id">{{ p.id }}・{{ p.name }}</option> }
+        </select>
+      </label>
+      <div class="btn-row">
+        <button (click)="staffApply('local')">現地に申込</button>
+        <button (click)="staffApply('online')">オンラインに申込</button>
+        <button (click)="staffCancel('local')">現地を取消</button>
+      </div>
+      <button (click)="createInvite()">期限付き招待を発行（最大30分）</button>
+      <button (click)="transfer()">未使用の確保枠を一般枠へ移管</button>
+      <ul>
+        @for (i of state().invites; track i.id) {
+          <li>{{ i.id }} {{ name(i.personId) }} 期限 {{ fmt(i.expiresAt) }} <span class="status s-invited">{{ i.status }}</span></li>
+        }
+      </ul>
+    </section>
+
+    <section class="card wide">
+      <h2>受付（受付開始後）</h2>
+      <div class="btn-row">
+        <input placeholder="申込番号または名前" [value]="query()" (input)="query.set($any($event.target).value)" />
+        <input class="mini" placeholder="申込番号" [value]="checkinNo()" (input)="checkinNo.set($any($event.target).value)" />
+        <button (click)="staffCheckin()">チェックイン</button>
+        <button (click)="downloadCsv()">CSV出力</button>
+      </div>
+      <p class="muted">同名（A・B＝佐藤 健、F・G＝田中 花子）は名前だけでは一人に決まりません。申込番号を入力してください。</p>
+      <table class="compact">
+        <thead><tr><th>申込番号</th><th>名前</th><th>状態</th><th>受付</th><th>操作</th></tr></thead>
+        <tbody>
+          @for (e of entriesOf('local'); track e.personId) {
+            @if (e.status === 'confirmed' || e.status === 'absent') {
+              <tr>
+                <td>{{ personById(e.personId)?.applicationNo }}</td>
+                <td>{{ name(e.personId) }}</td>
+                <td>{{ statusName(e.status) }}</td>
+                <td>{{ e.checkedIn ? '受付済み ' + fmt(e.checkedInAt!) : '未受付' }}</td>
+                <td>
+                  @if (e.checkedIn) { <button class="small" (click)="staffUndo(e.personId)">受付取消</button> }
+                </td>
+              </tr>
+            }
+          }
+        </tbody>
+      </table>
+    </section>
+
+    <section class="card wide">
+      <h2>一括受付（複数行の申込番号）</h2>
+      <textarea rows="4" placeholder="AP-1001&#10;AP-1002" [value]="bulkText()" (input)="bulkText.set($any($event.target).value)"></textarea>
+      <button (click)="executeBulk()">プレビュー判定で一括実行</button>
+      <table class="compact">
+        <thead><tr><th>入力行</th><th>判定</th><th>理由</th></tr></thead>
+        <tbody>
+          @for (row of checkinRows(); track $index) {
+            <tr><td>{{ row.line }}</td><td>{{ row.category }}</td><td>{{ row.reason }}</td></tr>
+          }
+        </tbody>
+      </table>
+      <p class="muted">実行時に最新状態で再判定します。受付可能な行だけ反映し、結果は行ごとに返ります。</p>
+    </section>
+
+    <section class="card">
+      <h2>当日枠（19:30以降）</h2>
+      <p class="muted">欠席確認画面を開いた後に他人が受付すると、確認時に競合が検出されます。</p>
+      <label>理由 <input [value]="reason()" (input)="reason.set($any($event.target).value)" /></label>
+      <h3>欠席扱いにする（未受付の一般参加者）</h3>
+      @for (e of absentCandidates(); track e.personId) {
+        <div class="row">
+          <span>{{ name(e.personId) }}（{{ personById(e.personId)?.applicationNo }}）</span>
+          <button class="small" (click)="markAbsent(e.personId)">確認画面を開く</button>
+        </div>
+      }
+      <h3>当日受付枠で確定・受付</h3>
+      <p class="muted">空席 {{ slotOf('walkin').quota }}</p>
+      @for (p of walkinCandidates(); track p.id) {
+        <button class="small" (click)="addWalkin(p.id)">{{ p.id }} {{ p.name }}</button>
+      }
+    </section>
+
+    <section class="card wide">
+      <h2>会場変更のお知らせ／現地開催の中止</h2>
+      <textarea rows="2" [value]="venueContent()" (input)="venueContent.set($any($event.target).value)"></textarea>
+      <div class="btn-row">
+        <button (click)="previewVenue()">参加者に見える内容と対象をプレビュー</button>
+      </div>
+      @if (state().venueDraft; as draft) {
+        <p><strong>{{ draft.content }}</strong></p>
+        <p class="muted">通知対象（{{ venueTargets().length }}名）：{{ venueTargets().map(name).join('、') }}</p>
+        <div class="btn-row">
+          <button (click)="openDraft('venue', draft.id, '会場変更を公開')">公開の確認画面を開く</button>
+          <button (click)="openDraft('onlineOnly', draft.id, '現地を中止してオンラインのみへ')">オンラインのみへ切替の確認画面を開く</button>
+        </div>
+        <p class="muted">対象が同じ人数で入れ替わっても再確認が必要です。公開は冪等です。</p>
+      }
+      @for (v of state().venuePublished; track v.id) { <p class="pill">{{ v.id }} 公開済み {{ fmt(v.publishedAt) }}</p> }
+    </section>
+
+    <section class="card wide">
+      <h2>古い画面からの操作（2つの操作パネル）</h2>
+      <p class="muted">操作パネルを選んで確認画面を開き、もう一方のパネルで状態を変えてから確定すると競合が表示されます。別タブでも同じ確認ができます。</p>
+      <div class="btn-row">
+        <button [class.primary]="panel() === 'A'" (click)="panel.set('A')">操作パネル A</button>
+        <button [class.primary]="panel() === 'B'" (click)="panel.set('B')">操作パネル B</button>
+      </div>
+      <div class="panels">
+        @for (p of panelIds; track p) {
+          @if (drafts()[p]; as d) {
+            <div class="draft">
+              <strong>パネル {{ p }}：{{ d.label }}</strong>
+              <div class="muted">開いた時点 v{{ d.baseVersion }} ／ 現在 v{{ state().version }}</div>
+              <button class="primary small" (click)="commitDraft(p)">この画面で確定</button>
+            </div>
+          } @else {
+            <div class="draft muted">パネル {{ p }}：確認画面なし</div>
+          }
+        }
+      </div>
+      <h3>回答待ちの案内を保留する</h3>
+      @for (o of pendingOffersAll(); track o.id) {
+        <div class="row">
+          <span>{{ name(o.personId) }}・{{ labels[o.slotId] }}・{{ o.id }}（期限 {{ fmt(o.expiresAt) }}）</span>
+          <button class="small" (click)="openDraft('offer', o.personId + ':' + o.id, o.personId + ' の案内 ' + o.id)">確認画面を開く</button>
+        </div>
+      }
+      <h3>ハンズオン中止</h3>
+      <button class="small" (click)="cancelHandson('handsonX')">Xを中止</button>
+      <button class="small" (click)="cancelHandson('handsonY')">Yを中止</button>
+    </section>
+  </div>
+}
+
+@if (tab() === 'notice') {
+  <section class="card">
+    <h2>{{ actor() }} の通知（既読と回答済みは別）</h2>
+    @for (n of myNotices(); track n.id) {
+      <div class="notice" [class.read]="n.read">
+        <div><strong>{{ n.title }}</strong> <span class="pill">{{ n.type }}</span> {{ fmt(n.createdAt) }}</div>
+        <div>{{ n.body }}</div>
+        <div class="btn-row">
+          <button class="small" [disabled]="n.read" (click)="readNotice(n.id)">既読</button>
+          <button class="small" [disabled]="n.answered" (click)="answerNotice(n.id)">回答済み</button>
+          @if (n.offerId && n.type === 'offer' && n.personId === actor()) {
+            <button class="small" (click)="runAction('accept:' + (n.offerId ?? ''))">承諾</button>
+          }
+        </div>
+      </div>
+    }
+    @if (myNotices().length === 0) { <p class="muted">通知はありません。</p> }
+  </section>
+}
+
+@if (tab() === 'history') {
+  <section class="card">
+    <h2>操作履歴（誰が・いつ・何を・どの枠へ波及）</h2>
+    <table>
+      <thead><tr><th>時刻</th><th>操作者</th><th>操作</th><th>詳細</th><th>影響</th></tr></thead>
+      <tbody>
+        @for (h of state().history; track h.id) {
+          <tr>
+            <td>{{ fmt(h.at) }}</td><td>{{ h.actor }}</td><td>{{ h.action }}</td><td>{{ h.detail }}</td>
+            <td class="muted">{{ h.affected.join(' / ') }} @if (h.cause) { <span>← {{ h.cause }}</span> }</td>
+          </tr>
+        }
+      </tbody>
+    </table>
+    <h3>状態の更新（古い画面の判定に使用）</h3>
+    <p class="muted">{{ versionLogText() }}</p>
+  </section>
+}
+
+@if (tab() === 'settings') {
+  <div class="grid">
+    <section class="card">
+      <h2>デモデータ</h2>
+      <p>初期時刻 18:00／募集締切 19:00／受付開始 19:10／当日枠 19:30</p>
+      <p class="muted">現地一般枠2名（A・B確定、C・D待ち）、確保枠1、オンライン2（E確定）、X=A・Y=B、F〜H未申込。</p>
+      <button (click)="reset()">初期状態に戻す</button>
+    </section>
+    <section class="card">
+      <h2>保存と復元</h2>
+      <p class="muted">設定・時刻・申込・待ち順・取り置き・通知・履歴・受付状態は localStorage に保存されます。再読み込みで復元し、別タブの更新は storage イベントで反映されます。</p>
+      <p>現在のバージョン v{{ state().version }}・通知 {{ state().notices.length }} 件・履歴 {{ state().history.length }} 件</p>
+    </section>
+  </div>
+}

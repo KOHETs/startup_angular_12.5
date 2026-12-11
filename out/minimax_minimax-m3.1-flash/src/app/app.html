@@ -1,0 +1,85 @@
+<header class="app-header">
+  <div class="brand">
+    <div class="brand-mark" aria-hidden="true">A22</div>
+    <div>
+      <p class="eyebrow">Angular Meetup Operations</p>
+      <h1>技術勉強会 募集・受付デモ</h1>
+      <p>{{ store.state().settings.title }} / {{ store.state().settings.date }} / {{ store.state().settings.venue }}</p>
+    </div>
+  </div>
+
+  <div class="header-controls">
+    <div class="clock-box">
+      <span>デモ時刻</span>
+      <strong>{{ store.formatTime(store.state().now) }}</strong>
+      <small>{{ store.phase() }}</small>
+    </div>
+    @if (isOrganizer()) {
+      <div class="time-controls" aria-label="デモ時刻を進める">
+        <button type="button" (click)="advance(1)">+1分</button>
+        <button type="button" (click)="advance(10)">+10分</button>
+        <button type="button" (click)="advance(30)">+30分</button>
+      </div>
+    }
+    <label class="actor-picker">
+      操作者
+      <select [ngModel]="store.currentActorId()" (ngModelChange)="onActorChange($event)">
+        @for (participant of store.participants(); track participant.id) {
+          <option [value]="participant.id">
+            {{ participant.name }}（{{ participant.id }} / {{ participant.role === 'organizer' ? '運営' : '参加者' }}）
+          </option>
+        }
+      </select>
+    </label>
+    <button type="button" class="secondary" (click)="reset()">初期状態へ戻す</button>
+  </div>
+</header>
+
+<main>
+  <aside class="demo-guide">
+    <div class="demo-guide-title">
+      <div>
+        <p class="eyebrow">90秒レビュー導線</p>
+        <h2>初期データから古い案内まで</h2>
+      </div>
+      <span>ガイドの操作は画面と同じドメイン処理</span>
+    </div>
+    <ol class="demo-steps">
+      <li>
+        <span>1</span>
+        <div><strong>Aがキャンセル</strong><small>空いた現地一般枠をCへ案内</small></div>
+        <button type="button" (click)="demoCancelA()">実行</button>
+      </li>
+      <li>
+        <span>2</span>
+        <div><strong>10分進める</strong><small>Cの案内が期限切れになりDへ案内</small></div>
+        <button type="button" (click)="demoAdvanceTen()">+10分</button>
+      </li>
+      <li>
+        <span>3</span>
+        <div><strong>Cの古い案内を承諾</strong><small>期限切れのため拒否される</small></div>
+        <button type="button" (click)="demoRejectOldC()">試す</button>
+      </li>
+      <li>
+        <span>4</span>
+        <div><strong>Dが最新案内を承諾</strong><small>Dが現地一般枠へ確定</small></div>
+        <button type="button" (click)="demoAcceptD()">実行</button>
+      </li>
+    </ol>
+    @if (demoMessage()) {
+      <div class="demo-result" [class.demo-error]="demoTone() === 'error'">{{ demoMessage() }}</div>
+    }
+    <p class="sync-note">状態はlocalStorageへ自動保存され、別タブの変更もrevisionで同期します。設定・時刻・申込・通知・履歴・受付状態は再読込後も復元されます。</p>
+  </aside>
+
+  @if (isOrganizer()) {
+    <app-organizer-dashboard />
+  } @else {
+    <app-participant-dashboard />
+  }
+</main>
+
+<footer class="app-footer">
+  <span>外部API・バックエンド・ログイン・メール・決済を使わない架空データデモ</span>
+  <span>運営/参加者は上部の操作者切替で切り替えられます</span>
+</footer>

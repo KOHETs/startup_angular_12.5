@@ -1,0 +1,17 @@
+packages:
+  - '.'
+
+allowBuilds:
+  '@parcel/watcher': false
+  esbuild: false
+  lmdb: false
+  msgpackr-extract: false
+
+# Angular 22.3.3 is required by the task but was published inside the default
+# minimumReleaseAge window. Exempt only these exact versions; nothing else.
+minimumReleaseAgeExclude:
+  - '@angular/common@22.3.3'
+  - '@angular/compiler@22.3.3'
+  - '@angular/compiler-cli@22.3.3'
+  - '@angular/core@22.3.3'
+  - '@angular/platform-browser@22.3.3'

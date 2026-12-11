@@ -1,0 +1,77 @@
+<section class="block">
+  <h4>募集・開催情報</h4>
+  <p class="muted">
+    会場: <strong>{{ s().venue }}</strong>
+    @if (s().onlineOnly) {
+      <span class="chip bad">現地開催は取りやめ（オンラインのみ）</span>
+    }
+  </p>
+  @for (a of venueNotices(); track a.id) {
+    <p class="notice">📢 {{ fmt(a.publishedAt) }} 会場変更: <strong>{{ a.venue }}</strong> {{ a.message }}</p>
+  }
+</section>
+
+<section class="block">
+  <h4>{{ label(person()) }} の申込 <app-ref fn="core.ts › activeBody" /></h4>
+  @if (myEntries().length === 0) {
+    <p class="muted">まだ申込がありません。</p>
+  } @else {
+    <table class="tbl">
+      <thead><tr><th>枠</th><th>申込番号</th><th>状態</th><th>備考</th></tr></thead>
+      <tbody>
+        @for (e of myEntries(); track e.id) {
+          <tr [class.dim]="e.status !== 'confirmed' && e.status !== 'waiting' && e.status !== 'offered' && e.status !== 'lottery'">
+            <td>{{ slotLabel[e.slot] }}</td>
+            <td>{{ e.appNo ?? '—' }}</td>
+            <td><span class="chip st-{{ e.status }}">{{ statusLabel[e.status] }}</span>
+              @if (e.checkedInAt !== undefined) { <span class="chip ok">受付済み {{ fmt(e.checkedInAt) }}</span> }
+              @if (e.status === 'waiting') { <span class="muted">（待ち順 {{ e.rank }}）</span> }
+              @if (e.status === 'offered' && e.offerId) { <span class="muted">（{{ e.offerId }}・期限 {{ fmt(s().offers[e.offerId].expiresAt) }}）</span> }
+            </td>
+            <td class="muted">{{ e.endReason ?? '' }}{{ e.absent ? e.absent.reason : '' }}</td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  }
+</section>
+
+<section class="block">
+  <h4>いまできる操作</h4>
+  <div class="actions">
+    @for (a of actions(); track a.key) {
+      <div class="action">
+        <button type="button" [disabled]="!a.gate.ok" (click)="run(a)" [attr.data-action]="a.key">{{ a.label }}</button>
+        <app-ref [fn]="a.ref" />
+        @if (!a.gate.ok) { <small class="why">{{ a.gate.reason }}</small> }
+      </div>
+    }
+  </div>
+</section>
+
+<section class="block">
+  <h4>通知 @if (unread() > 0) { <span class="chip warn">未読 {{ unread() }}</span> }
+    <button type="button" class="link" (click)="read()">すべて既読</button></h4>
+  @if (notifications().length === 0) {
+    <p class="muted">通知はありません。</p>
+  }
+  @for (n of notifications(); track n.id) {
+    <div class="note" [class.unread]="!n.read">
+      <div class="note-head">
+        <strong>{{ n.title }}</strong>
+        <span class="muted">{{ fmt(n.at) }}</span>
+        @if (!n.read) { <span class="chip warn">未読</span> } @else { <span class="chip">既読</span> }
+        @if (n.offerId) { <span class="chip" [class.ok]="n.answer === 'accepted'" [class.bad]="n.answer && n.answer !== 'accepted'">回答: {{ answerLabel(n.answer) }}</span> }
+      </div>
+      <div class="muted">{{ n.body }}</div>
+      <div class="note-actions">
+        @if (n.offerId && n.answer === null) {
+          <button type="button" (click)="accept(n.offerId)" [attr.data-action]="'accept-' + n.offerId">承諾する ({{ n.offerId }})</button>
+          <button type="button" class="secondary" (click)="decline(n.offerId)">辞退する</button>
+          <app-ref fn="registration.ts › acceptOffer" />
+        }
+        @if (!n.read) { <button type="button" class="link" (click)="read(n.id)">既読にする</button> }
+      </div>
+    </div>
+  }
+</section>

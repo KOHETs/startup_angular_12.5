@@ -1,0 +1,47 @@
+Progress: resolved 1, reused 0, downloaded 0, added 0
+Update available! 12.28.0 → 12.29.0.
+Changelog: https://pnpm.io/v/12.29.0
+To update, run: curl -fsSL https://get.pnpm.io/install.sh | sh -
+Packages are hard linked from the content-addressable store to the virtual store.
+  Content-addressable store is at: /home/node/.local/share/pnpm/store/v11
+  Virtual store is at:             node_modules/.pnpm
+Progress: resolved 276, reused 0, downloaded 172, added 171
+Progress: resolved 276, reused 0, downloaded 257, added 256
+Progress: resolved 276, reused 0, downloaded 269, added 268
+Downloading @rolldown/binding-linux-arm64-gnu@1.2.19: 8.34 MB/8.34 MB, done
+Downloading @rolldown/binding-linux-arm64-gnu@1.3.1: 8.51 MB/8.51 MB, done
+Progress: resolved 276, reused 0, downloaded 276, added 276, done
+Packages: +276 (100% downloaded)
+↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓
+
+✓ Lockfile passes supply-chain policies
+· Lockfile is up to date, resolution step is skipped
+
+Done in 5.8s using pnpm v12.28.0
+@@ install OK
+$ ng build
+❯ Building...
+✔ Building...
+Initial chunk files | Names         |  Raw size | Estimated transfer size
+main-YCA72TU5.js    | main          | 196.66 kB |                52.05 kB
+styles-J6WW4FF3.css | styles        |  27 bytes |                27 bytes
+
+                    | Initial total | 196.69 kB |                52.08 kB
+
+Application bundle generation complete. [1.965 seconds] - 2026-12-11T09:24:12.873Z
+
+Output location: /tmp/app/dist/demo
+
+@@ build OK
+$ vitest run
+
+[1m[30m[46m RUN [49m[39m[22m [36mv5.1.2 [39m[90m/tmp/app[39m
+
+ [32m✓[39m src/app/domain/engine.spec.ts [2m([22m[2m21 tests[22m[2m)[22m[32m 15[2mms[22m[39m
+
+[2m Test Files [22m [1m[32m1 passed[39m[22m[90m (1)[39m
+[2m      Tests [22m [1m[32m21 passed[39m[22m[90m (21)[39m
+[2m   Start at [22m 09:24:13
+[2m   Duration [22m 138ms[2m (transform 64%, tests 21%, import 13%, worker 2%)[22m
+
+@@ test OK

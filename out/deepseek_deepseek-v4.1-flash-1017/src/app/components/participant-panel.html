@@ -1,0 +1,242 @@
+@if (message(); as msg) {
+  <div class="flash" [class.flash-ok]="msg.ok" [class.flash-error]="!msg.ok">
+    {{ msg.message }}
+  </div>
+}
+
+<div class="panel-grid">
+  <section class="card">
+    <div class="card-head">
+      <div>
+        <h2>参加者 {{ me().label }}・{{ me().name }}</h2>
+        <p class="muted">自分の申込・通知・キャンセル待ちを確認できます。</p>
+      </div>
+      <span class="badge badge-user">{{ me().label }}</span>
+    </div>
+
+    <div class="chip-row">
+      <span class="chip" [class.chip-on]="recruiting()" [class.chip-off]="!recruiting()">
+        募集 {{ recruiting() ? '受付中' : '締切' }}
+      </span>
+      <span class="chip" [class.chip-on]="checkInOpen()" [class.chip-off]="!checkInOpen()">
+        受付 {{ checkInOpen() ? '開始済み' : '開始前' }}
+      </span>
+      <span class="chip" [class.chip-on]="daySlotOpen()" [class.chip-off]="!daySlotOpen()">
+        当日枠 {{ daySlotOpen() ? '開放済み' : '開放前' }}
+      </span>
+      @if (venueOnlineOnly()) {
+        <span class="chip chip-warn">オンラインのみ開催</span>
+      }
+    </div>
+
+    <p class="hint">
+      いまできること:
+      @if (venueOnlineOnly()) {
+        オンライン枠への申込
+      } @else if (recruiting()) {
+        現地一般枠{{ venueMode() === 'lottery' ? '（抽選応募）' : '' }}・オンライン枠への申込、
+        確定後の参加方法変更、ハンズオン申込
+      } @else if (!checkInOpen()) {
+        募集は締切済み。受付開始まで待機
+      } @else {
+        受付中。本人からのキャンセルは受付前のみ
+      }
+    </p>
+
+    <div class="button-row">
+      @if (venueMode() === 'lottery') {
+        <button class="btn btn-primary" [disabled]="!canApply('venue_general')" (click)="apply('venue_general')">
+          現地一般枠に抽選応募
+        </button>
+      } @else {
+        <button class="btn btn-primary" [disabled]="!canApply('venue_general')" (click)="apply('venue_general')">
+          現地一般枠に申し込む
+        </button>
+      }
+      <button class="btn" [disabled]="!canApply('online')" (click)="apply('online')">
+        オンライン枠に申し込む
+      </button>
+    </div>
+    <app-code-ref file="src/app/core/engine.ts" symbol="applyToRoute()" />
+  </section>
+
+  <section class="card">
+    <h3>イベント設定</h3>
+    <dl class="facts">
+      <div><dt>募集開始</dt><dd>{{ store.format(event().recruitmentStart) }}</dd></div>
+      <div><dt>募集締切</dt><dd>{{ store.format(event().recruitmentClose) }}</dd></div>
+      <div><dt>受付開始</dt><dd>{{ store.format(event().checkInStart) }}</dd></div>
+      <div><dt>当日枠開放可能</dt><dd>{{ store.format(event().daySlotRelease) }}</dd></div>
+      <div><dt>会場</dt><dd>{{ event().venueName }} {{ event().room }}</dd></div>
+      <div><dt>現地一般枠方式</dt><dd>{{ venueMode() === 'lottery' ? '抽選' : '先着' }}</dd></div>
+    </dl>
+    <p class="muted small">現在時刻: <strong>{{ store.nowLabel() }}</strong></p>
+  </section>
+</div>
+
+<section class="card">
+  <div class="card-head">
+    <h3>マイ申込</h3>
+    <span class="muted small">申込番号は運営の受付・検索で使います</span>
+  </div>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>申込番号</th>
+          <th>枠</th>
+          <th>状態</th>
+          <th>操作</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (reg of myRegistrations(); track reg.id) {
+          <tr [class.row-muted]="reg.status === 'ended'">
+            <td class="mono">{{ reg.id }}</td>
+            <td>{{ routeLabel(reg.routeId) }}</td>
+            <td>
+              <span class="badge" [class.badge-confirmed]="reg.status === 'confirmed'"
+                [class.badge-waiting]="reg.status === 'waiting'"
+                [class.badge-offered]="reg.status === 'offered'"
+                [class.badge-applied]="reg.status === 'applied'"
+                [class.badge-ended]="reg.status === 'ended'">
+                {{ regStatus(reg) }}
+              </span>
+              @if (reg.status === 'offered' && reg.offer) {
+                <div class="small muted">期限 {{ store.format(reg.offer.expiresAt) }}</div>
+              }
+            </td>
+            <td>
+              <div class="button-row button-row-tight">
+                @if (reg.status !== 'ended') {
+                  @if (reg.checkedIn) {
+                    <span class="small muted">受付済み・本人キャンセル不可</span>
+                  } @else {
+                    <button class="btn btn-small btn-danger" (click)="cancel(reg)">キャンセル</button>
+                  }
+                }
+                @if (reg.status === 'confirmed' && reg.routeId === 'venue_general') {
+                  <button class="btn btn-small" (click)="changeMethod('online')">オンラインへ変更</button>
+                }
+                @if (reg.status === 'confirmed' && reg.routeId === 'online' && !venueOnlineOnly()) {
+                  <button class="btn btn-small" (click)="changeMethod('venue_general')">現地一般へ変更</button>
+                }
+              </div>
+            </td>
+          </tr>
+        } @empty {
+          <tr><td colspan="4" class="muted">まだ申込はありません。</td></tr>
+        }
+      </tbody>
+    </table>
+  </div>
+  <app-code-ref file="src/app/core/engine.ts" symbol="changeMethod() / cancelEventRegistration()" />
+</section>
+
+@if (venueConfirmed() && recruiting()) {
+  <section class="card">
+    <div class="card-head">
+      <h3>ハンズオン（現地確定者のみ）</h3>
+      <span class="muted small">片方のみ確定できます。両方で待つことはできます。</span>
+    </div>
+    <div class="button-row">
+      <button class="btn" [disabled]="!!confirmedHandsOn()" (click)="applyHandsOn('hands_on_x')">
+        ハンズオンXに申し込む
+      </button>
+      <button class="btn" [disabled]="!!confirmedHandsOn()" (click)="applyHandsOn('hands_on_y')">
+        ハンズオンYに申し込む
+      </button>
+    </div>
+    @if (handsOnRegs().length) {
+      <ul class="plain-list">
+        @for (reg of handsOnRegs(); track reg.id) {
+          <li>
+            <span class="mono">{{ reg.id }}</span>
+            {{ routeLabel(reg.routeId) }} — {{ regStatus(reg) }}
+            @if (reg.offer) { <span class="muted small">（期限 {{ store.format(reg.offer.expiresAt) }}）</span> }
+          </li>
+        }
+      </ul>
+    }
+    <app-code-ref file="src/app/core/engine.ts" symbol="applyHandsOn() / releaseOtherHandsOn()" />
+  </section>
+}
+
+@if (activeOffer(); as offer) {
+  <section class="card card-accent">
+    <div class="card-head">
+      <div>
+        <h3>繰り上げ案内が届いています</h3>
+        <p class="muted">
+          {{ routeLabel(offer.routeId) }} / {{ offer.id }} / 期限 {{ offer.offer ? store.format(offer.offer.expiresAt) : '' }}
+        </p>
+      </div>
+      <span class="badge badge-offered">取り置き中</span>
+    </div>
+    <div class="button-row">
+      <button class="btn btn-primary" (click)="accept(offer.offer!.token)">承諾して確定</button>
+      <button class="btn" (click)="decline(offer.offer!.token)">辞退する</button>
+    </div>
+    <p class="muted small">期限ちょうどの承諾は受け付けません。期限を過ぎると取り置きは解放され、次の人へ案内されます。</p>
+    <app-code-ref file="src/app/core/engine.ts" symbol="acceptOffer() / declineOffer()" />
+  </section>
+}
+
+<section class="card">
+  <div class="card-head">
+    <h3>通知</h3>
+    <div class="button-row button-row-tight">
+      <span class="badge badge-waiting">未読 {{ unread() }}件</span>
+      @if (unread() > 0) {
+        <button class="btn btn-small" (click)="markAllRead()">すべて既読</button>
+      }
+    </div>
+  </div>
+  <div class="notification-list">
+    @for (notification of notifications(); track notification.id) {
+      <article class="notification" [class.notification-unread]="!notification.readAt">
+        <div class="notification-head">
+          <span class="badge badge-type">{{ notification.type }}</span>
+          <span class="muted small">{{ store.format(notification.createdAt) }}</span>
+          <span class="spacer"></span>
+          <span class="small" [class.text-warn]="!notification.readAt">{{ notificationState(notification) }}</span>
+        </div>
+        <h4>{{ notification.title }}</h4>
+        <p class="notification-body">{{ notification.body }}</p>
+        <div class="button-row button-row-tight">
+          @if (!notification.readAt) {
+            <button class="btn btn-small" (click)="markRead(notification)">既読にする</button>
+          }
+          @if (notification.offerToken; as token) {
+            @if (isActiveOffer(notification)) {
+              <button class="btn btn-small btn-primary" (click)="accept(token)">承諾</button>
+              <button class="btn btn-small" (click)="decline(token)">辞退</button>
+            } @else {
+              <span class="small muted">
+                この案内は無効です（期限 {{ offerDeadline(notification) ? store.format(offerDeadline(notification)!) : '—' }}）
+              </span>
+            }
+          }
+        </div>
+      </article>
+    } @empty {
+      <p class="muted">通知はありません。</p>
+    }
+  </div>
+  <app-code-ref file="src/app/core/engine.ts" symbol="notificationsForUser() / markNotificationRead()" />
+</section>
+
+@if (publishedNotice(); as notice) {
+  <section class="card">
+    <div class="card-head">
+      <h3>{{ notice.title }}</h3>
+      <span class="muted small">公開 {{ store.format(notice.publishedAt) }} / {{ notice.publishedBy }}</span>
+    </div>
+    <p class="pre-line">{{ notice.body }}</p>
+    <dl class="facts">
+      <div><dt>会場</dt><dd>{{ notice.venueName }} {{ notice.room }}</dd></div>
+      <div><dt>オンライン</dt><dd class="mono">{{ notice.onlineUrl }}</dd></div>
+    </dl>
+    <app-code-ref file="src/app/core/engine.ts" symbol="publishVenueNotice()" />
+  </section>
+}

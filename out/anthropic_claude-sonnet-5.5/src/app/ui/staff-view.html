@@ -1,0 +1,294 @@
+<nav class="tabs" role="tablist">
+  <button type="button" [class.active]="tab() === 'status'" (click)="tab.set('status')">募集状況・枠</button>
+  <button type="button" [class.active]="tab() === 'lottery'" (click)="tab.set('lottery')">抽選</button>
+  <button type="button" [class.active]="tab() === 'venue'" (click)="tab.set('venue')">開催変更</button>
+  <button type="button" [class.active]="tab() === 'checkin'" (click)="tab.set('checkin')">当日受付</button>
+</nav>
+
+@switch (tab()) {
+  @case ('status') {
+    <section class="block">
+      <h4>日程 <app-ref fn="clock.ts › setSchedule" /></h4>
+      <div class="row">
+        <label>募集開始 <input #t1 type="time" [value]="inputTime(s().config.openAt)" [disabled]="s().now >= s().config.openAt" /></label>
+        <label>募集締切 <input #t2 type="time" [value]="inputTime(s().config.closeAt)" [disabled]="s().now >= s().config.closeAt" /></label>
+        <label>受付開始 <input #t3 type="time" [value]="inputTime(s().config.checkinAt)" [disabled]="s().now >= s().config.checkinAt" /></label>
+        <label>当日枠の開放可能 <input #t4 type="time" [value]="inputTime(s().config.walkinAt)" [disabled]="s().now >= s().config.walkinAt" /></label>
+        <button type="button" (click)="saveSchedule({ openAt: t1.value, closeAt: t2.value, checkinAt: t3.value, walkinAt: t4.value })">日程を保存</button>
+      </div>
+      <p class="muted">過ぎた時刻は変更できません。</p>
+    </section>
+
+    <section class="block">
+      <h4>現地一般枠の方式 <app-ref fn="lottery.ts › setOnsiteMode" /></h4>
+      <div class="row">
+        <span class="chip">{{ s().config.onsiteMode === 'lottery' ? '抽選' : '先着' }}</span>
+        <button type="button" class="secondary" [disabled]="phase() !== 'before-open'" (click)="setMode('fcfs')">先着にする</button>
+        <button type="button" class="secondary" [disabled]="phase() !== 'before-open'" (click)="setMode('lottery')">抽選にする</button>
+        @if (phase() !== 'before-open') { <small class="why">募集開始後は変更できません（オンラインは常に先着）</small> }
+      </div>
+    </section>
+
+    <section class="block">
+      <h4>枠の状況・待ち順・定員 <app-ref fn="core.ts › freeSeats / promote" /></h4>
+      <table class="tbl">
+        <thead><tr><th>枠</th><th>定員</th><th>確定</th><th>取り置き</th><th>空席</th><th>待ち順</th></tr></thead>
+        <tbody>
+          @for (r of rows(); track r.slot) {
+            <tr>
+              <td>{{ slotLabel[r.slot] }}</td>
+              <td class="nowrap">
+                <input #cap class="num" type="number" min="0" [value]="r.cap" />
+                <button type="button" class="mini" (click)="changeCap(r.slot, cap.value)">変更</button>
+              </td>
+              <td>{{ r.confirmed }}</td>
+              <td>{{ r.offered }}</td>
+              <td>
+                @if (r.overflow > 0) { <span class="chip bad">超過 {{ r.overflow }}</span> } @else { {{ r.free }} }
+              </td>
+              <td>
+                @for (q of r.queue; track q.id; let i = $index) { <span class="chip">{{ i + 1 }}. {{ label(q.personId) }}</span> }
+                @if (r.queue.length === 0) { <span class="muted">—</span> }
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+      @if (anyOverflow()) {
+        <p class="why">減員で超過中の枠は、空席ができるまで新規確定と追加の繰り上げを止めています（有効な取り置きの承諾・現地確定者の受付は可能）。</p>
+      }
+    </section>
+
+    <section class="block">
+      <h4>登壇者・スタッフ枠 <app-ref fn="registration.ts › inviteStaff / transferStaffToGeneral" /></h4>
+      <div class="row">
+        <select #inv>
+          @for (p of people; track p.id) { <option [value]="p.id">{{ p.id }} {{ p.name }}</option> }
+        </select>
+        <button type="button" (click)="invite(inv.value)">招待を出す</button>
+        <span class="muted">未使用の確保枠: {{ staffUnused() }}</span>
+        <input #mv class="num" type="number" min="1" value="1" />
+        <button type="button" class="secondary" (click)="transfer(mv.value)">未使用分を一般枠へ移す</button>
+      </div>
+    </section>
+
+    <section class="block">
+      <h4>ハンズオンの中止 <app-ref fn="handson.ts › cancelHandsOnSlot" /></h4>
+      <div class="row">
+        <select #hs><option value="hx">ハンズオンX</option><option value="hy">ハンズオンY</option></select>
+        <input #hr type="text" placeholder="理由（必須）" />
+        <button type="button" class="danger" (click)="cancelHandsOn(hs.value, hr.value)">中止して通知</button>
+      </div>
+      @if (s().handsOnCancelled.hx) { <p class="muted">X は中止済み: {{ s().handsOnCancelled.hx!.reason }}</p> }
+      @if (s().handsOnCancelled.hy) { <p class="muted">Y は中止済み: {{ s().handsOnCancelled.hy!.reason }}</p> }
+    </section>
+  }
+
+  @case ('lottery') {
+    <section class="block">
+      <h4>抽選 <app-ref fn="lottery.ts › computeLottery" /></h4>
+      @if (s().config.onsiteMode !== 'lottery') {
+        <p class="muted">現地一般枠は先着方式です。募集開始前に「抽選」へ切り替えられます。</p>
+      } @else {
+        <div class="row">
+          <label>シード <input #seed type="text" [value]="s().config.seed" [disabled]="s().lottery.published" /></label>
+          <button type="button" class="secondary" [disabled]="s().lottery.published" (click)="changeSeed(seed.value)">シードを変更</button>
+          <app-ref fn="lottery.ts › setSeed" />
+        </div>
+        <p>応募者 {{ lottery().applicants.length }} 名 / 定員（空席）{{ lottery().capacity }}</p>
+        @if (s().lottery.published) {
+          <p><span class="chip ok">公開済み {{ fmt(s().lottery.publishedAt ?? 0) }}</span> 当選者は確定、落選者は抽選順位順の待ちになっています（キャンセル・増枠でもこの順位で繰り上げ）。</p>
+        } @else {
+          <div class="row">
+            <button type="button" (click)="makePreview()">プレビュー作成</button>
+            <app-ref fn="lottery.ts › generateLotteryPreview" />
+            <button type="button" class="primary" (click)="publish()" [disabled]="!storedPreview() && !lotteryFp()">結果を公開</button>
+            <app-ref fn="lottery.ts › publishLottery" />
+          </div>
+          @if (storedPreview()) {
+            <p class="muted">プレビュー作成済み（{{ fmt(storedPreview()!.generatedAt) }}）:
+              @if (storedPreview()!.fingerprint === lottery().fingerprint) { <span class="chip ok">現在の応募者・定員・シードと一致</span> }
+              @else { <span class="chip bad">古いプレビュー — 応募者・定員・シードが変わりました。作り直してください</span> }
+            </p>
+          } @else { <p class="muted">まだプレビューがありません。</p> }
+          <p class="muted">現在の入力から計算される結果（同じ入力なら必ず同じ）:</p>
+          <ol class="plain">
+            @for (p of lottery().order; track p; let i = $index) {
+              <li><span class="chip" [class.ok]="i < lottery().capacity">{{ i < lottery().capacity ? '当選' : '待ち ' + (i - lottery().capacity + 1) }}</span> {{ label(p) }}</li>
+            }
+          </ol>
+          <small class="mono">fingerprint: {{ lottery().fingerprint }}</small>
+        }
+      }
+    </section>
+  }
+
+  @case ('venue') {
+    <section class="block">
+      <h4>会場変更のお知らせ <app-ref fn="venue.ts › saveNoticeDraft / publishNotice" /></h4>
+      <div class="col">
+        <label>新しい会場 <input #nv type="text" [value]="s().announcementDraft?.venue ?? s().venue" /></label>
+        <label>お知らせ文 <input #nm type="text" [value]="s().announcementDraft?.message ?? ''" placeholder="例: 5F に変更します" /></label>
+        <div class="row"><button type="button" (click)="previewNotice(nv.value, nm.value)">下書き保存してプレビュー</button></div>
+      </div>
+      @if (noticePreview(); as p) {
+        <div class="preview">
+          <strong>参加者に見える内容</strong>
+          <p>📢 会場: {{ p.venue }} {{ p.message }}</p>
+          <strong>通知対象（{{ p.audience.length }} 名）</strong>
+          <p>{{ names(p.audience) }}</p>
+          <button type="button" class="primary" (click)="publishNoticeNow()">この内容で公開</button>
+        </div>
+      }
+      @if (s().announcements.length) {
+        <p class="muted">公開済み: @for (a of s().announcements; track a.id) { <span class="chip">{{ a.id }} → {{ a.venue }}（{{ a.audience.length }}名へ通知）</span> }</p>
+      }
+    </section>
+
+    <section class="block">
+      <h4>現地開催を取りやめてオンラインのみにする <app-ref fn="venue.ts › previewOnlineOnly / confirmOnlineOnly" /></h4>
+      @if (s().onlineOnly) {
+        <p><span class="chip bad">取りやめ済み</span> {{ fmt(s().onlineOnly!.at) }} 理由: {{ s().onlineOnly!.reason }}</p>
+      } @else if (checkinOpen()) {
+        <p class="why">受付開始（{{ fmt(s().config.checkinAt) }}）後は取りやめられません。</p>
+      } @else {
+        <div class="row">
+          <input #rs type="text" placeholder="理由（必須）" [value]="reasonText()" (input)="reasonText.set(rs.value)" />
+          <button type="button" (click)="previewOnline()">影響をプレビュー</button>
+        </div>
+        @if (onlinePreview(); as p) {
+          <div class="preview">
+            <strong>確定前の影響（{{ p.notify.length }} 名に通知）</strong>
+            <ul class="plain">
+              <li>現地確定: {{ names(p.confirmed.map(r => r.personId)) }}</li>
+              <li>待ち: {{ names(p.waiting.map(r => r.personId)) }}</li>
+              <li>回答待ち・招待: {{ names(p.invites.map(r => r.personId)) }}</li>
+              <li>抽選応募: {{ names(p.lottery.map(r => r.personId)) }}</li>
+              <li>ハンズオン: @for (r of p.handsOn; track r.slot + r.personId) { <span class="chip">{{ slotLabel[r.slot] }} {{ r.personId }} ({{ statusLabel[r.status] }})</span> } @if (p.handsOn.length === 0) { なし }</li>
+              <li>通知対象: {{ names(p.notify) }}</li>
+            </ul>
+            <p class="muted">既存のオンライン確定者と待ち順は維持。オンライン枠は自動では消費しません。</p>
+            <button type="button" class="danger" (click)="confirmOnline(rs.value)">この対象で確定する</button>
+          </div>
+        }
+      }
+    </section>
+  }
+
+  @case ('checkin') {
+    <section class="block">
+      <h4>受付 <app-ref fn="checkin.ts › searchRoster / checkIn" /></h4>
+      @if (!checkinOpen()) {
+        <p class="why">受付開始は {{ fmt(s().config.checkinAt) }} です。それまでは受付できません。</p>
+      }
+      <div class="row">
+        <input #q type="text" placeholder="申込番号（T-001）または名前" [value]="query()" (input)="query.set(q.value)" />
+        <span class="muted">受付済み {{ checkedIn() }} / 現地確定 {{ roster().length }}</span>
+      </div>
+      @if (candidates().length > 1) {
+        <p class="why">複数の方が該当します。名前だけでは1人に決められないので、申込番号で選んでください。</p>
+      }
+      @if (query().trim() && candidates().length === 0) { <p class="muted">該当なし</p> }
+      @if (candidates().length) {
+        <table class="tbl">
+          <thead><tr><th>申込番号</th><th>名前</th><th>状態</th><th></th></tr></thead>
+          <tbody>
+            @for (c of candidates(); track c.appNo) {
+              <tr>
+                <td><strong>{{ c.appNo }}</strong></td>
+                <td>{{ label(c.personId) }}</td>
+                <td><span class="chip st-{{ c.status }}">{{ slotLabel[c.slot] }} {{ statusLabel[c.status] }}</span>
+                  @if (c.eval.reason) { <small class="why">{{ c.eval.reason }}</small> }</td>
+                <td>
+                  <button type="button" [disabled]="!(c.eval.outcome === 'ready' || (c.status === 'absent' && checkinOpen()))" (click)="doCheckIn(c.appNo)" [attr.data-action]="'checkin-' + c.appNo">
+                    {{ c.status === 'absent' ? '遅れて来場（復活して受付）' : '受付' }}
+                  </button>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      }
+    </section>
+
+    <section class="block">
+      <h4>一括受付 <app-ref fn="checkin.ts › classifyBulk / executeBulk" /></h4>
+      <textarea #bt rows="4" placeholder="申込番号を1行に1件ずつ貼り付け" [value]="bulkText()" (input)="bulkText.set(bt.value); bulkResult.set(null)"></textarea>
+      @if (bulkPreview().length) {
+        <table class="tbl">
+          <thead><tr><th>行</th><th>入力</th><th>名前</th><th>プレビュー</th></tr></thead>
+          <tbody>
+            @for (r of bulkPreview(); track r.line) {
+              <tr><td>{{ r.line }}</td><td>{{ r.raw }}</td><td>{{ r.name ?? '' }}</td>
+                <td><span class="chip bulk-{{ r.outcome }}">{{ bulkPreviewLabel[r.outcome] }}</span> <small class="muted">{{ r.reason ?? '' }}</small></td></tr>
+            }
+          </tbody>
+        </table>
+        <button type="button" class="primary" (click)="runBulk()">受付可能な行だけ実行（実行時に再判定）</button>
+      }
+      @if (bulkResult(); as res) {
+        <h5>実行結果</h5>
+        <table class="tbl">
+          <tbody>
+            @for (r of res; track r.line) {
+              <tr><td>{{ r.line }}</td><td>{{ r.raw }}</td>
+                <td><span class="chip bulk-{{ r.outcome }}">{{ bulkResultLabel[r.outcome] }}</span> <small class="muted">{{ r.reason ?? '' }}</small></td></tr>
+            }
+          </tbody>
+        </table>
+      }
+    </section>
+
+    <section class="block">
+      <h4>受付名簿（現地確定者全員）<app-ref fn="checkin.ts › rosterEntries / buildRosterCsv" />
+        <button type="button" class="mini" (click)="downloadCsv()">CSV出力</button></h4>
+      <table class="tbl">
+        <thead><tr><th>申込番号</th><th>名前</th><th>枠</th><th>受付状態</th><th></th></tr></thead>
+        <tbody>
+          @for (e of roster(); track e.id) {
+            <tr>
+              <td>{{ e.appNo }}</td><td>{{ label(e.personId) }}</td>
+              <td>{{ slotLabel[e.slot] }}{{ e.walkin ? '（当日受付）' : '' }}</td>
+              <td><span class="chip" [class.ok]="e.checkedInAt !== undefined" [class.bad]="e.status === 'absent'">{{ rosterStateOf(e) }}</span>
+                @if (e.absent) { <small class="muted">{{ e.absent.reason }}</small> }</td>
+              <td class="nowrap">
+                @if (canAbsent(e)) { <button type="button" class="mini" (click)="openAbsent(e)" [attr.data-action]="'absent-' + e.appNo">欠席扱い…</button> }
+                @if (e.status === 'confirmed' && e.checkedInAt !== undefined) { <button type="button" class="mini secondary" (click)="undoTarget.set(e.appNo!)">受付取消…</button> }
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+      @if (undoTarget(); as u) {
+        <div class="preview">
+          <strong>{{ u }} の受付を取り消す</strong>
+          <div class="row"><input #ur type="text" placeholder="理由（必須）" /><button type="button" class="danger" (click)="confirmUndo(u, ur.value)">取り消す</button>
+            <button type="button" class="link" (click)="undoTarget.set(null)">やめる</button></div>
+        </div>
+      }
+      @if (absentTarget(); as t) {
+        <div class="preview">
+          <strong>{{ t.name }}（{{ t.appNo }}）を欠席扱いにする</strong>
+          <p class="muted">この確認画面は rev {{ t.seenRev }} の状態で開きました。確定する時点で最新状態を確認します（別のスタッフが先に受付していたら欠席にできません）。 <app-ref fn="checkin.ts › markAbsent" /></p>
+          <div class="row"><input #ar type="text" placeholder="理由（必須）" /><button type="button" class="danger" (click)="confirmAbsent(ar.value)" data-action="confirm-absent">欠席扱いにする</button>
+            <button type="button" class="link" (click)="absentTarget.set(null)">やめる</button></div>
+        </div>
+      }
+    </section>
+
+    <section class="block">
+      <h4>当日受付枠 <app-ref fn="checkin.ts › walkinRegister" /></h4>
+      @if (!walkinOpen()) {
+        <p class="why">当日枠は {{ fmt(s().config.walkinAt) }} 以降に開放できます。</p>
+      } @else {
+        <p>当日受付枠の空き: <strong>{{ s().walkinSeats }}</strong>（欠席扱いで空いた席。募集時の待ち列は再開しません）</p>
+        <div class="row">
+          <select #wp>
+            @for (p of unapplied(); track p.id) { <option [value]="p.id">{{ p.id }} {{ p.name }}</option> }
+          </select>
+          <button type="button" (click)="walkin(wp.value)" [disabled]="s().walkinSeats <= 0 || unapplied().length === 0">未申込者を確定・受付</button>
+        </div>
+      }
+    </section>
+  }
+}

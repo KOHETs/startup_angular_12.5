@@ -1,0 +1,115 @@
+<div class="workspace-head"><div><h2>マイページ</h2><p>{{ people[person()] }} さんの申込・お知らせ</p></div></div>
+@if (feedback(); as result) {
+  @if (result.person === person()) {
+    <div class="feedback" [class.warning]="result.error" role="status">
+      <span>{{ result.text }}</span><button class="quiet" (click)="feedback.set(null)" aria-label="メッセージを閉じる">×</button>
+    </div>
+  }
+}
+<div class="workspace-grid participant-grid">
+  <div class="stack">
+    <section class="panel">
+      <header class="panel-heading"><span class="section-icon" aria-hidden="true">▤</span><h3>あなたの申込</h3></header>
+      @if (mine().length === 0) { <p class="empty-line">現在有効な申込はありません。</p> }
+      @for (entry of mine(); track entry.id) {
+        <article class="item">
+          <div class="item-top">
+            <div><h4>{{ labels[entry.track] }}</h4><span class="number">{{ entry.id }}</span></div>
+            <span class="badge" [class.good]="entry.status === 'confirmed'" [class.amber]="entry.status === 'waiting' || entry.status === 'offered'">
+              {{ entry.checked ? '受付済み' : statusLabel[entry.status] }}
+            </span>
+          </div>
+          @if (entry.status === 'waiting') { <p>現在 <strong>{{ place(entry.track, entry.id) }}番目</strong> で待っています。</p> }
+          @if (entry.offer) { <p>通知から <strong>{{ clock(entry.offer.deadline) }}</strong> までに回答してください。</p> }
+          @if (!entry.checked && entry.status !== 'offered') {
+            <div class="actions">
+              @if (pending() === entry.id) {
+                <button class="danger" (click)="act({kind: 'cancel', id: entry.id})">キャンセルを確定</button>
+                <button (click)="pending.set(null)">戻る</button>
+              } @else {
+                <button [class.danger-link]="entry.track === 'onsite'" (click)="pending.set(entry.id)">
+                  {{ isWorkshop(entry.track) ? 'ハンズオンをキャンセル' : '申込をキャンセル' }}
+                </button>
+                @if (entry.status === 'confirmed' && !isWorkshop(entry.track) && recruitment(state())) {
+                  @if (entry.track !== 'online' || (!state().onlineOnly && (state().mode === 'first' || state().published))) {
+                    <button (click)="act({kind: 'switch', track: entry.track === 'online' ? 'onsite' : 'online'})">
+                      {{ entry.track === 'online' ? '現地一般' : 'オンライン' }}へ変更
+                    </button>
+                  }
+                }
+              }
+            </div>
+          }
+        </article>
+      }
+      @if (previous().length) {
+        <details class="inner-details"><summary>終了した申込（{{ previous().length }}件）</summary>
+          @for (entry of previous(); track entry.id) {
+            <p>{{ entry.id }}　{{ labels[entry.track] }}　{{ statusLabel[entry.status] }}（{{ entry.reason }}）</p>
+          }
+        </details>
+      }
+    </section>
+
+    <section class="panel">
+      <header class="panel-heading"><span class="section-icon" aria-hidden="true">⊞</span><h3>参加枠</h3></header>
+      @if (!recruitment(state())) {
+        <p class="empty-line">{{ state().time < state().openAt ? '募集開始前です。' : '募集は締め切りました。' }}</p>
+      }
+      @for (track of mainTracks; track track) {
+        <div class="option-row">
+          <div><h4>{{ labels[track] }}</h4><p>{{ trackSummary(track) }}</p></div>
+          @if (recruitment(state()) && !active() && (track === 'online' || !state().onlineOnly)) {
+            <button class="primary" (click)="act({kind: 'apply', track})">
+              {{ trackSummary(track) === '満席' ? 'キャンセル待ちに登録' : trackSummary(track) === '抽選方式' ? '抽選に応募' : '申し込む' }}
+            </button>
+          }
+        </div>
+      }
+      <div class="subsection-title">ハンズオン <small>同時開催・確定は1枠</small></div>
+      @if (active(); as entry) {
+        @if (onsiteConfirmed(entry)) {
+          @for (track of workshops; track track) {
+            <div class="option-row"><div><h4>{{ labels[track] }}</h4><p>{{ trackSummary(track) }}</p></div>
+              @if (workshopAvailable(track)) {
+                <button (click)="act({kind: 'apply', track})">{{ trackSummary(track) === '満席' ? '待ちに登録' : '申し込む' }}</button>
+              }
+            </div>
+          }
+        } @else { <p class="empty-line">現地参加の確定後に申し込めます。</p> }
+      } @else { <p class="empty-line">現地参加の確定後に申し込めます。</p> }
+    </section>
+  </div>
+
+  <section class="panel notice-panel">
+    <header class="panel-heading"><span class="section-icon" aria-hidden="true">♧</span><h3>通知</h3><span class="badge purple">{{ unread() }} 件未読</span></header>
+    @if (notices().length === 0) {
+      <div class="empty-notice">
+        <span class="empty-icon" aria-hidden="true">▱</span>
+        <h4>新しい通知はありません</h4>
+        <p>申込の確定、繰り上げ案内、開催変更が<br>ここに届きます。</p>
+      </div>
+    }
+    @for (notice of notices(); track notice.id) {
+      <article class="notice" [class.unread]="!notice.read">
+        <div class="item-top"><h4>{{ notice.title }}</h4><time>{{ clock(notice.time) }}</time></div>
+        <p>{{ notice.detail }}</p>
+        @if (notice.offer; as offer) {
+          @if (notice.answer) {
+            <span class="badge">{{ notice.answer }}</span>
+            <details class="inner-details"><summary>元の案内を表示</summary>
+              <p>回答期限 {{ clock(offer.deadline) }}</p>
+              <button (click)="act({kind: 'respond', id: offer.id, accept: true})">古い案内を承諾</button>
+            </details>
+          } @else {
+            <div class="actions">
+              <button class="primary" (click)="act({kind: 'respond', id: offer.id, accept: true})">承諾</button>
+              <button (click)="act({kind: 'respond', id: offer.id, accept: false})">辞退</button>
+            </div>
+          }
+        }
+        @if (!notice.read) { <button class="quiet read-button" (click)="act({kind: 'read', id: notice.id})">既読にする</button> }
+      </article>
+    }
+  </section>
+</div>

@@ -1,0 +1,267 @@
+<div class="app-container">
+  <header class="app-header">
+    <div class="header-left">
+      <h1>{{ eventSettings().eventName }}</h1>
+      <div class="event-info">
+        <span>会場: {{ eventSettings().venue }}</span>
+        <span>オンライン: {{ eventSettings().onlineUrl }}</span>
+        @if (onsiteCancelled()) {
+          <span class="onsite-cancelled">⚠ 現地開催中止</span>
+        }
+      </div>
+    </div>
+    <div class="header-right">
+      <div class="time-display">
+        <span class="current-time">現在時刻: {{ formatTimeFull(currentTime()) }}</span>
+        <div class="time-controls" [class.expanded]="showTimeControl()">
+          <button (click)="showTimeControl.set(!showTimeControl())" class="btn-toggle-time">
+            ⏱ 時刻操作
+          </button>
+          @if (showTimeControl()) {
+            <div class="time-buttons">
+              <button (click)="advanceTime(1)" class="btn-time">+1分</button>
+              <button (click)="advanceTime(10)" class="btn-time">+10分</button>
+              <button (click)="advanceTime(30)" class="btn-time">+30分</button>
+            </div>
+          }
+        </div>
+        <div class="phase-indicators">
+          <span class="phase" [class.active]="recruitmentActive()">募集中</span>
+          <span class="phase" [class.active]="checkInActive()">受付中</span>
+          <span class="phase" [class.active]="dayOfOnsiteReleaseActive()">当日枠開放可能</span>
+        </div>
+      </div>
+      <div class="user-switcher">
+        <label>操作ユーザー: </label>
+        <select [value]="selectedUserId()" (change)="onUserSwitch($event)">
+          @for (user of users(); track user.id) {
+            <option [value]="user.id">{{ user.name }} ({{ user.id }}) {{ user.role === 'staff' ? '👮' : '👤' }}</option>
+          }
+        </select>
+      </div>
+      <div class="header-actions">
+        <button (click)="showNotificationPanel.set(!showNotificationPanel())" class="btn-notification">
+          🔔 通知 @if (unreadCount() > 0) { <span class="badge">{{ unreadCount() }}</span> }
+        </button>
+        <button (click)="showHistoryPanel = !showHistoryPanel" class="btn-history">
+          📜 履歴
+        </button>
+        <button (click)="resetDemo()" class="btn-reset">🔄 リセット</button>
+      </div>
+    </div>
+  </header>
+
+  @if (showNotificationPanel()) {
+    <aside class="notification-panel">
+      <div class="panel-header">
+        <h3>通知一覧</h3>
+        <button (click)="showNotificationPanel.set(false)" class="btn-close">×</button>
+      </div>
+      <div class="notification-list">
+        @for (notif of eventService.getUserNotifications(currentUser()?.id || 'A'); track notif.id) {
+          <div class="notification-item" [class.unread]="!notif.read" [class.responded]="notif.responded">
+            <div class="notification-header">
+              <span class="notification-type">{{ getNotificationTypeLabel(notif.type) }}</span>
+              <span class="notification-time">{{ formatTimeFull(notif.createdAt) }}</span>
+            </div>
+            <div class="notification-title">{{ notif.title }}</div>
+            <div class="notification-message">{{ notif.message }}</div>
+            @if (notif.actionRequired && !notif.responded) {
+              <div class="notification-actions">
+                @if (notif.actionType === 'accept_promotion') {
+                  <button (click)="acceptPromotion(notif.relatedApplicationId!, notif.actionToken!)" class="btn-accept">承諾</button>
+                  <button (click)="declinePromotion(notif.relatedApplicationId!, notif.actionToken!)" class="btn-decline">辞退</button>
+                }
+                @if (notif.actionType === 'accept_invitation') {
+                  <button (click)="acceptInvitation(notif.relatedApplicationId!, notif.actionToken!)" class="btn-accept">承諾</button>
+                  <button (click)="declineInvitation(notif.relatedApplicationId!, notif.actionToken!)" class="btn-decline">辞退</button>
+                }
+              </div>
+            }
+            @if (!notif.read) {
+              <button (click)="markNotificationRead(notif.id)" class="btn-mark-read">既読にする</button>
+            }
+          </div>
+        } @empty {
+          <div class="empty-state">通知はありません</div>
+        }
+      </div>
+    </aside>
+  }
+
+  @if (showHistoryPanel) {
+    <aside class="history-panel">
+      <div class="panel-header">
+        <h3>操作履歴</h3>
+        <button (click)="showHistoryPanel = false" class="btn-close">×</button>
+      </div>
+      <div class="history-list">
+        @for (log of operationLogs(); track log.id) {
+          <div class="history-item">
+            <div class="history-meta">
+              <span class="history-time">{{ formatTimeFull(log.timestamp) }}</span>
+              <span class="history-operator">{{ log.operatorName }} ({{ log.operatorId }})</span>
+              <span class="history-operation">{{ getOperationLabel(log.operation) }}</span>
+            </div>
+            <div class="history-details">{{ log.details }}</div>
+            @if (log.affectedFrames.length > 0) {
+              <div class="history-affected">
+                影響枠: {{ log.affectedFrames.map(f => getFrameDisplayName(f)).join(', ') }}
+              </div>
+            }
+            @if (log.affectedUsers.length > 0) {
+              <div class="history-affected">
+                影響ユーザー: {{ log.affectedUsers.map(u => eventService.users().find(user => user.id === u)?.name || u).join(', ') }}
+              </div>
+            }
+          </div>
+        } @empty {
+          <div class="empty-state">履歴はありません</div>
+        }
+      </div>
+    </aside>
+  }
+
+  <main class="app-main">
+    @if (!isStaff()) {
+      <participant-view></participant-view>
+    } @else {
+      <staff-view></staff-view>
+    }
+  </main>
+
+  @if (showBulkCheckInModal()) {
+    <div class="modal-overlay" (click)="showBulkCheckInModal.set(false)">
+      <div class="modal" (click)="$event.stopPropagation()">
+        <h3>一括受付</h3>
+        <textarea [(ngModel)]="bulkCheckInInput" placeholder="申込番号を1行ずつ入力" rows="10" cols="50"></textarea>
+        <button (click)="previewBulkCheckIn()" class="btn-preview">プレビュー</button>
+        @if (bulkCheckInPreview().length > 0) {
+          <div class="preview-results">
+            <h4>プレビュー結果</h4>
+            <table>
+              <thead>
+                <tr><th>行</th><th>申込番号</th><th>名前</th><th>判定</th><th>理由</th></tr>
+              </thead>
+              <tbody>
+                @for (item of bulkCheckInPreview(); track item.lineNumber) {
+                  <tr [class]="item.status">
+                    <td>{{ item.lineNumber }}</td>
+                    <td>{{ item.applicationNumber }}</td>
+                    <td>{{ item.name }}</td>
+                    <td>{{ getBulkCheckInStatusLabel(item.status) }}</td>
+                    <td>{{ item.reason }}</td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+            <button (click)="executeBulkCheckIn()" class="btn-execute">実行</button>
+          </div>
+        }
+        <button (click)="showBulkCheckInModal.set(false)" class="btn-close-modal">閉じる</button>
+      </div>
+    </div>
+  }
+
+  @if (showVenueChangeModal()) {
+    <div class="modal-overlay" (click)="showVenueChangeModal.set(false)">
+      <div class="modal" (click)="$event.stopPropagation()">
+        <h3>会場変更お知らせ作成</h3>
+        <div class="form-group">
+          <label>タイトル</label>
+          <input [(ngModel)]="venueChangeDraft().title" placeholder="例: 会場変更のお知らせ">
+        </div>
+        <div class="form-group">
+          <label>内容</label>
+          <textarea [(ngModel)]="venueChangeDraft().content" rows="5" placeholder="会場が変更になりました..."></textarea>
+        </div>
+        <div class="form-group">
+          <label>通知対象ユーザー</label>
+          <div class="user-checkboxes">
+            @for (user of users(); track user.id) {
+              @if (user.role === 'participant') {
+                <label>
+                  <input type="checkbox" [checked]="venueChangeDraft().targetUserIds.includes(user.id)" (change)="$event.target.checked ? venueChangeDraft().targetUserIds.push(user.id) : venueChangeDraft().targetUserIds.splice(venueChangeDraft().targetUserIds.indexOf(user.id), 1)">
+                  {{ user.name }} ({{ user.id }})
+                </label>
+              }
+            }
+          </div>
+        </div>
+        <button (click)="saveVenueChangeDraft()" class="btn-save">下書き保存</button>
+        <button (click)="showVenueChangeModal.set(false)" class="btn-close-modal">キャンセル</button>
+      </div>
+    </div>
+  }
+
+  @if (previewVenueChangeNotice) {
+    <div class="modal-overlay" (click)="previewVenueChangeNotice = null">
+      <div class="modal" (click)="$event.stopPropagation()">
+        <h3>プレビュー: {{ previewVenueChangeNotice.title }}</h3>
+        <div class="preview-content">{{ previewVenueChangeNotice.content }}</div>
+        <div class="preview-targets">
+          <h4>通知対象 ({{ previewVenueChangeNotice.targetUserIds.length }}名)</h4>
+          <ul>
+            @for (userId of previewVenueChangeNotice.targetUserIds; track userId) {
+              <li>{{ eventService.users().find(u => u.id === userId)?.name || userId }} ({{ userId }})</li>
+            }
+          </ul>
+        </div>
+        <div class="preview-affected">
+          <h4>影響を受ける申込 ({{ previewVenueChangeNotice.affectedApplications.length }}件)</h4>
+          <ul>
+            @for (appId of previewVenueChangeNotice.affectedApplications; track appId) {
+              <li>{{ appId }}</li>
+            }
+          </ul>
+        </div>
+        <button (click)="publishVenueChange(previewVenueChangeNotice.id)" class="btn-publish">公開</button>
+        <button (click)="previewVenueChangeNotice = null" class="btn-close-modal">閉じる</button>
+      </div>
+    </div>
+  }
+
+  @if (showCancelOnsiteModal()) {
+    <div class="modal-overlay" (click)="showCancelOnsiteModal.set(false)">
+      <div class="modal modal-warning" (click)="$event.stopPropagation()">
+        <h3>⚠ 現地開催中止の確認</h3>
+        <p>現地開催を中止すると、以下の処理が実行されます:</p>
+        <ul>
+          <li>現地一般枠の確定者・待ち・回答待ちをキャンセル</li>
+          <li>ハンズオンX・Yを中止</li>
+          <li>登壇者・スタッフ枠の招待を取り消し</li>
+          <li>対象者に通知を送信</li>
+          <li>オンライン枠は維持（募集締切前なら現地対象者が申込可能）</li>
+        </ul>
+        <p>この操作は取り消せません。</p>
+        <button (click)="cancelOnsiteEvent()" class="btn-danger">中止を実行</button>
+        <button (click)="showCancelOnsiteModal.set(false)" class="btn-close-modal">キャンセル</button>
+      </div>
+    </div>
+  }
+
+  @if (showNoShowModal() && noShowTargetApp) {
+    <div class="modal-overlay" (click)="showNoShowModal.set(false)">
+      <div class="modal" (click)="$event.stopPropagation()">
+        <h3>欠席扱い: {{ eventService.users().find(u => u.id === noShowTargetApp?.userId)?.name }} ({{ noShowTargetApp?.id }})</h3>
+        <div class="form-group">
+          <label>理由</label>
+          <textarea [(ngModel)]="noShowReason" rows="3" placeholder="欠席理由を入力"></textarea>
+        </div>
+        <button (click)="executeNoShow()" class="btn-danger">欠席扱いを実行</button>
+        <button (click)="showNoShowModal.set(false)" class="btn-close-modal">キャンセル</button>
+      </div>
+    </div>
+  }
+
+  @if (showDayOfOnsiteAssignModal() && dayOfOnsiteTargetUserId) {
+    <div class="modal-overlay" (click)="showDayOfOnsiteAssignModal.set(false)">
+      <div class="modal" (click)="$event.stopPropagation()">
+        <h3>当日受付枠への割り当て</h3>
+        <p>{{ eventService.users().find(u => u.id === dayOfOnsiteTargetUserId)?.name }} ({{ dayOfOnsiteTargetUserId }}) を当日受付枠で確定・受付します。</p>
+        <button (click)="executeDayOfOnsiteAssign()" class="btn-primary">実行</button>
+        <button (click)="showDayOfOnsiteAssignModal.set(false)" class="btn-close-modal">キャンセル</button>
+      </div>
+    </div>
+  }
+</div>

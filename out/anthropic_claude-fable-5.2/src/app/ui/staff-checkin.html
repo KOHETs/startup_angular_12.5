@@ -1,0 +1,286 @@
+<section class="card" data-testid="checkin">
+  <h3>当日受付</h3>
+  @if (block(); as b) {
+    <p class="why">今は受付できません: {{ b }}</p>
+  }
+  <dl class="nums wide">
+    <div>
+      <dt>現地名簿</dt>
+      <dd>{{ stats().total }}</dd>
+    </div>
+    <div>
+      <dt>受付済み</dt>
+      <dd data-testid="checked-in">{{ stats().done }}</dd>
+    </div>
+    <div>
+      <dt>欠席扱い</dt>
+      <dd>{{ stats().noShow }}</dd>
+    </div>
+    <div>
+      <dt>当日受付枠の空き</dt>
+      <dd>{{ stats().pool.free }} / {{ stats().pool.capacity }}</dd>
+    </div>
+  </dl>
+
+  <div class="row">
+    <label>
+      申込番号または名前で検索
+      <input
+        #q
+        type="search"
+        [value]="query()"
+        (input)="query.set(q.value)"
+        placeholder="例: R-0002 / 佐藤"
+      />
+    </label>
+    <app-code fn="searchCheckin" />
+  </div>
+  @if (query() && !results().length) {
+    <p class="muted">該当する申込がありません。</p>
+  }
+  @if (results().length > 1) {
+    <p class="banner info">名前だけでは1人に決まりません。申込番号で選んでください。</p>
+  }
+  @if (results().length) {
+    <table class="grid" data-testid="search-results">
+      <thead>
+        <tr>
+          <th>申込番号</th>
+          <th>名前</th>
+          <th>枠</th>
+          <th>状態</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (r of results(); track r.entry.id) {
+          <tr>
+            <td class="mono">{{ r.entry.id }}</td>
+            <td>{{ r.tag }}</td>
+            <td>{{ r.slot }}</td>
+            <td>{{ r.state }}</td>
+            <td>
+              <button
+                type="button"
+                class="btn primary"
+                [disabled]="!!block() || !r.canCheckIn"
+                (click)="checkIn(r.entry.id)"
+              >
+                受付
+              </button>
+              @if (r.why) {
+                <span class="why">{{ r.why }}</span>
+              }
+            </td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  }
+</section>
+
+<section class="card" data-testid="roster">
+  <h3>受付名簿(現地確定者 全員)</h3>
+  <div class="row">
+    <button type="button" class="btn" (click)="downloadCsv()">
+      CSVを出力(全{{ stats().total }}件)
+    </button>
+    <span class="muted">上の検索条件は出力対象に影響しません。</span>
+    <app-code fn="buildRosterCsv" />
+  </div>
+  <div class="row">
+    <label
+      >受付取消・復帰の理由
+      <input
+        #why
+        type="text"
+        [value]="reason()"
+        (input)="reason.set(why.value)"
+        placeholder="例: 別人だった / 遅れて到着"
+    /></label>
+  </div>
+  <table class="grid">
+    <thead>
+      <tr>
+        <th>欠席</th>
+        <th>申込番号</th>
+        <th>名前</th>
+        <th>枠</th>
+        <th>受付状態</th>
+        <th>操作</th>
+      </tr>
+    </thead>
+    <tbody>
+      @for (r of roster(); track r.entry.id) {
+        <tr [class.done]="!!r.entry.checkedInAt" [class.absent]="r.entry.status === 'noShow'">
+          <td>
+            <input
+              type="checkbox"
+              [attr.aria-label]="r.entry.id + ' を欠席扱いの対象にする'"
+              [checked]="selected().includes(r.entry.id)"
+              [disabled]="!!walkBlock() || !!r.noShowWhy"
+              [title]="r.noShowWhy ?? ''"
+              (change)="toggle(r.entry.id)"
+            />
+          </td>
+          <td class="mono">{{ r.entry.id }}</td>
+          <td>{{ r.tag }}</td>
+          <td>{{ r.slot }}</td>
+          <td>
+            {{ r.state }} <span class="muted">{{ r.at }}</span>
+          </td>
+          <td>
+            @if (r.entry.status === 'noShow') {
+              <button type="button" class="btn" (click)="restore(r.entry.id)">
+                欠席を取り消して復帰
+              </button>
+              @if (r.restoreWhy) {
+                <span class="why">{{ r.restoreWhy }}</span>
+              }
+            } @else if (r.entry.checkedInAt) {
+              <button type="button" class="btn" (click)="undo(r.entry.id)">受付を取り消す</button>
+            } @else {
+              <button
+                type="button"
+                class="btn primary"
+                [disabled]="!!block()"
+                (click)="checkIn(r.entry.id)"
+              >
+                受付
+              </button>
+            }
+          </td>
+        </tr>
+      }
+    </tbody>
+  </table>
+  <p class="muted"><app-code fn="checkIn" /> <app-code fn="undoCheckIn" /></p>
+</section>
+
+<section class="card" data-testid="noshow">
+  <h3>欠席扱いと当日受付枠</h3>
+  @if (walkBlock(); as b) {
+    <p class="why">今はできません: {{ b }}</p>
+  }
+  <p class="muted">
+    名簿の「欠席」列で未受付の一般参加者を選びます(受付済み・登壇者/スタッフ・欠席扱い済みは選べません)。
+  </p>
+  <div class="row">
+    <button
+      type="button"
+      class="btn"
+      [disabled]="!!walkBlock() || !selected().length"
+      (click)="openConfirm()"
+    >
+      選んだ {{ selected().length }} 人の確認画面を開く
+    </button>
+    <app-code fn="markNoShow" />
+  </div>
+  @if (confirming(); as list) {
+    <div class="sub" data-testid="noshow-confirm">
+      <p><strong>欠席扱いにする人(確認画面を開いた時点)</strong></p>
+      <ul>
+        @for (x of list; track x.id) {
+          <li>
+            {{ x.tag }} <span class="mono">{{ x.id }}</span>
+          </li>
+        }
+      </ul>
+      <p class="muted">
+        確定時に全員を最新状態で確かめます。1人でも状態が変わっていれば、誰も欠席扱いにしません。
+      </p>
+      <div class="row">
+        <input #nr type="text" placeholder="欠席扱いにする理由" aria-label="欠席扱いにする理由" />
+        <button type="button" class="btn danger" (click)="confirmNoShow(nr.value)">
+          欠席扱いを確定
+        </button>
+        <button type="button" class="link" (click)="confirming.set(null)">やめる</button>
+      </div>
+    </div>
+  }
+
+  <h4>当日受付枠(空き {{ stats().pool.free }} / {{ stats().pool.capacity }})</h4>
+  <div class="row">
+    <label>
+      その場にいる未申込者
+      <select #wp [value]="walkPerson()" (change)="walkPerson.set(wp.value)">
+        <option value="">選んでください</option>
+        @for (p of walkCandidates(); track p.id) {
+          <option [value]="p.id" [selected]="p.id === walkPerson()">
+            参加者{{ p.id }} {{ p.name }}
+          </option>
+        }
+      </select>
+    </label>
+    <button type="button" class="btn primary" [disabled]="!!walkWhy()" (click)="walkIn()">
+      確定して受付
+    </button>
+    <app-code fn="walkIn" />
+  </div>
+  @if (walkWhy(); as w) {
+    <p class="why">今はできません: {{ w }}</p>
+  }
+  <p class="muted">
+    欠席扱いの人が遅れて来た場合は、名簿の「欠席を取り消して復帰」を使います(席が当日受付で埋まっていれば復帰できません)。<app-code
+      fn="restoreNoShow"
+    />
+  </p>
+</section>
+
+<section class="card" data-testid="bulk">
+  <h3>一括受付</h3>
+  <label class="stack">
+    申込番号を1行に1件ずつ貼り付け
+    <textarea
+      #bt
+      rows="5"
+      [value]="bulkText()"
+      (input)="bulkText.set(bt.value)"
+      placeholder="R-0001&#10;R-0002"
+    ></textarea>
+  </label>
+  <div class="row">
+    <button type="button" class="btn" (click)="previewBulk()">プレビュー</button>
+    <button
+      type="button"
+      class="btn primary"
+      [disabled]="!!block() || !bulkText().trim()"
+      (click)="runBulk()"
+    >
+      受付可能な行を受付する
+    </button>
+    <app-code fn="classifyBulk" />
+    <app-code fn="bulkCheckIn" />
+  </div>
+  @if (bulkResult() ?? bulkPreview(); as rows) {
+    <p>
+      <strong>{{
+        bulkResult() ? '実行結果(実行時点の状態で再判定)' : 'プレビュー(まだ反映していません)'
+      }}</strong>
+    </p>
+    <table class="grid" data-testid="bulk-rows">
+      <thead>
+        <tr>
+          <th>行</th>
+          <th>入力</th>
+          <th>名前</th>
+          <th>判定</th>
+          <th>{{ bulkResult() ? '結果' : '詳細' }}</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (r of rows; track r.line) {
+          <tr [class]="'bulk-' + r.kind">
+            <td>{{ r.line }}</td>
+            <td class="mono">{{ r.input }}</td>
+            <td>{{ r.name ?? '—' }}</td>
+            <td>
+              <span class="chip" [class]="r.kind">{{ bulkLabel[r.kind] }}</span>
+            </td>
+            <td>{{ r.detail }}</td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  }
+</section>

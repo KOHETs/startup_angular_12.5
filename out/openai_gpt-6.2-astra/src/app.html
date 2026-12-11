@@ -1,0 +1,625 @@
+<div class="shell">
+  @if (menu) {
+    <button
+      class="backdrop"
+      aria-label="メニューを閉じる"
+      (click)="menu = false"
+    ></button>
+  }
+  <aside [class.open]="menu">
+    <div class="brand">
+      <span class="logo"><i></i><i></i><i></i></span>Meetbase
+    </div>
+    <div class="navlabel">ワークスペース</div>
+    @if (staff) {
+      @for (n of nav; track n[0]) {
+        <button class="nav" [class.sel]="page === n[0]" (click)="go(n[0])">
+          <mi [name]="n[1]" />{{ n[0] === "概要" ? "ダッシュボード" : n[0] }}
+        </button>
+      }
+    } @else {
+      <button class="nav sel" (click)="go('参加者ページ')">
+        <mi name="ticket" />参加者ページ
+      </button>
+    }
+    <div class="rule"></div>
+    <div class="navlabel">デモツール</div>
+    <button class="nav" [class.sel]="page === 'デモ設定'" (click)="settings()">
+      <mi name="settings" />デモ設定
+    </button>
+    <button
+      class="nav"
+      [class.sel]="page === 'コードガイド'"
+      (click)="go('コードガイド')"
+    >
+      <mi name="code" />コードガイド
+    </button>
+    <div class="sidefoot"><span class="dot"></span> デモモード</div>
+  </aside>
+  <main>
+    <header>
+      <div class="crumb">
+        <button class="mobile" (click)="menu = !menu" aria-label="メニュー">
+          <mi name="menu" /></button
+        ><mi name="layers" /> ワークスペース <b>/</b>
+        <strong>{{ page === "概要" ? "ダッシュボード" : page }}</strong>
+      </div>
+      <label class="actor"
+        ><span class="avatar">{{ staff ? "運" : actor }}</span
+        ><select
+          [ngModel]="actor"
+          (ngModelChange)="identity($event)"
+          aria-label="操作する人"
+        >
+          <option value="運営 1">運営スタッフ 1</option>
+          <option value="運営 2">運営スタッフ 2</option>
+          @for (p of keys; track p) {
+            <option [value]="p">参加者 {{ p }} · {{ people[p] }}</option>
+          }
+        </select></label
+      >
+    </header>
+    <div class="content">
+      <div class="heading">
+        <div>
+          <div class="eyebrow">
+            <span></span
+            >{{ staff ? "OPERATIONS CONSOLE" : "PARTICIPANT PORTAL" }}
+          </div>
+          <h1>{{ page === "概要" ? "運営ダッシュボード" : page }}</h1>
+        </div>
+        <div class="clockpanel">
+          <div>
+            <small><mi name="clock" /> デモ時刻</small
+            ><strong>{{ time(s.now) }}</strong>
+          </div>
+          <div class="timebuttons">
+            @for (n of [1, 10, 30]; track n) {
+              <button (click)="advance(n)">+{{ n }}分</button>
+            }
+          </div>
+        </div>
+      </div>
+      @if (msg) {
+        <div role="status" class="flash" [class.err]="problem">
+          {{ msg }}<button aria-label="閉じる" (click)="msg = ''">×</button>
+        </div>
+      }
+      @if (page === "概要" || page === "参加者ページ") {
+        <section class="hero">
+          <div class="heroart" aria-hidden="true">
+            <div class="plane p3"></div>
+            <div class="plane p2"></div>
+            <div class="plane p1"></div>
+            <div class="plane p0"></div>
+          </div>
+          <div class="herotext">
+            <div class="herohead">
+              <span class="live"><i></i>{{ phase }}</span
+              ><span>TECH MEETUP</span>
+            </div>
+            <h2>Frontend Engineering Night</h2>
+            <p>フロントエンド技術勉強会</p>
+            <div class="meta">
+              <span><mi name="calendar" />12月11日（金）</span
+              ><span
+                ><mi name="pin" />{{
+                  s.onlineOnly ? "オンライン開催" : s.venue
+                }}</span
+              >
+            </div>
+          </div>
+        </section>
+      }
+      @if (page === "概要") {
+        <div class="sectiontitle">
+          <h2>参加状況</h2>
+          <span class="subtag"><i></i> 現在の集計</span>
+        </div>
+        <div class="metrics">
+          @for (
+            title of [
+              "現地確定",
+              "オンライン確定",
+              "キャンセル待ち",
+              "回答待ち",
+            ];
+            track title;
+            let i = $index
+          ) {
+            <article>
+              <div class="metriclabel">
+                <span
+                  class="iconbox"
+                  [class]="'iconbox ' + ['blue', 'cyan', 'amber', 'purple'][i]"
+                  ><mi
+                    [name]="['users', 'monitor', 'list', 'clock'][i]" /></span
+                >{{ title }}
+              </div>
+              <div class="big">{{ totals[i] }}<small>名</small></div>
+            </article>
+          }
+        </div>
+        <div class="dashgrid">
+          <section class="panel">
+            <div class="panelhead">
+              <h2><mi name="layers" />枠別の募集状況</h2>
+              <button class="link" (click)="go('募集管理')">
+                募集管理 <mi name="arrow" />
+              </button>
+            </div>
+            <div class="seattable">
+              <div class="seatrow caption">
+                <span>参加枠</span><span>使用 / 定員</span><span>待ち</span>
+              </div>
+              @for (c of counts; track c.k; let i = $index) {
+                <div class="seatrow">
+                  <div class="slotname">
+                    <span [class]="'iconbox ' + colors[i]"
+                      ><mi [name]="slotIcons[i]" /></span
+                    >{{ labels[c.k] }}
+                  </div>
+                  <div class="meter">
+                    <strong
+                      >{{ c.used }} <em>/ {{ c.cap }}</em></strong
+                    >
+                    <div class="track">
+                      <i
+                        [class]="colors[i]"
+                        [style.width.%]="c.cap ? (100 * c.used) / c.cap : 0"
+                      ></i>
+                    </div>
+                    @if (c.used > c.cap) {
+                      <small>超過 {{ c.used - c.cap }}</small>
+                    }
+                  </div>
+                  <span>{{ c.waiting }}<em> 名</em></span>
+                </div>
+              }
+            </div>
+          </section>
+          <section class="panel timeline">
+            <div class="panelhead">
+              <h2><mi name="clock" />進行スケジュール</h2>
+            </div>
+            @for (
+              v of [s.start, s.close, s.desk, s.release];
+              track $index;
+              let i = $index
+            ) {
+              <div class="milestone" [class.done]="s.now >= v">
+                <span class="node"></span>
+                <div>
+                  <time>{{ time(v) }}</time><strong>{{
+                    ["募集開始", "募集締切", "受付開始", "当日枠の開放"][i]
+                  }}</strong>
+                </div>
+                @if (s.now >= v) {
+                  <small>通過</small>
+                }
+              </div>
+            }
+          </section>
+        </div>
+        <section class="panel">
+          <div class="panelhead">
+            <h2><mi name="activity" />最近の操作</h2>
+            <button class="link" (click)="go('操作履歴')">
+              すべて表示 <mi name="arrow" />
+            </button>
+          </div>
+          @for (l of s.log.slice(-3).reverse(); track $index) {
+            <div class="logrow">
+              <time>{{ time(l.at) }}</time><b>{{ l.actor }}</b
+              >{{ l.body }}
+            </div>
+          }
+        </section>
+      }
+      @if (page === "参加者ページ") {
+        <section class="panel">
+          <div class="panelhead">
+            <h2>{{ actor }} さんの申込</h2>
+            <button class="link" (click)="code('cancel')">
+              <mi name="code" />取消の処理
+            </button>
+          </div>
+          @for (e of mine; track e.id) {
+            <div class="item">
+              <div>
+                <b>{{ labels[e.slot] }}</b><small
+                  >{{ num(e) }} · {{ e.status }}
+                  {{ e.checked ? " · 受付済み" : "" }}</small
+                >
+              </div>
+              <button (click)="cancel(e.id)" [disabled]="e.checked">
+                キャンセル
+              </button>
+            </div>
+          } @empty {
+            <p>現在、有効な申込はありません。</p>
+          }
+          <div class="actions">
+            @if (!d.main(actor)) {
+              @for (k of ["general", "online"]; track k) {
+                <button
+                  [disabled]="!d.open() || !d.available($any(k))"
+                  (click)="apply($any(k))"
+                >
+                  {{ k === "general" ? "現地" : "オンライン" }}に申し込む
+                </button>
+              }
+            } @else if (d.main(actor)?.status === "確定") {
+              <button
+                [disabled]="!d.open()"
+                (click)="
+                  route(d.main(actor)?.slot === 'online' ? 'general' : 'online')
+                "
+              >
+                参加方法を{{
+                  d.main(actor)?.slot === "online" ? "現地" : "オンライン"
+                }}に変更
+              </button>
+              @if (d.main(actor)?.slot !== "online") {
+                @for (k of ["X", "Y"]; track k) {
+                  <button
+                    [disabled]="!d.open() || !d.available($any(k))"
+                    (click)="apply($any(k))"
+                  >
+                    {{ k }} に申し込む
+                  </button>
+                }
+              }
+            }
+          </div>
+        </section>
+        <section class="panel">
+          <div class="panelhead">
+            <h2><mi name="bell" />お知らせ</h2>
+            <button class="link" (click)="code('respond')">
+              <mi name="code" />回答の判定
+            </button>
+          </div>
+          @for (n of notices; track n.id) {
+            <div class="item">
+              <div>
+                <small
+                  >{{ n.read ? "既読" : "未読" }}
+                  {{
+                    n.offer
+                      ? n.answered
+                        ? " · 回答済み"
+                        : " · 未回答"
+                      : ""
+                  }}</small
+                >{{ n.body }}
+              </div>
+              <div class="actions">
+                @if (!n.read) {
+                  <button (click)="readNote(n.id)">既読にする</button>
+                }
+                @if (n.offer && !n.answered) {
+                  <button (click)="reply(n.id, false)">辞退</button
+                  ><button class="primary" (click)="reply(n.id, true)">
+                    承諾
+                  </button>
+                }
+              </div>
+            </div>
+          } @empty {
+            <p>お知らせはまだありません。</p>
+          }
+        </section>
+      }
+      @if (page === "募集管理") {
+        <section class="panel">
+          <div class="panelhead">
+            <h2>枠別の申込・待ち順</h2>
+            <button class="link" (click)="code('fill')">
+              <mi name="code" />繰り上げ処理
+            </button>
+          </div>
+          @for (c of counts; track c.k) {
+            <div class="item">
+              <div>
+                <b>{{ labels[c.k] }}　{{ c.used }} / {{ c.cap }}</b
+                ><small
+                  >{{ d.available(c.k) ? "" : "開催中止" }}
+                  {{
+                    c.used > c.cap
+                      ? "超過
+              " +
+                        (c.used - c.cap) +
+                        "席"
+                      : ""
+                  }}</small
+                >
+              </div>
+              <div class="chips">
+                @for (e of d.rows(c.k); track e.id) {
+                  <span
+                    >{{ e.p }} · {{ e.status
+                    }}{{
+                      e.status === "回答待ち"
+                        ? "
+              " +
+                          time(e.until!) +
+                          "まで"
+                        : ""
+                    }}</span
+                  >
+                }
+              </div>
+            </div>
+          }
+        </section>
+        <div class="twocol">
+          <section class="panel form">
+            <h2>枠の設定</h2>
+            <label
+              >参加枠<select
+                [(ngModel)]="slot"
+                (ngModelChange)="count = s.cap[slot]"
+              >
+                @for (k of slots; track k) {
+                  <option [value]="k">{{ labels[k] }}</option>
+                }
+              </select></label
+            ><label
+              >定員<input type="number" min="0" [(ngModel)]="count" /></label
+            ><button class="primary" (click)="capacity()">定員を変更</button
+            ><button (click)="transfer()">未使用の確保枠を1席移管</button>
+            @if (workshop(slot)) {
+              <button (click)="stop(slot)">このハンズオンを中止</button>
+            }
+          </section>
+          <section class="panel form">
+            <h2>登壇者・スタッフ招待</h2>
+            <label
+              >参加者<select [(ngModel)]="target">
+                @for (p of keys; track p) {
+                  <option>{{ p }}</option>
+                }
+              </select></label
+            ><label
+              >回答期限（分後）<input
+                type="number"
+                min="1"
+                [(ngModel)]="minutes" /></label
+            ><button class="primary" [disabled]="!d.open()" (click)="invite()">
+              招待を送る
+            </button>
+          </section>
+        </div>
+        <section class="panel form">
+          <h2>一般枠の募集方式 · {{ s.mode }}</h2>
+          <div class="actions">
+            @for (m of ["先着", "抽選"]; track m) {
+              <button [disabled]="s.now >= s.start" (click)="mode(m)">
+                {{ m }}に設定
+              </button>
+            }
+          </div>
+          @if (s.mode === "抽選") {
+            <label
+              >シード<input [(ngModel)]="drawSeed" (change)="seed()"
+            /></label>
+            <div class="actions">
+              <button (click)="lottery()">抽選プレビュー</button>
+              @if (draw) {
+                <button class="primary" (click)="publish()">結果を公開</button>
+              }
+            </div>
+            <p>{{ order }}</p>
+          }
+          <small>募集方式は募集開始前に変更できます。</small>
+        </section>
+      }
+      @if (page === "開催変更") {
+        <section class="panel form">
+          <h2>開催変更のお知らせ</h2>
+          <label
+            >変更内容<select [(ngModel)]="kind">
+              <option value="venue">会場変更</option>
+              <option value="online">
+                現地開催を中止しオンラインのみへ変更
+              </option>
+            </select></label
+          ><label
+            >{{ kind === "venue" ? "新しい会場名" : "中止理由"
+            }}<input [(ngModel)]="value" /></label
+          ><button (click)="impact()">内容と対象をプレビュー</button>
+          @if (preview) {
+            <div class="preview">
+              <b
+                >{{ preview.kind === "venue" ? "会場変更" : "現地開催中止" }} ·
+                {{ preview.value }}</b
+              >
+              <p>通知対象と影響する申込</p>
+              {{ recipients }}
+            </div>
+            <button class="primary" (click)="change()">確認して公開</button>
+          }
+        </section>
+      }
+      @if (page === "当日受付") {
+        <section class="panel form">
+          <div class="panelhead">
+            <h2>受付名簿</h2>
+            <button (click)="csv()">CSV出力</button>
+          </div>
+          <label
+            >名前・申込番号<input
+              [(ngModel)]="query"
+              placeholder="例：佐藤 葵、MB-0001" /></label
+          ><label>取消・欠席の理由<input [(ngModel)]="reason" /></label>
+          @for (e of search; track e.id) {
+            <div class="item">
+              <div>
+                <b>{{ people[e.p] }}（{{ e.p }}）</b
+                ><small>{{ num(e) }} · {{ d.deskReason(e) }}</small>
+              </div>
+              <div class="actions">
+                <button
+                  [disabled]="d.deskReason(e) !== '受付可能'"
+                  (click)="check(e)"
+                >
+                  受付
+                </button>
+                @if (e.checked) {
+                  <button (click)="undo(e.id)">受付取消</button>
+                }
+                @if (
+                  s.now >= s.release &&
+                  e.slot === "general" &&
+                  !e.day &&
+                  d.deskReason(e) === "受付可能"
+                ) {
+                  <button (click)="absence = e.id">欠席扱い</button>
+                }
+              </div>
+            </div>
+          }
+          @if (absence) {
+            <div class="preview">
+              申込番号 MB-{{
+                absence.toString().padStart(4, "0")
+              }}
+              を欠席にして当日枠へ移管します。<button (click)="absent()">
+                確認して欠席にする</button
+              ><button (click)="absence = undefined">戻る</button>
+            </div>
+          }
+        </section>
+        <div class="twocol">
+          <section class="panel form">
+            <h2>一括受付</h2>
+            <label
+              >申込番号（1行に1件）<textarea
+                [(ngModel)]="bulk"
+                rows="4"
+              ></textarea>
+            </label>
+            <div class="actions">
+              <button (click)="batch(false)">プレビュー</button>
+              @if (batchRows.length) {
+                <button class="primary" (click)="batch(true)">
+                  一括受付を実行
+                </button>
+              }
+            </div>
+            @for (r of batchRows; track $index) {
+              <small>{{ r.id }} · {{ r.result }}</small>
+            }
+          </section>
+          <section class="panel form">
+            <h2>当日受付枠 · {{ s.daySeats }}席</h2>
+            <label
+              >その場にいる参加者<select [(ngModel)]="target">
+                @for (p of keys; track p) {
+                  <option>{{ p }}</option>
+                }
+              </select></label
+            ><button (click)="walkin()" [disabled]="!s.daySeats">
+              当日参加を確定・受付
+            </button>
+          </section>
+        </div>
+      }
+      @if (page === "操作履歴") {
+        <section class="panel">
+          <div class="panelhead">
+            <h2>操作履歴</h2>
+            <span>{{ s.log.length }} 件</span>
+          </div>
+          @for (l of s.log.slice().reverse(); track $index) {
+            <div class="logrow">
+              <time>{{ time(l.at) }}</time><b>{{ l.actor }}</b
+              >{{ l.body }}
+            </div>
+          }
+        </section>
+      }
+      @if (page === "デモ設定") {
+        <section class="panel form">
+          <h2>初期データの切り替え</h2>
+          <p>現在の状態を選んだシナリオの初期状態に戻します。</p>
+          <div class="actions">
+            @for (k of ["normal", "lottery", "desk"]; track k; let i = $index) {
+              <button (click)="resetScene = k; modal = '初期化'">
+                {{
+                  [
+                    "先着デモ（18:00）",
+                    "抽選デモ（17:20）",
+                    "受付デモ（19:30）",
+                  ][i]
+                }}
+              </button>
+            }
+          </div>
+        </section>
+        @if (staff) {
+          <section class="panel form">
+            <h2>イベント時刻</h2>
+            @for (
+              t of ["募集開始", "募集締切", "受付開始", "当日枠開放"];
+              track t;
+              let i = $index
+            ) {
+              <label
+                >{{ t }}<input type="time" [(ngModel)]="clockDraft[i]"
+              /></label>
+            }
+            <button class="primary" (click)="setTimes()">設定を保存</button>
+          </section>
+        }
+      }
+      @if (page === "コードガイド") {
+        <section class="panel">
+          <div class="panelhead"><h2>画面の操作から実装を読む</h2></div>
+          @for (
+            pair of [
+              ["occupied", "取り置きを含む残席計算"],
+              ["fill", "待ち順の繰り上げ"],
+              ["advance", "デモ時計と期限の処理"],
+              ["respond", "古い案内の承諾判定"],
+              ["clearHands", "別枠の待ち・取り置き解放"],
+              ["publish", "抽選結果の公開"],
+              ["change", "開催変更の対象照合"],
+              ["absent", "欠席扱いの再判定"],
+              ["batch", "一括受付の再実行"],
+            ];
+            track pair[0]
+          ) {
+            <div class="item">
+              <b>{{ pair[1] }}</b><button class="link" (click)="code(pair[0])">
+                <mi name="code" />{{ pair[0] }}
+              </button>
+            </div>
+          }
+        </section>
+      }
+    </div>
+  </main>
+</div>
+@if (modal) {
+  <div class="overlay">
+    <section role="dialog" aria-modal="true" class="dialog">
+      <div class="panelhead">
+        <h2>
+          {{ modal === "コード" ? source : "デモデータを初期化しますか？" }}
+        </h2>
+        <button (click)="modal = ''" aria-label="閉じる">×</button>
+      </div>
+      @if (modal === "コード") {
+        <pre>{{ snippet }}</pre>
+      } @else {
+        <p>保存済みの申込・通知・操作履歴を置き換えます。</p>
+        <div class="actions">
+          <button (click)="modal = ''">戻る</button
+          ><button class="primary" (click)="reset()">初期化する</button>
+        </div>
+      }
+    </section>
+  </div>
+}

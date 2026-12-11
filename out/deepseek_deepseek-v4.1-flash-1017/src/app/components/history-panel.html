@@ -1,0 +1,47 @@
+<section class="card">
+  <div class="card-head">
+    <div>
+      <h2>操作履歴</h2>
+      <p class="muted">誰がいつ何をし、どの枠・取り置き・通知が変わったかを時系列で確認できます。</p>
+    </div>
+    <span class="badge">{{ history().length }}件</span>
+  </div>
+  <div class="form-row">
+    <label class="grow">絞り込み
+      <input type="text" placeholder="操作・参加者名・枠・理由など" [value]="filter()" (input)="setFilter($any($event.target).value)" />
+    </label>
+  </div>
+  <ol class="timeline">
+    @for (entry of filtered(); track entry.id) {
+      <li class="timeline-item">
+        <div class="timeline-marker"></div>
+        <div class="timeline-body">
+          <div class="timeline-head">
+            <span class="mono">{{ store.format(entry.at) }}</span>
+            <span class="badge badge-type">{{ entry.action }}</span>
+            <strong>{{ entry.actorName }}</strong>
+            <span class="muted small">{{ entry.id }}</span>
+          </div>
+          <p class="timeline-summary">{{ entry.summary }}</p>
+          @if (entry.changes.length) {
+            <ul class="change-list">
+              @for (change of entry.changes; track $index) {
+                <li>{{ change }}</li>
+              }
+            </ul>
+          }
+          @if (entry.relatedUserIds.length) {
+            <div class="tag-row">
+              @for (userId of entry.relatedUserIds; track userId) {
+                <span class="tag">{{ name(userId) }}（{{ userId }}）</span>
+              }
+            </div>
+          }
+        </div>
+      </li>
+    } @empty {
+      <li class="muted">該当する履歴がありません。</li>
+    }
+  </ol>
+  <app-code-ref file="src/app/core/engine.ts" symbol="log() / fillOffers() / closeRecruitment()" />
+</section>

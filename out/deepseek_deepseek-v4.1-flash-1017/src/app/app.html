@@ -1,0 +1,99 @@
+<header class="app-header">
+  <div class="brand">
+    <div class="brand-mark">FN</div>
+    <div>
+      <h1>フロントエンド設計ナイト</h1>
+      <p>募集開始から当日受付までを運営・参加者の両視点で試せるデモ</p>
+    </div>
+  </div>
+
+  <div class="clock-panel">
+    <div class="clock">
+      <span class="clock-label">デモ時刻</span>
+      <strong>{{ store.nowLabel() }}</strong>
+      <span class="phase-chip">{{ phase() }}</span>
+    </div>
+    <div class="time-buttons">
+      <button class="btn btn-time" (click)="advance(1)">+1分</button>
+      <button class="btn btn-time" (click)="advance(10)">+10分</button>
+      <button class="btn btn-time" (click)="advance(30)">+30分</button>
+    </div>
+  </div>
+
+  <div class="header-controls">
+    <label class="header-select">
+      <span>シナリオ</span>
+      <select [value]="store.state().scenario" (change)="onScenarioChange($event)">
+        <option value="demo">デモ（90秒）</option>
+        <option value="lottery">抽選</option>
+        <option value="checkin">受付</option>
+      </select>
+    </label>
+    <label class="header-select">
+      <span>操作する人</span>
+      <select [value]="current().id" (change)="onUserChange($event)">
+        @for (user of users(); track user.id) {
+          <option [value]="user.id">{{ roleLabel(user.role) }} {{ user.label }} — {{ user.name }}</option>
+        }
+      </select>
+    </label>
+    <button class="btn btn-ghost" (click)="reset()">デモ初期化</button>
+  </div>
+</header>
+
+<div class="context-bar">
+  <div class="context-user">
+    <span class="badge" [class.badge-user]="current().role === 'participant'" [class.badge-staff]="current().role === 'staff'">
+      {{ current().label }}
+    </span>
+    <strong>{{ current().name }}</strong>
+    <span class="muted small">{{ roleLabel(current().role) }}として操作中</span>
+  </div>
+  <div class="context-event">
+    <span>{{ event().venueName }} {{ event().room }}</span>
+    <span class="muted">/</span>
+    <span>募集締切 {{ store.format(event().recruitmentClose) }}</span>
+    <span class="muted">/</span>
+    <span>受付 {{ store.format(event().checkInStart) }}</span>
+    @if (event().venueOnlineOnly) {
+      <span class="badge badge-ended">オンラインのみ</span>
+    }
+  </div>
+</div>
+
+<nav class="tabs">
+  @for (item of tabs; track item.id) {
+    <button class="tab" [class.tab-active]="tab() === item.id" (click)="selectTab(item.id)">
+      <span class="tab-label">{{ item.label }}</span>
+      <span class="tab-hint">{{ item.hint }}</span>
+    </button>
+  }
+</nav>
+
+<main class="app-main">
+  @switch (tab()) {
+    @case ('participant') { <app-participant-panel /> }
+    @case ('staff') { <app-staff-panel /> }
+    @case ('checkin') { <app-checkin-panel /> }
+    @case ('history') { <app-history-panel /> }
+    @case ('simulator') { <app-simulator-panel /> }
+  }
+</main>
+
+<footer class="app-footer">
+  <div>
+    <strong>すぐにコードへ:</strong>
+    各パネル下部の <span class="code-ref"><span class="code-ref-icon">&#123; &#125;</span><span class="code-ref-file">core/engine.ts</span><span class="code-ref-sep">›</span><span class="code-ref-symbol">関数名</span></span>
+    が実装位置の目印です。UIは <span class="mono">src/app/components/</span>、状態管理は <span class="mono">src/app/state/meetup-store.service.ts</span>、業務ロジックとテスト対象は <span class="mono">src/app/core/engine.ts</span> に分離しています。
+  </div>
+  <div class="footer-meta">
+    Angular 22.3.3 / pnpm 12.28.0 / Node.js 24.24.0
+  </div>
+</footer>
+
+@if (globalMessage(); as message) {
+  <div class="toast" [class.toast-ok]="message.ok" [class.toast-error]="!message.ok">
+    <div>{{ message.message }}</div>
+    <button class="toast-close" (click)="dismiss()">×</button>
+  </div>
+}

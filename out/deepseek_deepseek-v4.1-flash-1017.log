@@ -1,0 +1,2747 @@
+[0m
+> build · deepseek/deepseek-v4.1-flash-1017
+[0m
+I'll start by exploring the environment and understanding what's available.
+[0m$ [0mpwd && ls -la && node --version && pnpm --version 2>/dev/null || echo "pnpm not found"
+/work
+total 4
+drwxr-xr-x 2 node node   64 Dec 11 07:29 .
+drwxr-xr-x 1 root root 4096 Dec 11 07:29 ..
+v24.24.0
+12.28.0
+[0m
+[0m$ [0mnpm view @angular/core versions --json 2>&1 | tail -c 1000; echo "---"; npm view @angular/cli@22 version 2>&1 | tail -5
+22.0.2",
+  "22.0.3",
+  "22.0.4",
+  "22.0.5",
+  "22.0.6",
+  "22.0.7",
+  "22.0.8",
+  "22.1.0-next.0",
+  "22.1.0-next.1",
+  "22.1.0-next.2",
+  "22.1.0-next.3",
+  "22.1.0-next.4",
+  "22.1.0-next.5",
+  "22.1.0-next.6",
+  "22.1.0-rc.0",
+  "22.1.0",
+  "22.1.1",
+  "22.1.2",
+  "22.1.3",
+  "22.1.4",
+  "22.1.5",
+  "22.1.6",
+  "22.1.7",
+  "22.1.8",
+  "22.2.0-next.0",
+  "22.2.0-next.1",
+  "22.2.0-next.2",
+  "22.2.0-next.3",
+  "22.2.0-next.4",
+  "22.2.0-next.5",
+  "22.2.0-next.6",
+  "22.2.0-next.7",
+  "22.2.0-rc.0",
+  "22.2.0",
+  "22.2.1",
+  "22.2.2",
+  "22.2.3",
+  "22.2.4",
+  "22.2.5",
+  "22.2.6",
+  "22.2.7",
+  "22.3.0-next.0",
+  "22.3.0-next.1",
+  "22.3.0-next.2",
+  "22.3.0-next.3",
+  "22.3.0-next.4",
+  "22.3.0-rc.0",
+  "22.3.0",
+  "22.3.2",
+  "22.3.3",
+  "22.4.0-next.0",
+  "22.4.0-next.1"
+]
+npm notice
+npm notice New major version of npm available! 11.21.3 -> 12.2.3
+npm notice Changelog: https://github.com/npm/cli/releases/tag/v12.2.3
+npm notice To update run: npm install -g npm@12.2.3
+npm notice
+---
+@angular/cli@22.2.6 '22.2.6'
+@angular/cli@22.2.7 '22.2.7'
+@angular/cli@22.2.8 '22.2.8'
+@angular/cli@22.3.0 '22.3.0'
+@angular/cli@22.3.1 '22.3.1'
+[0m
+[0m$ [0mnpm view @angular/cli versions --json 2>&1 | grep -o '"22\.3\.[0-9]*"' | tail -10; echo "---build---"; npm view @angular/build versions --json 2>&1 | grep -o '"22\.3\.[0-9]*"' | tail -10
+"22.3.0"
+"22.3.1"
+---build---
+"22.3.0"
+"22.3.1"
+[0m
+This is a large app. Let me set up the plan and scaffold the Angular project.
+[0m# [0mTodos
+[•] Scaffold Angular 22.3.3 project with pnpm, adjust package.json/scripts
+[ ] Design domain model and implement core state engine (time, registrations, waitlist, lottery, invites, offers, hands-on, venue change, check-in, notifications, history, persistence)
+[ ] Build UI: role switcher, event config, demo time, participant/staff panels, stale-operation simulator
+[ ] Seed demo data incl. 90s demo, lottery preview and check-in scenarios
+[ ] Write automated tests for required edge cases; make pnpm test run once
+[ ] Write README with versions, demo steps, 3 review candidates, next-change explanation, actual results
+[ ] Run install --frozen-lockfile, build, test; verify
+[0m
+[0m$ [0mcd /work && pnpm dlx @angular/cli@22.3.1 new study-meetup --directory . --style=scss --routing --ssr=false --skip-git --package-manager=pnpm --standalone --defaults 2>&1 | tail -40
+.../mxio2ks4-2e                          | Progress: resolved 0, reused 0, downloaded 1, added 0
+.../mxio2ks4-2e                          | Progress: resolved 0, reused 0, downloaded 96, added 0
+Packages are hard linked from the content-addressable store to the virtual store.
+  Content-addressable store is at: /home/node/.local/share/pnpm/store/v11
+  Virtual store is at:             ../home/node/.cache/pnpm/dlx/b6114aa89300fe775d043778ff7b3109/mxio2ks4-2e/node_modules/.pnpm
+.../mxio2ks4-2e                          | Progress: resolved 97, reused 0, downloaded 97, added 97, done
+Packages: +97 (100% downloaded)
+↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓
+
+dependencies:
++ @angular/cli 22.3.1
+
+CREATE .prettierrc (161 bytes)
+CREATE README.md (1464 bytes)
+CREATE .editorconfig (314 bytes)
+CREATE .gitignore (622 bytes)
+CREATE angular.json (2052 bytes)
+CREATE package.json (789 bytes)
+CREATE pnpm-workspace.yaml (116 bytes)
+CREATE tsconfig.json (908 bytes)
+CREATE .vscode/extensions.json (130 bytes)
+CREATE .vscode/launch.json (470 bytes)
+CREATE .vscode/tasks.json (978 bytes)
+CREATE src/app/app.scss (0 bytes)
+CREATE src/app/app.spec.ts (686 bytes)
+CREATE src/app/app.ts (296 bytes)
+CREATE src/app/app.html (20144 bytes)
+CREATE src/main.ts (222 bytes)
+CREATE src/app/app.config.ts (312 bytes)
+CREATE src/app/app.routes.ts (77 bytes)
+CREATE tsconfig.app.json (398 bytes)
+CREATE tsconfig.spec.json (409 bytes)
+CREATE public/favicon.ico (15086 bytes)
+CREATE src/index.html (297 bytes)
+CREATE src/styles.scss (80 bytes)
+- Installing packages (pnpm)...
+✔ Packages installed successfully.
+Done in 28.8s using pnpm v12.28.0
+[0m
+[0m$ [0mcd /work && cat package.json && echo "---" && cat angular.json && echo "---" && cat src/app/app.ts && echo "---" && cat src/app/app.config.ts && echo "---" && cat tsconfig.json && echo "---" && cat pnpm-workspace.yaml
+{
+  "name": "study-meetup",
+  "version": "0.0.0",
+  "scripts": {
+    "ng": "ng",
+    "start": "ng serve",
+    "build": "ng build",
+    "watch": "ng build --watch --configuration development",
+    "test": "ng test"
+  },
+  "private": true,
+  "packageManager": "pnpm@12.28.0",
+  "dependencies": {
+    "@angular/common": "^22.3.0",
+    "@angular/compiler": "^22.3.0",
+    "@angular/core": "^22.3.0",
+    "@angular/forms": "^22.3.0",
+    "@angular/platform-browser": "^22.3.0",
+    "@angular/router": "^22.3.0",
+    "rxjs": "~7.8.0",
+    "tslib": "^2.3.0"
+  },
+  "devDependencies": {
+    "@angular/build": "^22.3.1",
+    "@angular/cli": "^22.3.1",
+    "@angular/compiler-cli": "^22.3.0",
+    "jsdom": "^31.0.0",
+    "prettier": "^3.8.1",
+    "typescript": "~6.0.2",
+    "vitest": "^5.0.0"
+  }
+}
+---
+{
+  "$schema": "./node_modules/@angular/cli/lib/config/schema.json",
+  "version": 1,
+  "cli": {
+    "packageManager": "pnpm"
+  },
+  "newProjectRoot": "projects",
+  "projects": {
+    "study-meetup": {
+      "projectType": "application",
+      "schematics": {
+        "@schematics/angular:component": {
+          "style": "scss"
+        }
+      },
+      "root": "",
+      "sourceRoot": "src",
+      "prefix": "app",
+      "architect": {
+        "build": {
+          "builder": "@angular/build:application",
+          "options": {
+            "browser": "src/main.ts",
+            "tsConfig": "tsconfig.app.json",
+            "inlineStyleLanguage": "scss",
+            "assets": [
+              {
+                "glob": "**/*",
+                "input": "public"
+              }
+            ],
+            "styles": ["src/styles.scss"]
+          },
+          "configurations": {
+            "production": {
+              "budgets": [
+                {
+                  "type": "initial",
+                  "maximumWarning": "500kB",
+                  "maximumError": "1MB"
+                },
+                {
+                  "type": "anyComponentStyle",
+                  "maximumWarning": "4kB",
+                  "maximumError": "8kB"
+                }
+              ],
+              "outputHashing": "all"
+            },
+            "development": {
+              "optimization": false,
+              "extractLicenses": false,
+              "sourceMap": true
+            }
+          },
+          "defaultConfiguration": "production"
+        },
+        "serve": {
+          "builder": "@angular/build:dev-server",
+          "configurations": {
+            "production": {
+              "buildTarget": "study-meetup:build:production"
+            },
+            "development": {
+              "buildTarget": "study-meetup:build:development"
+            }
+          },
+          "defaultConfiguration": "development"
+        },
+        "test": {
+          "builder": "@angular/build:unit-test"
+        }
+      }
+    }
+  }
+}
+---
+import { Component, signal } from '@angular/core';
+import { RouterOutlet } from '@angular/router';
+
+@Component({
+  imports: [RouterOutlet],
+  selector: 'app-root',
+  styleUrl: './app.scss',
+  templateUrl: './app.html',
+})
+export class App {
+  protected readonly title = signal('study-meetup');
+}
+---
+import { ApplicationConfig, provideBrowserGlobalErrorListeners } from '@angular/core';
+import { provideRouter } from '@angular/router';
+import { routes } from './app.routes';
+
+export const appConfig: ApplicationConfig = {
+  providers: [provideBrowserGlobalErrorListeners(), provideRouter(routes)],
+};
+---
+/* To learn more about Typescript configuration file: https://www.typescriptlang.org/docs/handbook/tsconfig-json.html. */
+/* To learn more about Angular compiler options: https://angular.dev/reference/configs/angular-compiler-options. */
+{
+  "compileOnSave": false,
+  "compilerOptions": {
+    "noImplicitOverride": true,
+    "noPropertyAccessFromIndexSignature": true,
+    "noImplicitReturns": true,
+    "noFallthroughCasesInSwitch": true,
+    "skipLibCheck": true,
+    "isolatedModules": true,
+    "experimentalDecorators": true,
+    "importHelpers": true,
+    "target": "ES2022",
+    "module": "preserve"
+  },
+  "angularCompilerOptions": {
+    "enableI18nLegacyMessageIdFormat": false,
+    "strictInjectionParameters": true,
+    "strictInputAccessModifiers": true
+  },
+  "files": [],
+  "references": [
+    {
+      "path": "./tsconfig.app.json"
+    },
+    {
+      "path": "./tsconfig.spec.json"
+    }
+  ]
+}
+---
+packages:
+  - '.'
+
+allowBuilds:
+  '@parcel/watcher': false
+  esbuild: false
+  lmdb: false
+  msgpackr-extract: false
+[0m
+[0m$ [0mcd /work && node -e "for (const p of ['@angular/core','@angular/cli','@angular/build','typescript','vitest']) {try{console.log(p, require(p+'/package.json').version)}catch(e){console.log(p,'?')}}" && pnpm test -- --help 2>&1 | head -40
+@angular/core 22.3.3
+@angular/cli 22.3.1
+@angular/build 22.3.1
+typescript 6.0.3
+vitest 5.1.2
+$ ng test -- --help
+Option '--' has been specified multiple times. The value '--help' will be used.
+Error: Schema validation failed with the following errors:
+  Unknown option "". Valid options are: buildTarget, tsConfig, runner, runnerConfig, runnerArgs, browsers, browserViewport, include, exclude, filter, watch, headless, debug, ui, isolate, splitting, quiet, coverage, coverageInclude, coverageExclude, coverageReporters, coverageThresholds, coverageWatermarks, reporters, outputFile, providersFile, polyfills, setupFiles, progress, listTests, dumpVirtualFiles.
+[ELIFECYCLE] Test failed. See above for more details.
+[0m
+Scaffold is ready (Angular core 22.3.3, pnpm 12.28.0, Node 24.24.0). Now I'll build the domain engine, which is the heart of the app.
+[0m$ [0mcd /work && rm -f src/app/app.html src/app/app.spec.ts src/app/app.scss && mkdir -p src/app/core src/app/state src/app/components
+(no output)
+[0m
+[0m← [0mWrite src/app/core/models.ts
+Wrote file successfully.
+[0m
+[0m← [0mWrite src/app/core/seed.ts
+Wrote file successfully.
+[0m
+Now the engine. This is large, so I'll write it in one file with clear sections.
+[0m← [0mWrite src/app/core/engine.ts
+Wrote file successfully.
+[0m
+[0m← [0mWrite src/app/state/meetup-store.service.ts
+Wrote file successfully.
+[0m
+[0m$ [0mcd /work && pnpm exec tsc --noEmit --target ES2022 --module preserve --moduleResolution bundler --strict --skipLibCheck --noPropertyAccessFromIndexSignature --noImplicitReturns --noFallthroughCasesInSwitch src/app/core/engine.ts 2>&1 | head -50
+error TS5112: tsconfig.json is present but will not be loaded if files are specified on commandline. Use '--ignoreConfig' to skip this error.
+[0m
+[0m$ [0mcd /work && pnpm exec tsc --ignoreConfig --noEmit --target ES2022 --module preserve --moduleResolution bundler --strict --skipLibCheck --noPropertyAccessFromIndexSignature --noImplicitReturns --noFallthroughCasesInSwitch src/app/core/engine.ts 2>&1 | head -80
+src/app/core/engine.ts(1237,42): error TS2683: 'this' implicitly has type 'any' because it does not have a type annotation.
+src/app/core/engine.ts(1297,32): error TS2304: Cannot find name 'VenueOnlinePreview'.
+src/app/core/engine.ts(1330,53): error TS2304: Cannot find name 'VenueOnlinePreview'.
+src/app/core/engine.ts(1344,44): error TS7006: Parameter 'p' implicitly has an 'any' type.
+src/app/core/engine.ts(1344,120): error TS7006: Parameter 'p' implicitly has an 'any' type.
+src/app/core/engine.ts(1352,74): error TS2304: Cannot find name 'VenueOnlinePreview'.
+src/app/core/engine.ts(1391,13): error TS7006: Parameter 'id' implicitly has an 'any' type.
+src/app/core/engine.ts(1392,16): error TS7006: Parameter 'u' implicitly has an 'any' type.
+src/app/core/engine.ts(1410,26): error TS7006: Parameter 'u' implicitly has an 'any' type.
+[0m
+[0m$ [0mcd /work && sed -n '1230,1245p' src/app/core/engine.ts && sed -n '1288,1302p' src/app/core/engine.ts
+'venue_notice_draft',
+      '運営が会場変更のお知らせを下書き',
+      [`タイトル: ${draft.title}`, `会場: ${draft.venueName} ${draft.room}`],
+    );
+    return { ok: true, message: '下書きを保存しました。プレビューで通知対象を確認してください。' };
+  }
+
+  previewVenueNotice(): { notice: typeof this.s.venueNoticeDraft; targets: User[] } {
+    const targets = this.activeEventBodyUserIds()
+      .map((id) => this.user(id))
+      .filter((u) => u.role === 'participant');
+    return { notice: this.s.venueNoticeDraft, targets };
+  }
+
+  publishVenueNotice(actorId: string): ActionResult {
+    const draft = this.s.venueNoticeDraft;
+    return {
+      registrationId: reg.id,
+      userId: reg.userId,
+      name: this.user(reg.userId).name,
+      routeId: reg.routeId,
+      status: reg.status,
+    };
+  }
+
+  computeVenueOnlinePreview(): VenueOnlinePreview {
+    const general = this.s.registrations
+      .filter((r) => r.routeId === 'venue_general' && isActive(r))
+      .sort((a, b) => (a.waitRank ?? 0) - (b.waitRank ?? 0) || a.id.localeCompare(b.id))
+      .map((r) => this.affectedPerson(r));
+    const invited = this.s.registrations
+[0m
+[0m← [0mEdit src/app/core/engine.ts
+Index: /work/src/app/core/engine.ts
+===================================================================
+--- /work/src/app/core/engine.ts
++++ /work/src/app/core/engine.ts
+@@ -16,8 +16,10 @@
+   RouteId,
+   ScenarioId,
+   User,
+   VENUE_ROUTES,
++  VenueNotice,
++  VenueOnlinePreview,
+   isActive,
+   routePrefix,
+   statusLabel,
+ } from './models';
+
+[0m
+[0m← [0mEdit src/app/core/engine.ts
+Index: /work/src/app/core/engine.ts
+===================================================================
+--- /work/src/app/core/engine.ts
++++ /work/src/app/core/engine.ts
+@@ -1235,9 +1235,9 @@
+   );
+   return { ok: true, message: '下書きを保存しました。プレビューで通知対象を確認してください。' };
+ }
+ 
+-previewVenueNotice(): { notice: typeof this.s.venueNoticeDraft; targets: User[] } {
++previewVenueNotice(): { notice: VenueNotice; targets: User[] } {
+   const targets = this.activeEventBodyUserIds()
+     .map((id) => this.user(id))
+     .filter((u) => u.role === 'participant');
+   return { notice: this.s.venueNoticeDraft, targets };
+
+[0m
+[0m$ [0mcd /work && pnpm exec tsc --ignoreConfig --noEmit --target ES2022 --module preserve --moduleResolution bundler --strict --skipLibCheck --noPropertyAccessFromIndexSignature --noImplicitReturns --noFallthroughCasesInSwitch src/app/core/engine.ts 2>&1 | head -60
+(no output)
+[0m
+[0m$ [0mcd /work && python3 - <<'PY'
+from pathlib import Path
+p=Path('src/app/state/meetup-store.service.ts')
+s=p.read_text()
+s=s.replace("import { computed, effect, Injectable, signal } from '@angular/core';","import { computed, Injectable, signal } from '@angular/core';")
+s=s.replace("""  readonly currentUser = computed(
+    () => this.view().user(this._currentUserId()) ?? this.view().staff()[0],
+  );""","""  readonly currentUser = computed(
+    () =>
+      this.view().participants().find((u) => u.id === this._currentUserId()) ??
+      this.view().staff().find((u) => u.id === this._currentUserId()) ??
+      this.view().participants()[0],
+  );""")
+s=s.replace("""
+// Keep the effect import meaningful for tree-shaking diagnostics in dev builds.
+void effect;
+""","")
+p.write_text(s)
+PY
+pnpm exec tsc --ignoreConfig --noEmit --target ES2022 --module preserve --moduleResolution bundler --strict --skipLibCheck --experimentalDecorators --noPropertyAccessFromIndexSignature --noImplicitReturns --noFallthroughCasesInSwitch src/app/state/meetup-store.service.ts 2>&1 | head -40
+/usr/bin/bash: line 1: python3: command not found
+[0m
+[0m$ [0mcd /work && grep -n "effect\|currentUser" src/app/state/meetup-store.service.ts | head
+1:import { computed, effect, Injectable, signal } from '@angular/core';
+21:  private readonly _currentUserId = signal<string>('A');
+25:  readonly currentUserId = this._currentUserId.asReadonly();
+26:  readonly currentUser = computed(
+27:    () => this.view().user(this._currentUserId()) ?? this.view().staff()[0],
+57:      this._currentUserId.set(userId);
+65:    this._currentUserId.set(scenario === 'lottery' ? 'staff1' : 'A');
+89:    return this.run(() => this.engine.advanceTime(minutes, this._currentUserId()));
+94:      this.engine.applyToRoute(this._currentUserId(), routeId, this._currentUserId()),
+100:      this.engine.applyHandsOn(this._currentUserId(), routeId, this._currentUserId()),
+[0m
+[0m← [0mEdit src/app/state/meetup-store.service.ts
+Index: /work/src/app/state/meetup-store.service.ts
+===================================================================
+--- /work/src/app/state/meetup-store.service.ts
++++ /work/src/app/state/meetup-store.service.ts
+@@ -1,5 +1,5 @@
+-import { computed, effect, Injectable, signal } from '@angular/core';
++import { computed, Injectable, signal } from '@angular/core';
+ import { EventEngine } from '../core/engine';
+ import {
+   ActionResult,
+   AppState,
+
+[0m
+[0m← [0mEdit src/app/state/meetup-store.service.ts
+Index: /work/src/app/state/meetup-store.service.ts
+===================================================================
+--- /work/src/app/state/meetup-store.service.ts
++++ /work/src/app/state/meetup-store.service.ts
+@@ -23,9 +23,12 @@
+ 
+ readonly state = this._state.asReadonly();
+ readonly currentUserId = this._currentUserId.asReadonly();
+ readonly currentUser = computed(
+-  () => this.view().user(this._currentUserId()) ?? this.view().staff()[0],
++  () =>
++    this.view().participants().find((u) => u.id === this._currentUserId()) ??
++    this.view().staff().find((u) => u.id === this._currentUserId()) ??
++    this.view().participants()[0],
+ );
+ readonly view = computed(() => new EventEngine(this._state()));
+ readonly nowLabel = computed(() => formatMinute(this._state().now));
+ 
+
+[0m
+[0m$ [0mcd /work && tail -5 src/app/state/meetup-store.service.ts
+}
+}
+
+// Keep the effect import meaningful for tree-shaking diagnostics in dev builds.
+void effect;
+[0m
+[0m← [0mEdit src/app/state/meetup-store.service.ts
+Index: /work/src/app/state/meetup-store.service.ts
+===================================================================
+--- /work/src/app/state/meetup-store.service.ts
++++ /work/src/app/state/meetup-store.service.ts
+@@ -268,7 +268,4 @@
+       this._currentUserId.set(restored.users[0]?.id ?? 'A');
+     }
+   }
+ }
+-
+-// Keep the effect import meaningful for tree-shaking diagnostics in dev builds.
+-void effect;
+
+[0m
+[0m← [0mWrite src/app/components/code-ref.ts
+Wrote file successfully.
+[0m
+[0m← [0mWrite src/app/components/participant-panel.ts
+Wrote file successfully.
+[0m
+[0m← [0mWrite src/app/components/participant-panel.html
+Wrote file successfully.
+[0m
+[0m← [0mWrite src/app/components/staff-panel.ts
+Wrote file successfully.
+[0m
+[0m← [0mEdit src/app/components/staff-panel.ts
+Index: /work/src/app/components/staff-panel.ts
+===================================================================
+--- /work/src/app/components/staff-panel.ts
++++ /work/src/app/components/staff-panel.ts
+@@ -68,9 +68,10 @@
+   const previewIds = [...preview.applicantIds].sort();
+   return (
+     JSON.stringify(current) !== JSON.stringify(previewIds) ||
+     view.route('venue_general').capacity !== preview.capacity ||
+-    view.route('venue_general').publishedKey !== preview.key
++    (view.route('venue_general').resultsPublished &&
++      view.route('venue_general').publishedKey !== preview.key)
+   );
+ });
+ 
+ readonly liveVenuePreview = computed(() =>
+
+[0m
+[0m← [0mWrite src/app/components/staff-panel.html
+Wrote file successfully.
+[0m
+[0m← [0mWrite src/app/components/checkin-panel.ts
+Wrote file successfully.
+[0m
+[0m← [0mWrite src/app/components/checkin-panel.html
+Wrote file successfully.
+[0m
+[0m← [0mEdit src/app/components/checkin-panel.ts
+Index: /work/src/app/components/checkin-panel.ts
+===================================================================
+--- /work/src/app/components/checkin-panel.ts
++++ /work/src/app/components/checkin-panel.ts
+@@ -85,8 +85,15 @@
+     this.undoDraft.set(null);
+   }
+ }
+ 
++setUndoReason(value: string): void {
++  const draft = this.undoDraft();
++  if (draft) {
++    this.undoDraft.set({ ...draft, reason: value });
++  }
++}
++
+ openNoShow(reg: Registration): void {
+   this.noShowDraft.set({
+     registrationId: reg.id,
+     name: this.name(reg.userId),
+
+[0m
+[0m$ [0mcd /work && perl -0pi -e 's/\(input\)="undoDraft\.set\(\{ registrationId: draft\.registrationId, name: draft\.name, reason: \$\$any\(\$event\.target\)\.value \}\)"/\(input\)="setUndoReason(\$any(\$event.target).value)"/' src/app/components/checkin-panel.html && perl -0pi -e 's/\[class\]="bulkClass\(row\.status\)"/\[class\]="\x27badge \x27 + bulkClass(row.status)"/' src/app/components/checkin-panel.html && grep -n "setUndoReason\|bulkClass" src/app/components/checkin-panel.html
+157:              <td><span class="badge" [class]="'badge ' + bulkClass(row.status)">{{ bulkLabel(row) }}</span></td>
+[0m
+[0m$ [0mcd /work && grep -n "undoDraft.set" src/app/components/checkin-panel.html
+121:      <input type="text" [value]="draft.reason" (input)="undoDraft.set({ registrationId: draft.registrationId, name: draft.name, reason: $any($event.target).value })" />
+125:      <button class="btn" (click)="undoDraft.set(null)">戻る</button>
+[0m
+[0m← [0mEdit src/app/components/checkin-panel.html
+Index: /work/src/app/components/checkin-panel.html
+===================================================================
+--- /work/src/app/components/checkin-panel.html
++++ /work/src/app/components/checkin-panel.html
+@@ -117,9 +117,9 @@
+     <p class="muted">{{ draft.name }} さん（{{ draft.registrationId }}）の受付を取り消します。</p>
+   </div>
+ </div>
+ <label>取消理由
+-  <input type="text" [value]="draft.reason" (input)="undoDraft.set({ registrationId: draft.registrationId, name: draft.name, reason: $any($event.target).value })" />
++  <input type="text" [value]="draft.reason" (input)="setUndoReason($any($event.target).value)" />
+ </label>
+ <div class="button-row">
+   <button class="btn btn-danger" (click)="confirmUndo()">取り消す</button>
+   <button class="btn" (click)="undoDraft.set(null)">戻る</button>
+
+[0m
+[0m$ [0mcd /work && cat > src/app/components/history-panel.ts <<'EOF'
+import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { MeetupStore } from '../state/meetup-store.service';
+import { CodeRefComponent } from './code-ref';
+
+@Component({
+  selector: 'app-history-panel',
+  standalone: true,
+  imports: [CodeRefComponent],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  templateUrl: './history-panel.html',
+})
+export class HistoryPanelComponent {
+  readonly store = inject(MeetupStore);
+  readonly filter = signal('');
+  readonly history = computed(() => this.store.state().history);
+  readonly filtered = computed(() => {
+    const q = this.filter().trim().toLowerCase();
+    if (!q) {
+      return this.history();
+    }
+    return this.history().filter((entry) =>
+      [entry.summary, entry.action, entry.actorName, ...entry.changes]
+        .join(' ')
+        .toLowerCase()
+        .includes(q),
+    );
+  });
+
+  setFilter(value: string): void {
+    this.filter.set(value);
+  }
+
+  name(userId: string): string {
+    return (
+      this.store.view().participants().find((u) => u.id === userId)?.name ??
+      this.store.view().staff().find((u) => u.id === userId)?.name ??
+      userId
+    );
+  }
+}
+EOF
+cat > src/app/components/history-panel.html <<'EOF'
+<section class="card">
+  <div class="card-head">
+    <div>
+      <h2>操作履歴</h2>
+      <p class="muted">誰がいつ何をし、どの枠・取り置き・通知が変わったかを時系列で確認できます。</p>
+    </div>
+    <span class="badge">{{ history().length }}件</span>
+  </div>
+  <div class="form-row">
+    <label class="grow">絞り込み
+      <input type="text" placeholder="操作・参加者名・枠・理由など" [value]="filter()" (input)="setFilter($any($event.target).value)" />
+    </label>
+  </div>
+  <ol class="timeline">
+    @for (entry of filtered(); track entry.id) {
+      <li class="timeline-item">
+        <div class="timeline-marker"></div>
+        <div class="timeline-body">
+          <div class="timeline-head">
+            <span class="mono">{{ store.format(entry.at) }}</span>
+            <span class="badge badge-type">{{ entry.action }}</span>
+            <strong>{{ entry.actorName }}</strong>
+            <span class="muted small">{{ entry.id }}</span>
+          </div>
+          <p class="timeline-summary">{{ entry.summary }}</p>
+          @if (entry.changes.length) {
+            <ul class="change-list">
+              @for (change of entry.changes; track $index) {
+                <li>{{ change }}</li>
+              }
+            </ul>
+          }
+          @if (entry.relatedUserIds.length) {
+            <div class="tag-row">
+              @for (userId of entry.relatedUserIds; track userId) {
+                <span class="tag">{{ name(userId) }}（{{ userId }}）</span>
+              }
+            </div>
+          }
+        </div>
+      </li>
+    } @empty {
+      <li class="muted">該当する履歴がありません。</li>
+    }
+  </ol>
+  <app-code-ref file="src/app/core/engine.ts" symbol="log() / fillOffers() / closeRecruitment()" />
+</section>
+EOF
+(no output)
+[0m
+[0m← [0mEdit src/app/state/meetup-store.service.ts
+Index: /work/src/app/state/meetup-store.service.ts
+===================================================================
+--- /work/src/app/state/meetup-store.service.ts
++++ /work/src/app/state/meetup-store.service.ts
+@@ -91,8 +91,20 @@
+ advance(minutes: number): ActionResult {
+   return this.run(() => this.engine.advanceTime(minutes, this._currentUserId()));
+ }
+ 
++applyToRouteAs(userId: string, routeId: RouteId): ActionResult {
++  return this.run(() => this.engine.applyToRoute(userId, routeId, userId));
++}
++
++cancelEventAs(userId: string, registrationId: string): ActionResult {
++  return this.run(() => this.engine.cancelEventRegistration(userId, registrationId, userId));
++}
++
++checkInAs(staffId: string, registrationId: string): ActionResult {
++  return this.run(() => this.engine.checkIn(registrationId, staffId));
++}
++
+ applyToRoute(routeId: RouteId): ActionResult {
+   return this.run(() =>
+     this.engine.applyToRoute(this._currentUserId(), routeId, this._currentUserId()),
+   );
+
+[0m
+[0m$ [0mcd /work && cat > src/app/components/simulator-panel.ts <<'EOF'
+import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { ActionResult, Registration } from '../core/models';
+import { MeetupStore } from '../state/meetup-store.service';
+import { CodeRefComponent } from './code-ref';
+
+interface NoShowTarget {
+  registrationId: string;
+  name: string;
+  expectedCheckedIn: boolean;
+}
+
+@Component({
+  selector: 'app-simulator-panel',
+  standalone: true,
+  imports: [CodeRefComponent],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  templateUrl: './simulator-panel.html',
+})
+export class SimulatorPanelComponent {
+  readonly store = inject(MeetupStore);
+  readonly me = this.store.currentUser;
+  readonly message = signal<ActionResult | null>(null);
+
+  readonly offerTokenC = signal<string | null>(null);
+  readonly offerTokenD = signal<string | null>(null);
+  readonly lotterySeed = signal('frontend-2026');
+  readonly lotteryCapacity = signal(2);
+  readonly lotteryKey = signal<string | null>(null);
+  readonly venueKey = signal<string | null>(null);
+  readonly noShowTarget = signal<NoShowTarget | null>(null);
+
+  readonly scenario = computed(() => this.store.state().scenario);
+  readonly event = computed(() => this.store.state().event);
+  readonly checkInOpen = computed(() => this.store.state().now >= this.event().checkInStart);
+  readonly daySlotOpen = computed(() => this.store.state().now >= this.event().daySlotRelease);
+  readonly venuePreview = computed(() => this.store.state().venueOnlinePreview);
+  readonly liveVenueKey = computed(() => this.store.view().computeVenueOnlinePreview().key);
+  readonly currentApplied = computed(() =>
+    this.store.view().registrationsForRoute('venue_general', ['applied']),
+  );
+
+  name(userId: string): string {
+    return (
+      this.store.view().participants().find((u) => u.id === userId)?.name ?? userId
+    );
+  }
+
+  /** 90 second demo: A cancel -> C offer -> +10 min -> C old offer rejected -> D accept */
+  demoCancelA(): void {
+    const reg = this.findReg('A', 'venue_general', 'confirmed');
+    if (!reg) {
+      this.show({ ok: false, message: 'Aの現地一般枠の確定申込がありません。シナリオ「デモ」に戻してください。' });
+      return;
+    }
+    const result = this.store.cancelEventAs('A', reg.id);
+    this.show(result);
+    const cOffer = this.findReg('C', 'venue_general', 'offered');
+    this.offerTokenC.set(cOffer?.offer?.token ?? null);
+    if (!cOffer) {
+      this.message.set({
+        ok: false,
+        message: `${result.message} ただしCへの案内が見つかりませんでした。`,
+      });
+    }
+  }
+
+  demoAdvance10(): void {
+    this.show(this.store.advance(10));
+    const dOffer = this.findReg('D', 'venue_general', 'offered');
+    this.offerTokenD.set(dOffer?.offer?.token ?? null);
+    const cReg = this.findRegByUser('C', 'venue_general');
+    if (cReg && cReg.status === 'ended') {
+      this.message.set({
+        ok: true,
+        message: `10分進めました。Cの案内は期限切れ（${cReg.endReason ?? '終了'}）、Dへ新しい案内が出ています。`,
+      });
+    }
+  }
+
+  demoOldAcceptC(): void {
+    const token = this.offerTokenC();
+    if (!token) {
+      this.show({ ok: false, message: '先に「Aがキャンセル」を実行してCの案内トークンを取得してください。' });
+      return;
+    }
+    this.show(this.store.acceptOfferAs('C', token));
+  }
+
+  demoAcceptD(): void {
+    const offer = this.findReg('D', 'venue_general', 'offered');
+    if (!offer?.offer) {
+      this.show({ ok: false, message: 'Dへの有効な案内がありません。手順を最初から試してください。' });
+      return;
+    }
+    this.show(this.store.acceptOfferAs('D', offer.offer.token));
+    this.offerTokenD.set(offer.offer.token);
+  }
+
+  lotteryPreview(): void {
+    const result = this.store.previewLottery(this.lotterySeed(), this.lotteryCapacity());
+    this.show(result);
+    if (result.ok && result.data) {
+      this.lotteryKey.set(result.data.key);
+    }
+  }
+
+  lotteryChangeApplicants(): void {
+    const applied = this.currentApplied();
+    if (!applied.length) {
+      this.show({ ok: false, message: '抽選応募者がいません。シナリオ「抽選」を使ってください。' });
+      return;
+    }
+    const target = applied[0];
+    const result = this.store.cancelEventAs(target.userId, target.id);
+    this.show({
+      ...result,
+      message: `${this.name(target.userId)}の抽選応募を取消しました。${result.message} これで古いプレビューは無効です。`,
+    });
+  }
+
+  lotteryPublishOld(): void {
+    const key = this.lotteryKey();
+    if (!key) {
+      this.show({ ok: false, message: '先に抽選プレビューを作成してください。' });
+      return;
+    }
+    this.show(this.store.publishLottery(key));
+  }
+
+  venuePreview(): void {
+    const result = this.store.previewVenueOnline();
+    this.show(result);
+    if (result.ok && result.data) {
+      this.venueKey.set(result.data.key);
+    }
+  }
+
+  venueChangeTarget(): void {
+    const reg = this.findReg('A', 'venue_general', 'confirmed');
+    if (!reg) {
+      this.show({ ok: false, message: 'Aの現地確定がありません。シナリオ「デモ」に戻すか、既にキャンセル済みです。' });
+      return;
+    }
+    this.show(this.store.cancelEventAs('A', reg.id));
+  }
+
+  venueConfirmOld(): void {
+    const key = this.venueKey();
+    if (!key) {
+      this.show({ ok: false, message: '先に影響プレビューを取得してください。' });
+      return;
+    }
+    this.show(this.store.confirmVenueOnline(key));
+  }
+
+  noShowOpen(): void {
+    const reg = this.store
+      .state()
+      .registrations.find(
+        (r) =>
+          r.routeId === 'venue_general' &&
+          r.status === 'confirmed' &&
+          !r.checkedIn &&
+          !r.noShow,
+      );
+    if (!reg) {
+      this.show({ ok: false, message: '未受付の現地一般確定者がいません。受付シナリオを使ってください。' });
+      return;
+    }
+    this.noShowTarget.set({
+      registrationId: reg.id,
+      name: this.name(reg.userId),
+      expectedCheckedIn: reg.checkedIn,
+    });
+    this.show({
+      ok: true,
+      message: `${this.name(reg.userId)}（${reg.id}）の欠席確認画面を開きました（この時点の受付状態: 未受付）。`,
+    });
+  }
+
+  noShowCheckInAsOther(): void {
+    const target = this.noShowTarget();
+    if (!target) {
+      this.show({ ok: false, message: '先に欠席確認画面を開いてください。' });
+      return;
+    }
+    this.show(this.store.checkInAs('staff2', target.registrationId));
+  }
+
+  noShowConfirmOld(): void {
+    const target = this.noShowTarget();
+    if (!target) {
+      this.show({ ok: false, message: '先に欠席確認画面を開いてください。' });
+      return;
+    }
+    this.show(
+      this.store.markNoShowAs(target.registrationId, '確認画面を開いた後に受付が入った', target.expectedCheckedIn),
+    );
+  }
+
+  setText(target: { set: (value: string) => void }, event: Event): void {
+    target.set((event.target as HTMLInputElement).value);
+  }
+
+  setNumber(target: { set: (value: number) => void }, event: Event): void {
+    target.set(Number((event.target as HTMLInputElement).value));
+  }
+
+  private findReg(
+    userId: string,
+    routeId: Registration['routeId'],
+    status: Registration['status'],
+  ): Registration | undefined {
+    return this.store
+      .state()
+      .registrations.find(
+        (r) => r.userId === userId && r.routeId === routeId && r.status === status,
+      );
+  }
+
+  private findRegByUser(
+    userId: string,
+    routeId: Registration['routeId'],
+  ): Registration | undefined {
+    return this.store.state().registrations.find((r) => r.userId === userId && r.routeId === routeId);
+  }
+
+  private show(result: ActionResult): void {
+    this.message.set(result);
+  }
+}
+EOF
+(no output)
+[0m
+[0m$ [0mcd /work && cat > src/app/components/simulator-panel.html <<'EOF'
+@if (message(); as msg) {
+  <div class="flash" [class.flash-ok]="msg.ok" [class.flash-error]="!msg.ok">
+    {{ msg.message }}
+  </div>
+}
+
+<section class="card">
+  <div class="card-head">
+    <div>
+      <h2>古い画面・競合操作シミュレータ</h2>
+      <p class="muted">画面内の2つの操作パネル（または別タブ）で、古い通知・古いプレビュー・欠席確認の競合を再現します。実行時に必ず最新状態を検証します。</p>
+    </div>
+    <div class="chip-row">
+      <span class="chip">シナリオ: {{ scenario() }}</span>
+      <span class="chip">現在 {{ store.nowLabel() }}</span>
+      <span class="chip" [class.chip-on]="checkInOpen()">受付 {{ checkInOpen() ? '中' : '前' }}</span>
+      <span class="chip" [class.chip-on]="daySlotOpen()">当日枠 {{ daySlotOpen() ? '開放' : '前' }}</span>
+    </div>
+  </div>
+  <p class="small muted">
+    補足: 同一ブラウザの別タブは BroadcastChannel / storage イベントで同期します。
+    古いトークン・古いプレビューkey・確認画面を開いた時点の受付状態を保持して操作するため、最新状態と食い違うと拒否理由が表示されます。
+  </p>
+</section>
+
+<section class="card">
+  <div class="card-head">
+    <div>
+      <h3>90秒デモ: Aキャンセル → C案内 → 10分 → Cの古い案内拒否 → D承諾</h3>
+      <p class="muted">シナリオ「デモ」の初期状態から、この順に押すだけで試せます。</p>
+    </div>
+    <span class="badge">所要 約90秒</span>
+  </div>
+  <ol class="steps">
+    <li>
+      <div>
+        <strong>1. Aが現地一般枠をキャンセル</strong>
+        <p class="small muted">空席がCへ案内され、Cの取り置き期限が10分後になります。AのハンズオンXも解放されます。</p>
+        <button class="btn btn-primary btn-small" (click)="demoCancelA()">Aがキャンセル</button>
+      </div>
+    </li>
+    <li>
+      <div>
+        <strong>2. デモ時刻を10分進める</strong>
+        <p class="small muted">Cの案内が期限切れになり、次のDへ自動で案内されます。</p>
+        <button class="btn btn-small" (click)="demoAdvance10()">10分進める</button>
+      </div>
+    </li>
+    <li>
+      <div>
+        <strong>3. Cの古い案内で承諾を試す</strong>
+        <p class="small muted">Cの通知トークン: <span class="mono">{{ offerTokenC() ?? '未取得' }}</span></p>
+        <button class="btn btn-small btn-danger" (click)="demoOldAcceptC()">Cの古い案内で承諾</button>
+        <span class="small muted">→ 期限切れとして拒否される</span>
+      </div>
+    </li>
+    <li>
+      <div>
+        <strong>4. Dが新しい案内を承諾</strong>
+        <p class="small muted">Dの現在の案内トークン: <span class="mono">{{ offerTokenD() ?? '（10分進めると取得）' }}</span></p>
+        <button class="btn btn-small btn-primary" (click)="demoAcceptD()">Dが承諾</button>
+      </div>
+    </li>
+  </ol>
+  <app-code-ref file="src/app/core/engine.ts" symbol="cancelEventRegistration() / processMinute() / acceptOffer()" />
+</section>
+
+<section class="card">
+  <div class="card-head">
+    <div>
+      <h3>古い抽選プレビューの拒否</h3>
+      <p class="muted">プレビュー作成 → 応募者変更 → 古いkeyで公開、を試します。シナリオ「抽選」で使えます。</p>
+    </div>
+    <span class="badge">抽選シナリオ</span>
+  </div>
+  <div class="form-row">
+    <label>シード <input type="text" [value]="lotterySeed()" (input)="setText(lotterySeed, $event)" /></label>
+    <label>定員 <input type="number" min="0" [value]="lotteryCapacity()" (input)="setNumber(lotteryCapacity, $event)" /></label>
+    <button class="btn btn-small" (click)="lotteryPreview()">1. プレビュー作成</button>
+    <button class="btn btn-small" (click)="lotteryChangeApplicants()">2. 応募者を変更</button>
+    <button class="btn btn-small btn-danger" (click)="lotteryPublishOld()">3. 古いkeyで公開</button>
+  </div>
+  <p class="small muted">プレビューkey: <span class="mono">{{ lotteryKey() ?? '未作成' }}</span> / 応募者 {{ currentApplied().length }}名</p>
+  <app-code-ref file="src/app/core/engine.ts" symbol="previewLottery() / publishLottery()" />
+</section>
+
+<section class="card">
+  <div class="card-head">
+    <div>
+      <h3>古い開催変更プレビューの拒否</h3>
+      <p class="muted">影響プレビュー取得 → 対象者変更 → 古いkeyで確定、を試します。受付開始前のみ。</p>
+    </div>
+    <span class="badge">受付開始前</span>
+  </div>
+  <div class="button-row">
+    <button class="btn btn-small" [disabled]="checkInOpen() || event().venueOnlineOnly" (click)="venuePreview()">1. 影響プレビュー取得</button>
+    <button class="btn btn-small" (click)="venueChangeTarget()">2. 対象を変更（Aキャンセル）</button>
+    <button class="btn btn-small btn-danger" [disabled]="checkInOpen() || event().venueOnlineOnly" (click)="venueConfirmOld()">3. 古いkeyで確定</button>
+  </div>
+  <p class="small muted">
+    プレビューkey: <span class="mono">{{ venueKey() ?? '未取得' }}</span> /
+    現在の対象key: <span class="mono">{{ liveVenueKey() }}</span>
+    @if (venuePreview(); as preview) {
+      <span class="tag">最新プレビュー通知対象 {{ preview.notifyUserIds.length }}名</span>
+    }
+  </p>
+  <p class="small muted">人数が同じでも対象者が入れ替われば key が変わり、再確認が必要になります。</p>
+  <app-code-ref file="src/app/core/engine.ts" symbol="computeVenueOnlinePreview() / confirmVenueOnline()" />
+</section>
+
+<section class="card">
+  <div class="card-head">
+    <div>
+      <h3>受付と欠席扱いの競合</h3>
+      <p class="muted">欠席確認を開く → 別スタッフが受付 → 古い確認で欠席確定、を試します。当日枠開放後（19:30）に使えます。</p>
+    </div>
+    <span class="badge">19:30以降</span>
+  </div>
+  @if (!daySlotOpen()) {
+    <p class="text-warn small">現在 {{ store.nowLabel() }}。デモ時刻を進めて 19:30 以降にしてください（受付シナリオは 19:10 開始）。</p>
+  }
+  <div class="button-row">
+    <button class="btn btn-small" [disabled]="!daySlotOpen()" (click)="noShowOpen()">1. 欠席確認を開く</button>
+    <button class="btn btn-small" [disabled]="!checkInOpen()" (click)="noShowCheckInAsOther()">2. 別スタッフ（運営2）が受付</button>
+    <button class="btn btn-small btn-danger" [disabled]="!daySlotOpen()" (click)="noShowConfirmOld()">3. 古い確認で欠席確定</button>
+  </div>
+  @if (noShowTarget(); as target) {
+    <p class="small">
+      対象: {{ target.name }}（{{ target.registrationId }}）/
+      確認画面を開いた時点の受付状態: <strong>{{ target.expectedCheckedIn ? '受付済み' : '未受付' }}</strong>
+    </p>
+  }
+  <p class="small muted">手順2で受付が入ると、手順3は「別のスタッフが受付済み」として拒否されます。欠席扱いにした後に当日枠へ別の人を入れた場合も、元の参加者は復活できません。</p>
+  <app-code-ref file="src/app/core/engine.ts" symbol="markNoShow() / checkIn()" />
+</section>
+EOF
+(no output)
+[0m
+[0m$ [0mcd /work && cat > src/app/app.ts <<'EOF'
+import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { ActionResult, ScenarioId } from './core/models';
+import { MeetupStore } from './state/meetup-store.service';
+import { CheckinPanelComponent } from './components/checkin-panel';
+import { HistoryPanelComponent } from './components/history-panel';
+import { ParticipantPanelComponent } from './components/participant-panel';
+import { SimulatorPanelComponent } from './components/simulator-panel';
+import { StaffPanelComponent } from './components/staff-panel';
+
+type TabId = 'participant' | 'staff' | 'checkin' | 'history' | 'simulator';
+
+@Component({
+  selector: 'app-root',
+  standalone: true,
+  imports: [
+    ParticipantPanelComponent,
+    StaffPanelComponent,
+    CheckinPanelComponent,
+    HistoryPanelComponent,
+    SimulatorPanelComponent,
+  ],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  templateUrl: './app.html',
+})
+export class App {
+  readonly store = inject(MeetupStore);
+  readonly tab = signal<TabId>('participant');
+  readonly globalMessage = signal<ActionResult | null>(null);
+  readonly users = computed(() => this.store.state().users);
+  readonly current = this.store.currentUser;
+  readonly event = computed(() => this.store.state().event);
+  readonly phase = computed(() => {
+    const now = this.store.state().now;
+    const event = this.event();
+    if (event.venueOnlineOnly) {
+      return 'オンラインのみ開催';
+    }
+    if (now < event.recruitmentStart) {
+      return '募集開始前';
+    }
+    if (now < event.recruitmentClose && !event.closedAt) {
+      return '募集中';
+    }
+    if (now < event.checkInStart) {
+      return '募集締切・受付開始前';
+    }
+    if (now < event.daySlotRelease) {
+      return '受付中';
+    }
+    return '受付中・当日枠開放';
+  });
+
+  readonly tabs: { id: TabId; label: string; hint: string }[] = [
+    { id: 'participant', label: '参加者', hint: '申込・通知・待ち' },
+    { id: 'staff', label: '運営', hint: '募集状況・抽選・招待・開催変更' },
+    { id: 'checkin', label: '受付', hint: '検索・一括・欠席・当日枠' },
+    { id: 'history', label: '履歴', hint: '操作履歴' },
+    { id: 'simulator', label: 'デモ・古い画面', hint: '90秒デモ・競合' },
+  ];
+
+  selectTab(tab: TabId): void {
+    this.tab.set(tab);
+    if ((tab === 'staff' || tab === 'checkin') && this.current().role !== 'staff') {
+      this.store.switchUser('staff1');
+    }
+    if (tab === 'participant' && this.current().role !== 'participant') {
+      this.store.switchUser('A');
+    }
+  }
+
+  selectUser(userId: string): void {
+    this.store.switchUser(userId);
+    const user = this.users().find((u) => u.id === userId);
+    if (user?.role === 'staff' && this.tab() === 'participant') {
+      this.tab.set('staff');
+    } else if (user?.role === 'participant' && (this.tab() === 'staff' || this.tab() === 'checkin')) {
+      this.tab.set('participant');
+    }
+  }
+
+  onUserChange(event: Event): void {
+    this.selectUser((event.target as HTMLSelectElement).value);
+  }
+
+  onScenarioChange(event: Event): void {
+    const scenario = (event.target as HTMLSelectElement).value as ScenarioId;
+    this.store.setScenario(scenario);
+    this.globalMessage.set({ ok: true, message: `シナリオ「${this.scenarioLabel(scenario)}」を読み込みました。` });
+    if (scenario === 'lottery') {
+      this.tab.set('staff');
+    } else if (scenario === 'checkin') {
+      this.tab.set('checkin');
+    } else {
+      this.tab.set('participant');
+    }
+  }
+
+  scenarioLabel(scenario: ScenarioId): string {
+    switch (scenario) {
+      case 'demo':
+        return 'デモ（90秒）';
+      case 'lottery':
+        return '抽選';
+      case 'checkin':
+        return '受付';
+    }
+  }
+
+  advance(minutes: number): void {
+    const result = this.store.advance(minutes);
+    this.globalMessage.set(result);
+  }
+
+  reset(): void {
+    this.store.resetDemo();
+    this.tab.set('participant');
+    this.globalMessage.set({ ok: true, message: 'デモデータを初期状態（18:00）に戻しました。' });
+  }
+
+  dismiss(): void {
+    this.globalMessage.set(null);
+  }
+
+  roleLabel(role: 'participant' | 'staff'): string {
+    return role === 'staff' ? '運営' : '参加者';
+  }
+}
+EOF
+cat > src/app/app.html <<'EOF'
+<header class="app-header">
+  <div class="brand">
+    <div class="brand-mark">FN</div>
+    <div>
+      <h1>フロントエンド設計ナイト</h1>
+      <p>募集開始から当日受付までを運営・参加者の両視点で試せるデモ</p>
+    </div>
+  </div>
+
+  <div class="clock-panel">
+    <div class="clock">
+      <span class="clock-label">デモ時刻</span>
+      <strong>{{ store.nowLabel() }}</strong>
+      <span class="phase-chip">{{ phase() }}</span>
+    </div>
+    <div class="time-buttons">
+      <button class="btn btn-time" (click)="advance(1)">+1分</button>
+      <button class="btn btn-time" (click)="advance(10)">+10分</button>
+      <button class="btn btn-time" (click)="advance(30)">+30分</button>
+    </div>
+  </div>
+
+  <div class="header-controls">
+    <label class="header-select">
+      <span>シナリオ</span>
+      <select [value]="store.state().scenario" (change)="onScenarioChange($event)">
+        <option value="demo">デモ（90秒）</option>
+        <option value="lottery">抽選</option>
+        <option value="checkin">受付</option>
+      </select>
+    </label>
+    <label class="header-select">
+      <span>操作する人</span>
+      <select [value]="current().id" (change)="onUserChange($event)">
+        @for (user of users(); track user.id) {
+          <option [value]="user.id">{{ roleLabel(user.role) }} {{ user.label }} — {{ user.name }}</option>
+        }
+      </select>
+    </label>
+    <button class="btn btn-ghost" (click)="reset()">デモ初期化</button>
+  </div>
+</header>
+
+<div class="context-bar">
+  <div class="context-user">
+    <span class="badge" [class.badge-user]="current().role === 'participant'" [class.badge-staff]="current().role === 'staff'">
+      {{ current().label }}
+    </span>
+    <strong>{{ current().name }}</strong>
+    <span class="muted small">{{ roleLabel(current().role) }}として操作中</span>
+  </div>
+  <div class="context-event">
+    <span>{{ event().venueName }} {{ event().room }}</span>
+    <span class="muted">/</span>
+    <span>募集締切 {{ store.format(event().recruitmentClose) }}</span>
+    <span class="muted">/</span>
+    <span>受付 {{ store.format(event().checkInStart) }}</span>
+    @if (event().venueOnlineOnly) {
+      <span class="badge badge-ended">オンラインのみ</span>
+    }
+  </div>
+</div>
+
+<nav class="tabs">
+  @for (item of tabs; track item.id) {
+    <button class="tab" [class.tab-active]="tab() === item.id" (click)="selectTab(item.id)">
+      <span class="tab-label">{{ item.label }}</span>
+      <span class="tab-hint">{{ item.hint }}</span>
+    </button>
+  }
+</nav>
+
+<main class="app-main">
+  @switch (tab()) {
+    @case ('participant') { <app-participant-panel /> }
+    @case ('staff') { <app-staff-panel /> }
+    @case ('checkin') { <app-checkin-panel /> }
+    @case ('history') { <app-history-panel /> }
+    @case ('simulator') { <app-simulator-panel /> }
+  }
+</main>
+
+<footer class="app-footer">
+  <div>
+    <strong>すぐにコードへ:</strong>
+    各パネル下部の <span class="code-ref"><span class="code-ref-icon">{ }</span><span class="code-ref-file">core/engine.ts</span><span class="code-ref-sep">›</span><span class="code-ref-symbol">関数名</span></span>
+    が実装位置の目印です。UIは <span class="mono">src/app/components/</span>、状態管理は <span class="mono">src/app/state/meetup-store.service.ts</span>、業務ロジックとテスト対象は <span class="mono">src/app/core/engine.ts</span> に分離しています。
+  </div>
+  <div class="footer-meta">
+    Angular 22.3.3 / pnpm 12.28.0 / Node.js 24.24.0
+  </div>
+</footer>
+
+@if (globalMessage(); as message) {
+  <div class="toast" [class.toast-ok]="message.ok" [class.toast-error]="!message.ok">
+    <div>{{ message.message }}</div>
+    <button class="toast-close" (click)="dismiss()">×</button>
+  </div>
+}
+EOF
+(no output)
+[0m
+[0m$ [0mcd /work && cat > src/styles.scss <<'EOF'
+:root {
+  --bg: #f3f5f9;
+  --surface: #ffffff;
+  --surface-2: #f8fafc;
+  --ink: #152033;
+  --muted: #64748b;
+  --line: #dbe3ee;
+  --brand: #4338ca;
+  --brand-2: #6366f1;
+  --brand-ink: #eef2ff;
+  --ok: #0f766e;
+  --ok-bg: #ccfbf1;
+  --warn: #b45309;
+  --warn-bg: #fef3c7;
+  --danger: #b91c1c;
+  --danger-bg: #fee2e2;
+  --info: #1d4ed8;
+  --info-bg: #dbeafe;
+  --purple: #6d28d9;
+  --purple-bg: #ede9fe;
+  --shadow: 0 8px 28px rgba(23, 37, 84, 0.08);
+  --radius: 16px;
+  --mono: 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace;
+}
+
+* { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  min-height: 100%;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: 'Inter', 'Hiragino Sans', 'Noto Sans JP', system-ui, -apple-system, sans-serif;
+  font-size: 15px;
+  line-height: 1.5;
+}
+
+button, input, select, textarea { font: inherit; }
+
+h1, h2, h3, h4 { margin: 0; line-height: 1.25; letter-spacing: -0.01em; }
+h1 { font-size: 20px; }
+h2 { font-size: 22px; }
+h3 { font-size: 18px; }
+h4 { font-size: 15px; }
+p { margin: 0; }
+ol, ul { margin: 0; padding-left: 20px; }
+
+.mono { font-family: var(--mono); font-size: 0.88em; }
+.muted { color: var(--muted); }
+.small { font-size: 12.5px; }
+.text-ok { color: var(--ok); }
+.text-warn { color: var(--warn); }
+.pre-line { white-space: pre-line; }
+.spacer { flex: 1; }
+
+/* ------------------------------------------------------------------------- */
+/* Header */
+/* ------------------------------------------------------------------------- */
+
+.app-header {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  flex-wrap: wrap;
+  padding: 18px 28px;
+  background: linear-gradient(120deg, #111827 0%, #1e1b4b 55%, #312e81 100%);
+  color: #fff;
+  position: sticky;
+  top: 0;
+  z-index: 30;
+  box-shadow: 0 10px 30px rgba(15, 23, 42, 0.22);
+}
+
+.brand { display: flex; gap: 14px; align-items: center; min-width: 320px; }
+.brand-mark {
+  width: 46px;
+  height: 46px;
+  border-radius: 14px;
+  display: grid;
+  place-items: center;
+  background: linear-gradient(135deg, #818cf8, #22d3ee);
+  color: #0f172a;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+}
+.brand h1 { font-size: 19px; }
+.brand p { font-size: 12px; color: #c7d2fe; margin-top: 2px; }
+
+.clock-panel {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 8px 14px;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  background: rgba(255, 255, 255, 0.06);
+  border-radius: 14px;
+}
+.clock { display: flex; align-items: center; gap: 10px; }
+.clock-label { font-size: 11px; color: #c7d2fe; letter-spacing: 0.06em; }
+.clock strong { font-size: 26px; font-variant-numeric: tabular-nums; letter-spacing: 0.02em; }
+.phase-chip {
+  font-size: 11px;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: rgba(129, 140, 248, 0.25);
+  border: 1px solid rgba(165, 180, 252, 0.35);
+  color: #e0e7ff;
+}
+.time-buttons { display: flex; gap: 6px; }
+.btn-time {
+  background: rgba(255, 255, 255, 0.12);
+  border-color: rgba(255, 255, 255, 0.22);
+  color: #fff;
+  padding: 6px 10px;
+}
+.btn-time:hover { background: rgba(255, 255, 255, 0.22); }
+
+.header-controls { display: flex; align-items: flex-end; gap: 12px; margin-left: auto; flex-wrap: wrap; }
+.header-select { display: flex; flex-direction: column; gap: 3px; font-size: 11px; color: #c7d2fe; }
+.header-select select {
+  background: rgba(255, 255, 255, 0.1);
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  color: #fff;
+  border-radius: 10px;
+  padding: 7px 10px;
+  min-width: 150px;
+}
+.header-select option { color: #111827; }
+.btn-ghost {
+  background: transparent;
+  border-color: rgba(255, 255, 255, 0.3);
+  color: #e0e7ff;
+}
+.btn-ghost:hover { background: rgba(255, 255, 255, 0.12); }
+
+.context-bar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  flex-wrap: wrap;
+  padding: 10px 28px;
+  background: #eef2ff;
+  border-bottom: 1px solid #c7d2fe;
+  font-size: 13px;
+}
+.context-user, .context-event { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+
+.tabs {
+  display: flex;
+  gap: 6px;
+  padding: 12px 28px 0;
+  max-width: 1500px;
+  margin: 0 auto;
+  overflow-x: auto;
+}
+.tab {
+  border: 1px solid transparent;
+  background: transparent;
+  border-radius: 12px 12px 0 0;
+  padding: 9px 16px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  cursor: pointer;
+  color: var(--muted);
+  min-width: 130px;
+}
+.tab:hover { background: #e9edf5; color: var(--ink); }
+.tab-active {
+  background: var(--surface);
+  border-color: var(--line);
+  border-bottom-color: var(--surface);
+  color: var(--ink);
+  box-shadow: 0 -4px 18px rgba(30, 41, 59, 0.05);
+}
+.tab-label { font-weight: 700; font-size: 14px; }
+.tab-hint { font-size: 11px; color: var(--muted); }
+
+.app-main {
+  max-width: 1500px;
+  margin: 0 auto;
+  padding: 18px 28px 40px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+/* ------------------------------------------------------------------------- */
+/* Cards / layout */
+/* ------------------------------------------------------------------------- */
+
+.card {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 20px 22px;
+  box-shadow: var(--shadow);
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.card-accent { border-color: #a5b4fc; background: linear-gradient(180deg, #f5f7ff, #fff); }
+.card-danger-zone { border-color: #fecaca; background: linear-gradient(180deg, #fff7f7, #fff); }
+.card-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; flex-wrap: wrap; }
+.card-head h2, .card-head h3 { margin-bottom: 2px; }
+
+.panel-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 16px; }
+.route-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 12px; }
+.affected-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
+
+.route-card, .mini-card {
+  border: 1px solid var(--line);
+  background: var(--surface-2);
+  border-radius: 12px;
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.route-canceled { opacity: 0.65; }
+.route-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.metric-row { display: flex; flex-wrap: wrap; gap: 8px; }
+.metric {
+  min-width: 62px;
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 7px 9px;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+.metric span { font-size: 10.5px; color: var(--muted); }
+.metric strong { font-size: 18px; font-variant-numeric: tabular-nums; }
+
+/* ------------------------------------------------------------------------- */
+/* Buttons / forms */
+/* ------------------------------------------------------------------------- */
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 8px 14px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: #fff;
+  color: var(--ink);
+  font-weight: 600;
+  font-size: 13px;
+  cursor: pointer;
+  transition: transform 0.06s ease, background 0.15s ease, box-shadow 0.15s ease;
+  white-space: nowrap;
+}
+.btn:hover:not(:disabled) { background: #f1f5f9; box-shadow: 0 2px 8px rgba(15, 23, 42, 0.07); }
+.btn:active:not(:disabled) { transform: translateY(1px); }
+.btn:disabled { opacity: 0.45; cursor: not-allowed; }
+.btn-primary { background: var(--brand); border-color: var(--brand); color: #fff; }
+.btn-primary:hover:not(:disabled) { background: #3730a3; }
+.btn-danger { background: #fff1f2; border-color: #fecdd3; color: var(--danger); }
+.btn-danger:hover:not(:disabled) { background: #ffe4e6; }
+.btn-small { padding: 5px 10px; font-size: 12px; border-radius: 8px; }
+.button-row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.button-row-tight { gap: 6px; }
+
+.form-row { display: flex; gap: 12px; align-items: flex-end; flex-wrap: wrap; }
+.form-col { display: flex; flex-direction: column; gap: 12px; }
+.form-row label, .form-col label { display: flex; flex-direction: column; gap: 5px; font-size: 12px; color: var(--muted); font-weight: 600; }
+.form-row label.grow, label.grow { flex: 1; min-width: 220px; }
+input[type='text'], input[type='number'], select, textarea {
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  padding: 8px 10px;
+  background: #fff;
+  color: var(--ink);
+  font-size: 13.5px;
+  min-width: 0;
+}
+input:focus, select:focus, textarea:focus { outline: 2px solid #c7d2fe; border-color: var(--brand-2); }
+textarea { resize: vertical; }
+.inline-form { display: flex; gap: 6px; align-items: center; }
+.inline-form input { width: 76px; padding: 5px 8px; }
+
+/* ------------------------------------------------------------------------- */
+/* Badges / chips / tags */
+/* ------------------------------------------------------------------------- */
+
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: 700;
+  border: 1px solid transparent;
+  background: #eef2f7;
+  color: #334155;
+  white-space: nowrap;
+}
+.badge-user { background: var(--brand-ink); color: var(--brand); border-color: #c7d2fe; }
+.badge-staff { background: #ffedd5; color: #9a3412; border-color: #fed7aa; }
+.badge-confirmed { background: var(--ok-bg); color: var(--ok); }
+.badge-waiting { background: var(--warn-bg); color: var(--warn); }
+.badge-offered { background: var(--info-bg); color: var(--info); }
+.badge-applied { background: var(--purple-bg); color: var(--purple); }
+.badge-ended { background: #e2e8f0; color: #475569; }
+.badge-warn { background: var(--warn-bg); color: var(--warn); }
+.badge-type { background: #f1f5f9; color: #475569; font-weight: 600; font-family: var(--mono); font-size: 10.5px; }
+
+.chip-row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.chip {
+  font-size: 12px;
+  padding: 5px 11px;
+  border-radius: 999px;
+  background: #eef2f7;
+  color: #475569;
+  border: 1px solid var(--line);
+  font-weight: 600;
+}
+.chip-on { background: var(--ok-bg); color: var(--ok); border-color: #99f6e4; }
+.chip-off { background: #f1f5f9; color: var(--muted); }
+.chip-warn { background: var(--warn-bg); color: var(--warn); border-color: #fde68a; }
+
+.tag {
+  display: inline-block;
+  font-size: 11.5px;
+  padding: 2px 8px;
+  border-radius: 6px;
+  background: #eef2f7;
+  color: #334155;
+  margin: 2px 2px 2px 0;
+}
+.tag-row { display: flex; flex-wrap: wrap; gap: 4px; }
+
+.hint {
+  font-size: 13px;
+  background: #f8fafc;
+  border-left: 4px solid var(--brand-2);
+  padding: 9px 12px;
+  border-radius: 0 9px 9px 0;
+  color: #334155;
+}
+
+.facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin: 0; }
+.facts div { background: var(--surface-2); border: 1px solid var(--line); border-radius: 9px; padding: 8px 10px; }
+.facts dt { font-size: 10.5px; color: var(--muted); font-weight: 600; }
+.facts dd { margin: 2px 0 0; font-weight: 600; font-size: 13.5px; }
+
+/* ------------------------------------------------------------------------- */
+/* Tables / lists */
+/* ------------------------------------------------------------------------- */
+
+.table-wrap { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; font-size: 13px; }
+th, td { text-align: left; padding: 9px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { font-size: 11px; color: var(--muted); letter-spacing: 0.03em; background: var(--surface-2); }
+tbody tr:hover { background: #f8fafc; }
+.row-muted { opacity: 0.62; }
+
+.plain-list { list-style: none; padding: 0; display: flex; flex-direction: column; gap: 4px; font-size: 13px; }
+.plain-list li { padding: 3px 0; border-bottom: 1px dashed #e2e8f0; }
+.plain-list li:last-child { border-bottom: 0; }
+.wait-list { display: flex; flex-direction: column; gap: 3px; font-size: 13px; }
+.wait-list li { padding: 2px 0; }
+
+/* ------------------------------------------------------------------------- */
+/* Notifications / timeline / previews / code refs */
+/* ------------------------------------------------------------------------- */
+
+.notification-list { display: flex; flex-direction: column; gap: 8px; }
+.notification {
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 12px 14px;
+  background: var(--surface-2);
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+.notification-unread { background: #f5f7ff; border-color: #c7d2fe; }
+.notification-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.notification h4 { font-size: 14px; }
+.notification-body { font-size: 13px; color: #334155; white-space: pre-line; }
+
+.timeline { list-style: none; padding: 0; display: flex; flex-direction: column; gap: 0; position: relative; }
+.timeline-item { display: grid; grid-template-columns: 20px 1fr; gap: 10px; padding-bottom: 16px; position: relative; }
+.timeline-item:not(:last-child) .timeline-marker::after {
+  content: '';
+  position: absolute;
+  top: 16px;
+  bottom: 0;
+  left: 7px;
+  width: 2px;
+  background: #e2e8f0;
+}
+.timeline-marker {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--brand-2);
+  border: 3px solid #e0e7ff;
+  margin-top: 4px;
+  position: relative;
+  z-index: 1;
+}
+.timeline-body { border: 1px solid var(--line); border-radius: 12px; padding: 11px 13px; background: var(--surface-2); }
+.timeline-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 12px; }
+.timeline-summary { font-size: 13.5px; margin-top: 6px; font-weight: 600; }
+.change-list { margin: 7px 0 0; padding-left: 18px; font-size: 12.5px; color: #334155; display: flex; flex-direction: column; gap: 2px; }
+
+.preview-box {
+  border: 1px dashed #cbd5e1;
+  background: #fbfdff;
+  border-radius: 12px;
+  padding: 13px;
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+.preview-stale { border-color: #fbbf24; background: #fffbeb; }
+.preview-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 13px; }
+
+.steps { display: flex; flex-direction: column; gap: 10px; padding-left: 22px; }
+.steps li { padding: 8px 0; border-bottom: 1px dashed var(--line); }
+.steps li:last-child { border-bottom: 0; }
+.steps li > div { display: flex; flex-direction: column; gap: 5px; }
+
+.code-ref {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-family: var(--mono);
+  font-size: 10.5px;
+  background: #0f172a;
+  color: #cbd5e1;
+  padding: 4px 8px;
+  border-radius: 7px;
+  width: fit-content;
+  max-width: 100%;
+  flex-wrap: wrap;
+  margin-top: 2px;
+}
+.code-ref-icon { color: #67e8f9; }
+.code-ref-file { color: #a5b4fc; }
+.code-ref-sep { color: #475569; }
+.code-ref-symbol { color: #fde68a; }
+.code-ref-line { color: #94a3b8; }
+
+/* ------------------------------------------------------------------------- */
+/* Flash / toast / footer */
+/* ------------------------------------------------------------------------- */
+
+.flash {
+  border-radius: 12px;
+  padding: 11px 14px;
+  font-size: 13.5px;
+  border: 1px solid var(--line);
+  background: var(--surface-2);
+  font-weight: 600;
+}
+.flash-ok { background: var(--ok-bg); border-color: #99f6e4; color: var(--ok); }
+.flash-error { background: var(--danger-bg); border-color: #fecaca; color: var(--danger); }
+.flash-warn { background: var(--warn-bg); border-color: #fde68a; color: var(--warn); }
+
+.toast {
+  position: fixed;
+  bottom: 22px;
+  right: 22px;
+  max-width: 520px;
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 13px 15px;
+  border-radius: 12px;
+  background: #0f172a;
+  color: #e2e8f0;
+  box-shadow: 0 18px 50px rgba(15, 23, 42, 0.35);
+  font-size: 13px;
+  z-index: 50;
+  animation: toast-in 0.18s ease-out;
+}
+.toast-ok { border-left: 5px solid #2dd4bf; }
+.toast-error { border-left: 5px solid #f87171; }
+.toast-close { background: transparent; border: 0; color: #94a3b8; font-size: 20px; cursor: pointer; line-height: 1; }
+@keyframes toast-in { from { transform: translateY(8px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+
+.app-footer {
+  max-width: 1500px;
+  margin: 0 auto;
+  padding: 18px 28px 30px;
+  font-size: 12px;
+  color: var(--muted);
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+  border-top: 1px solid var(--line);
+}
+.app-footer .code-ref { display: inline-flex; vertical-align: middle; margin: 0 2px; }
+.footer-meta { font-family: var(--mono); font-size: 11px; }
+
+@media (max-width: 900px) {
+  .app-header { padding: 14px 16px; gap: 12px; }
+  .brand { min-width: 0; }
+  .brand p { display: none; }
+  .clock-panel { flex-wrap: wrap; }
+  .header-controls { margin-left: 0; width: 100%; }
+  .header-select { flex: 1; }
+  .header-select select { width: 100%; min-width: 0; }
+  .context-bar, .tabs, .app-main, .app-footer { padding-left: 16px; padding-right: 16px; }
+  .card { padding: 16px; }
+  .tab { min-width: 108px; padding: 8px 12px; }
+  .tab-hint { display: none; }
+  .toast { left: 16px; right: 16px; bottom: 16px; max-width: none; }
+}
+EOF
+cat > src/index.html <<'EOF'
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="utf-8" />
+    <title>フロントエンド設計ナイト | 募集・受付デモ</title>
+    <base href="/" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta
+      name="description"
+      content="技術勉強会の募集開始から当日受付までを運営・参加者の両視点で試せるAngularデモ"
+    />
+    <link rel="icon" type="image/x-icon" href="favicon.ico" />
+  </head>
+  <body>
+    <app-root></app-root>
+  </body>
+</html>
+EOF
+rm -f src/app/app.routes.ts
+(no output)
+[0m
+[0m$ [0mcd /work && cat src/app/app.config.ts && cat src/main.ts
+import { ApplicationConfig, provideBrowserGlobalErrorListeners } from '@angular/core';
+import { provideRouter } from '@angular/router';
+import { routes } from './app.routes';
+
+export const appConfig: ApplicationConfig = {
+  providers: [provideBrowserGlobalErrorListeners(), provideRouter(routes)],
+};
+import { bootstrapApplication } from '@angular/platform-browser';
+import { appConfig } from './app/app.config';
+import { App } from './app/app';
+
+bootstrapApplication(App, appConfig).catch((err) => console.error(err));
+[0m
+[0m$ [0mcd /work && cat > src/app/app.config.ts <<'EOF'
+import { ApplicationConfig, provideBrowserGlobalErrorListeners } from '@angular/core';
+
+export const appConfig: ApplicationConfig = {
+  providers: [provideBrowserGlobalErrorListeners()],
+};
+EOF
+cat package.json | head -30
+{
+  "name": "study-meetup",
+  "version": "0.0.0",
+  "scripts": {
+    "ng": "ng",
+    "start": "ng serve",
+    "build": "ng build",
+    "watch": "ng build --watch --configuration development",
+    "test": "ng test"
+  },
+  "private": true,
+  "packageManager": "pnpm@12.28.0",
+  "dependencies": {
+    "@angular/common": "^22.3.0",
+    "@angular/compiler": "^22.3.0",
+    "@angular/core": "^22.3.0",
+    "@angular/forms": "^22.3.0",
+    "@angular/platform-browser": "^22.3.0",
+    "@angular/router": "^22.3.0",
+    "rxjs": "~7.8.0",
+    "tslib": "^2.3.0"
+  },
+  "devDependencies": {
+    "@angular/build": "^22.3.1",
+    "@angular/cli": "^22.3.1",
+    "@angular/compiler-cli": "^22.3.0",
+    "jsdom": "^31.0.0",
+    "prettier": "^3.8.1",
+    "typescript": "~6.0.2",
+    "vitest": "^5.0.0"
+[0m
+[0m$ [0mcd /work && node -e "
+const fs=require('fs');
+const p=JSON.parse(fs.readFileSync('package.json','utf8'));
+for (const k of ['@angular/common','@angular/compiler','@angular/core','@angular/forms','@angular/platform-browser','@angular/router','@angular/compiler-cli']) p.dependencies[k]=k==='@angular/compiler-cli'?p.devDependencies[k]:p.dependencies[k];
+for (const k of ['@angular/common','@angular/compiler','@angular/core','@angular/forms','@angular/platform-browser','@angular/router']) p.dependencies[k]='22.3.3';
+p.devDependencies['@angular/compiler-cli']='22.3.3';
+p.scripts.test='ng test --watch=false';
+fs.writeFileSync('package.json', JSON.stringify(p,null,2)+'\n');
+console.log(JSON.stringify(p,null,2));
+"
+{
+  "name": "study-meetup",
+  "version": "0.0.0",
+  "scripts": {
+    "ng": "ng",
+    "start": "ng serve",
+    "build": "ng build",
+    "watch": "ng build --watch --configuration development",
+    "test": "ng test --watch=false"
+  },
+  "private": true,
+  "packageManager": "pnpm@12.28.0",
+  "dependencies": {
+    "@angular/common": "22.3.3",
+    "@angular/compiler": "22.3.3",
+    "@angular/core": "22.3.3",
+    "@angular/forms": "22.3.3",
+    "@angular/platform-browser": "22.3.3",
+    "@angular/router": "22.3.3",
+    "rxjs": "~7.8.0",
+    "tslib": "^2.3.0",
+    "@angular/compiler-cli": "^22.3.0"
+  },
+  "devDependencies": {
+    "@angular/build": "^22.3.1",
+    "@angular/cli": "^22.3.1",
+    "@angular/compiler-cli": "22.3.3",
+    "jsdom": "^31.0.0",
+    "prettier": "^3.8.1",
+    "typescript": "~6.0.2",
+    "vitest": "^5.0.0"
+  }
+}
+[0m
+[0m$ [0mcd /work && node -e "
+const fs=require('fs');const p=JSON.parse(fs.readFileSync('package.json','utf8'));delete p.dependencies['@angular/compiler-cli'];fs.writeFileSync('package.json',JSON.stringify(p,null,2)+'\n');
+" && pnpm install 2>&1 | tail -20
+[WARN] The store at /home/node/.local/share/pnpm/store/v11 is not used because packages cannot be hard linked from it into this project. Using the store at /work/node_modules/.pnpm-store/v11 instead. Set storeDir to choose the store.
+Already up to date
+
+✓ Lockfile passes supply-chain policies
+· Lockfile is up to date, resolution step is skipped
+
+Done in 1.6s using pnpm v12.28.0
+[0m
+[0m$ [0mcd /work && pnpm build 2>&1 | tail -80
+src/app/components/simulator-panel.ts:162:4:
+      162 │     venuePreview(): void {
+          ╵     ~~~~~~~~~~~~
+
+  The original member "venuePreview" is here:
+
+    src/app/components/simulator-panel.ts:78:13:
+      78 │     readonly venuePreview = computed(() => this.store.state().venu...
+         ╵              ~~~~~~~~~~~~
+
+
+▲ [WARNING] NG8113: All imports are unused [plugin angular-compiler]
+
+    /work/src/app/app.ts:15:2:
+      15 │   imports: [
+         ╵   ~~~~~~~
+
+
+✘ [ERROR] NG5002: Unexpected character "EOF" (Do you have an unescaped "{" in your template? Use "{{ '{' }}") to escape it.) [plugin angular-compiler]
+
+    /work/src/app/components/code-ref.ts:17:2:
+      17 │   `,
+         ╵   ^
+
+
+✘ [ERROR] NG5002: Invalid ICU message. Missing '}'. [plugin angular-compiler]
+
+    /work/src/app/components/code-ref.ts:17:2:
+      17 │   `,
+         ╵   ^
+
+
+✘ [ERROR] TS2300: Duplicate identifier 'venuePreview'. [plugin angular-compiler]
+
+    /work/src/app/components/simulator-panel.ts:36:11:
+      36 │   readonly venuePreview = computed(() => this.store.state().venueO...
+         ╵            ~~~~~~~~~~~~
+
+
+✘ [ERROR] TS2300: Duplicate identifier 'venuePreview'. [plugin angular-compiler]
+
+    /work/src/app/components/simulator-panel.ts:130:2:
+      130 │   venuePreview(): void {
+          ╵   ~~~~~~~~~~~~
+
+
+✘ [ERROR] TS2300: Duplicate identifier 'venuePreview'. [plugin angular-compiler]
+
+    /work/src/app/components/simulator-panel.ts:130:2:
+      130 │   venuePreview(): void {
+          ╵   ~~~~~~~~~~~~
+
+
+✘ [ERROR] NG5002: Unexpected character "EOF" (Do you have an unescaped "{" in your template? Use "{{ '{' }}") to escape it.) [plugin angular-compiler]
+
+    /work/src/app/app.html:100:0:
+      100 │ 
+          ╵ ^
+
+  Error occurs in the template of component App.
+
+    /work/src/app/app.ts:23:15:
+      23 │   templateUrl: './app.html',
+         ╵                ~~~~~~~~~~~~
+
+
+✘ [ERROR] NG5002: Invalid ICU message. Missing '}'. [plugin angular-compiler]
+
+    /work/src/app/app.html:100:0:
+      100 │ 
+          ╵ ^
+
+  Error occurs in the template of component App.
+
+    /work/src/app/app.ts:23:15:
+      23 │   templateUrl: './app.html',
+         ╵                ~~~~~~~~~~~~
+
+
+[ELIFECYCLE] Command failed with exit code 1.
+[0m
+[0m$ [0mcd /work && perl -0pi -e 's/<span class="code-ref-icon">\{ \}<\/span>/<span class="code-ref-icon">&#123; &#125;<\/span>/g' src/app/components/code-ref.ts src/app/app.html && perl -0pi -e 's/  venuePreview\(\): void \{/  runVenuePreview(): void {/' src/app/components/simulator-panel.ts && perl -0pi -e 's/\(click\)="venuePreview\(\)"/\(click\)="runVenuePreview()"/' src/app/components/simulator-panel.html && grep -n "code-ref-icon\|runVenuePreview" src/app/components/code-ref.ts src/app/app.html src/app/components/simulator-panel.* | head
+src/app/components/code-ref.ts:9:      <span class="code-ref-icon">&#123; &#125;</span>
+src/app/app.html:86:    各パネル下部の <span class="code-ref"><span class="code-ref-icon">&#123; &#125;</span><span class="code-ref-file">core/engine.ts</span><span class="code-ref-sep">›</span><span class="code-ref-symbol">関数名</span></span>
+src/app/components/simulator-panel.html:96:    <button class="btn btn-small" [disabled]="checkInOpen() || event().venueOnlineOnly" (click)="runVenuePreview()">1. 影響プレビュー取得</button>
+src/app/components/simulator-panel.ts:130:  runVenuePreview(): void {
+[0m
+[0m$ [0mcd /work && pnpm build 2>&1 | tail -100
+$ ng build
+❯ Building...
+✔ Building...
+Initial chunk files | Names         |  Raw size | Estimated transfer size
+main-YL2ELPUA.js    | main          | 277.25 kB |                63.65 kB
+styles-4EZ6FLH7.css | styles        |  12.97 kB |                 3.12 kB
+
+                    | Initial total | 290.23 kB |                66.76 kB
+
+Application bundle generation complete. [2.076 seconds] - 2026-12-11T07:39:51.303Z
+
+Output location: /work/dist/study-meetup
+[0m
+[0m← [0mEdit src/app/core/engine.ts
+Index: /work/src/app/core/engine.ts
+===================================================================
+--- /work/src/app/core/engine.ts
++++ /work/src/app/core/engine.ts
+@@ -1092,8 +1092,14 @@
+ }
+ if (this.s.now >= this.s.event.recruitmentClose || this.s.event.closedAt) {
+   return { ok: false, message: '募集締切後は抽選を公開できません。' };
+ }
++if (route.capacity !== preview.capacity) {
++  return {
++    ok: false,
++    message: 'プレビュー後に定員が変わったため、このプレビューは公開できません。最新の内容で再確認してください。',
++  };
++}
+ const applicants = this.lotteryApplicants();
+ const currentKey = this.lotteryKey(
+   preview.seed,
+   preview.capacity,
+
+[0m
+[0m← [0mEdit src/app/core/engine.ts
+Index: /work/src/app/core/engine.ts
+===================================================================
+--- /work/src/app/core/engine.ts
++++ /work/src/app/core/engine.ts
+@@ -1199,8 +1199,11 @@
+   return { ok: false, message: '定員は変わっていません。' };
+ }
+ const before = route.capacity;
+ route.capacity = cap;
++if (routeId === 'venue_general' && route.mode === 'lottery') {
++  this.s.lotteryPreview = undefined;
++}
+ const changes = [`${route.label}: 定員 ${before} → ${cap}`];
+ if (this.overage(routeId) > 0) {
+   changes.push(`超過 ${this.overage(routeId)} 名（既存の確定・取り置きは維持）`);
+ }
+
+[0m
+[0m$ [0mcd /work && cat > src/app/core/engine.spec.ts <<'EOF'
+import { describe, expect, it } from 'vitest';
+import { EventEngine } from './engine';
+import { Registration, RouteId } from './models';
+import { createScenarioState, hhmm } from './seed';
+
+function engine(scenario: 'demo' | 'lottery' | 'checkin' = 'demo'): EventEngine {
+  return new EventEngine(createScenarioState(scenario));
+}
+
+function reg(engine: EventEngine, id: string): Registration {
+  const found = engine.registrationById(id);
+  if (!found) {
+    throw new Error(`registration not found: ${id}`);
+  }
+  return found;
+}
+
+function activeRegs(engine: EventEngine, userId: string, routeId: RouteId): Registration[] {
+  return engine
+    .registrationsForUser(userId)
+    .filter((r) => r.routeId === routeId && r.status !== 'ended');
+}
+
+function promotionsFor(engine: EventEngine, userId: string) {
+  return engine.s.notifications.filter((n) => n.userId === userId && n.type === 'promotion');
+}
+
+describe('期限と繰り上げ', () => {
+  it('案内期限ちょうどの承諾を拒否し、次の人へ案内する', () => {
+    const e = engine();
+    expect(e.cancelEventRegistration('A', 'V-1001', 'A').ok).toBe(true);
+
+    const c = reg(e, 'V-1003');
+    expect(c.status).toBe('offered');
+    expect(c.offer?.expiresAt).toBe(hhmm(18, 10));
+    const oldToken = c.offer?.token;
+
+    const advanced = e.advanceTime(10, 'staff1');
+    expect(advanced.ok).toBe(true);
+    expect(e.s.now).toBe(hhmm(18, 10));
+
+    const cAfter = reg(e, 'V-1003');
+    expect(cAfter.status).toBe('ended');
+    expect(cAfter.endReason).toBe('expired');
+
+    const d = reg(e, 'V-1004');
+    expect(d.status).toBe('offered');
+    expect(d.offer?.offeredAt).toBe(hhmm(18, 10));
+
+    const deadlineAcceptance = e.acceptOffer('C', oldToken ?? '', 'C');
+    expect(deadlineAcceptance.ok).toBe(false);
+    expect(deadlineAcceptance.message).toContain('期限');
+
+    const dAcceptance = e.acceptOffer('D', d.offer?.token ?? '', 'D');
+    expect(dAcceptance.ok).toBe(true);
+    expect(reg(e, 'V-1004').status).toBe('confirmed');
+  });
+
+  it('10分進めるとCの期限切れ→D、30分一括ではC→D→Fと連続して繰り上げる', () => {
+    const e = engine();
+
+    expect(e.applyToRoute('F', 'venue_general', 'F').ok).toBe(true);
+    expect(reg(e, 'V-1005').status).toBe('waiting');
+
+    expect(e.cancelEventRegistration('A', 'V-1001', 'A').ok).toBe(true);
+    expect(reg(e, 'V-1003').status).toBe('offered');
+
+    const advanced = e.advanceTime(30, 'staff1');
+    expect(advanced.ok).toBe(true);
+    expect(e.s.now).toBe(hhmm(18, 30));
+
+    for (const id of ['V-1003', 'V-1004', 'V-1005']) {
+      const r = reg(e, id);
+      expect(r.status).toBe('ended');
+      expect(r.endReason).toBe('expired');
+    }
+
+    const cOffer = promotionsFor(e, 'C');
+    const dOffer = promotionsFor(e, 'D');
+    const fOffer = promotionsFor(e, 'F');
+    expect(cOffer).toHaveLength(1);
+    expect(cOffer[0].createdAt).toBe(hhmm(18, 0));
+    expect(dOffer).toHaveLength(1);
+    expect(dOffer[0].createdAt).toBe(hhmm(18, 10));
+    expect(fOffer).toHaveLength(1);
+    expect(fOffer[0].createdAt).toBe(hhmm(18, 20));
+  });
+
+  it('同じ人に新しい案内が出ても、古い通知トークンでは承諾できない', () => {
+    const e = engine();
+    expect(e.cancelEventRegistration('A', 'V-1001', 'A').ok).toBe(true);
+    const c1 = reg(e, 'V-1003');
+    const oldToken = c1.offer?.token ?? '';
+    expect(e.advanceTime(10, 'staff1').ok).toBe(true);
+
+    expect(e.applyToRoute('C', 'venue_general', 'C').ok).toBe(true);
+    const d = reg(e, 'V-1004');
+    expect(e.declineOffer('D', d.offer?.token ?? '', 'D').ok).toBe(true);
+
+    const c2 = activeRegs(e, 'C', 'venue_general').find((r) => r.status === 'offered');
+    expect(c2).toBeDefined();
+    const newToken = c2?.offer?.token ?? '';
+    expect(newToken).not.toBe(oldToken);
+
+    const oldAttempt = e.acceptOffer('C', oldToken, 'C');
+    expect(oldAttempt.ok).toBe(false);
+    const newAttempt = e.acceptOffer('C', newToken, 'C');
+    expect(newAttempt.ok).toBe(true);
+  });
+});
+
+describe('参加方法変更とハンズオン', () => {
+  it('変更先が満席なら元の申込を維持する', () => {
+    const e = engine();
+    expect(e.cancelEventRegistration('C', 'V-1003', 'C').ok).toBe(true);
+    expect(e.cancelEventRegistration('D', 'V-1004', 'D').ok).toBe(true);
+
+    const before = reg(e, 'O-1005');
+    expect(before.status).toBe('confirmed');
+    const result = e.changeMethod('E', 'venue_general', 'E');
+    expect(result.ok).toBe(false);
+
+    const after = reg(e, 'O-1005');
+    expect(after.status).toBe('confirmed');
+    expect(after.routeId).toBe('online');
+    expect(e.activeEventRegistrations('E')).toHaveLength(1);
+  });
+
+  it('片方のハンズオンを確定すると、もう片方の待ちと取り置きを解放する', () => {
+    const e = engine();
+    const originalX = reg(e, 'X-1006');
+    originalX.status = 'ended';
+    originalX.endReason = 'cancelled';
+
+    expect(e.setCapacity('hands_on_x', 0, 'staff1').ok).toBe(true);
+    expect(e.setCapacity('hands_on_y', 0, 'staff1').ok).toBe(true);
+    expect(e.applyHandsOn('A', 'hands_on_x', 'A').ok).toBe(true);
+    expect(e.applyHandsOn('A', 'hands_on_y', 'A').ok).toBe(true);
+
+    expect(e.setCapacity('hands_on_y', 1, 'staff1').ok).toBe(true);
+    expect(e.setCapacity('hands_on_x', 1, 'staff1').ok).toBe(true);
+
+    const offers = activeRegs(e, 'A', 'hands_on_x')
+      .concat(activeRegs(e, 'A', 'hands_on_y'))
+      .filter((r) => r.status === 'offered');
+    expect(offers).toHaveLength(2);
+
+    const xOffer = offers.find((r) => r.routeId === 'hands_on_x');
+    const yReg = activeRegs(e, 'A', 'hands_on_y')[0];
+    expect(xOffer?.offer).toBeDefined();
+
+    const accepted = e.acceptOffer('A', xOffer?.offer?.token ?? '', 'A');
+    expect(accepted.ok).toBe(true);
+    expect(activeRegs(e, 'A', 'hands_on_x')[0].status).toBe('confirmed');
+    expect(reg(e, yReg.id).status).toBe('ended');
+    expect(reg(e, yReg.id).endReason).toBe('other_hands_on_confirmed');
+  });
+});
+
+describe('古いプレビューの拒否', () => {
+  it('応募者が変わった古い抽選プレビューは公開できない', () => {
+    const e = engine('lottery');
+    const preview = e.previewLottery('seed-2026', 2, 'staff1');
+    expect(preview.ok).toBe(true);
+    const key = preview.data?.key ?? '';
+
+    expect(e.cancelEventRegistration('A', 'V-1001', 'A').ok).toBe(true);
+
+    const oldPublish = e.publishLottery(key, 'staff1');
+    expect(oldPublish.ok).toBe(false);
+    expect(oldPublish.message).toContain('変わった');
+    expect(e.route('venue_general').resultsPublished).toBe(false);
+  });
+
+  it('定員が変わった古い抽選プレビューは公開できない', () => {
+    const e = engine('lottery');
+    const preview = e.previewLottery('seed-2026', 2, 'staff1');
+    expect(preview.ok).toBe(true);
+    const key = preview.data?.key ?? '';
+
+    expect(e.setCapacity('venue_general', 3, 'staff1').ok).toBe(true);
+
+    const oldPublish = e.publishLottery(key, 'staff1');
+    expect(oldPublish.ok).toBe(false);
+    expect(oldPublish.message).toContain('定員');
+  });
+
+  it('抽選公開は同一keyの再公開で通知を二重にしない', () => {
+    const e = engine('lottery');
+    const preview = e.previewLottery('seed-2026', 2, 'staff1');
+    const key = preview.data?.key ?? '';
+    expect(e.publishLottery(key, 'staff1').ok).toBe(true);
+    const before = e.s.notifications.filter((n) => n.type === 'lottery').length;
+
+    const again = e.publishLottery(key, 'staff1');
+    expect(again.ok).toBe(true);
+    const after = e.s.notifications.filter((n) => n.type === 'lottery').length;
+    expect(after).toBe(before);
+    expect(e.route('venue_general').resultsPublished).toBe(true);
+  });
+
+  it('対象者が入れ替わった古い開催変更プレビューは拒否し、再プレビュー後は確定できる', () => {
+    const e = engine();
+    const preview = e.previewVenueOnline('staff1');
+    expect(preview.ok).toBe(true);
+    const oldKey = preview.data?.key ?? '';
+    expect(preview.data?.general.map((p) => p.registrationId)).toContain('V-1001');
+
+    expect(e.cancelEventRegistration('A', 'V-1001', 'A').ok).toBe(true);
+    const rejected = e.confirmVenueOnline(oldKey, 'staff1');
+    expect(rejected.ok).toBe(false);
+    expect(rejected.message).toContain('変わった');
+    expect(e.s.event.venueOnlineOnly).toBe(false);
+
+    const current = e.computeVenueOnlinePreview();
+    expect(current.general.map((p) => p.registrationId)).not.toContain('V-1001');
+
+    const fresh = e.previewVenueOnline('staff1');
+    expect(fresh.ok).toBe(true);
+    const accepted = e.confirmVenueOnline(fresh.data?.key ?? '', 'staff1');
+    expect(accepted.ok).toBe(true);
+    expect(e.s.event.venueOnlineOnly).toBe(true);
+    expect(reg(e, 'O-1005').status).toBe('confirmed');
+  });
+});
+
+describe('受付・一括受付・欠席', () => {
+  it('一括受付を再実行しても最新状態で再判定し、受付人数を増やさない', () => {
+    const e = engine('checkin');
+    expect(e.s.now).toBe(hhmm(19, 10));
+    const text = 'V-1001\nV-1002\nV-1003\nV-1004\nV-1002\nV-9999';
+
+    const preview = e.previewBulkCheckIn(text);
+    expect(preview.find((r) => r.line === 'V-1001')?.status).toBe('checked_in');
+    expect(preview.find((r) => r.line === 'V-1002')?.status).toBe('available');
+    expect(preview.filter((r) => r.status === 'duplicate_input')).toHaveLength(1);
+    expect(preview.find((r) => r.line === 'V-9999')?.status).toBe('not_found');
+
+    const first = e.bulkCheckIn(text, 'staff1');
+    expect(first.ok).toBe(true);
+    expect(first.data?.filter((r) => r.status === 'available')).toHaveLength(3);
+
+    const checkedInAfterFirst = e.s.registrations.filter((r) => r.checkedIn).length;
+    expect(checkedInAfterFirst).toBe(4);
+    const firstCheckedAt = reg(e, 'V-1002').checkedInAt;
+    expect(firstCheckedAt).toBe(hhmm(19, 10));
+
+    expect(e.advanceTime(1, 'staff1').ok).toBe(true);
+    const second = e.bulkCheckIn(text, 'staff1');
+    expect(second.ok).toBe(true);
+    expect(second.data?.filter((r) => r.status === 'available')).toHaveLength(0);
+    expect(second.data?.find((r) => r.line === 'V-1002')?.status).toBe('checked_in');
+
+    const checkedInAfterSecond = e.s.registrations.filter((r) => r.checkedIn).length;
+    expect(checkedInAfterSecond).toBe(4);
+    expect(reg(e, 'V-1002').checkedInAt).toBe(firstCheckedInAt);
+  });
+
+  it('受付と欠席扱いが競合したら欠席にできず、欠席後は復活できない', () => {
+    const e = engine('checkin');
+    expect(e.advanceTime(20, 'staff1').ok).toBe(true);
+    expect(e.s.now).toBe(hhmm(19, 30));
+
+    const b = reg(e, 'V-1002');
+    const expectedCheckedIn = b.checkedIn;
+    expect(expectedCheckedIn).toBe(false);
+    expect(e.checkIn('V-1002', 'staff2').ok).toBe(true);
+
+    const conflict = e.markNoShow('V-1002', '確認後に受付', 'staff1', expectedCheckedIn);
+    expect(conflict.ok).toBe(false);
+    expect(conflict.message).toContain('受付');
+    expect(reg(e, 'V-1002').noShow).toBe(false);
+
+    expect(e.markNoShow('V-1003', '無断欠席', 'staff1', false).ok).toBe(true);
+    expect(e.dayOfSummary()).toEqual({ noShowCount: 1, used: 0, available: 1 });
+    const walkIn = e.addDayOfWalkIn('飛び入り 一郎', 'staff1');
+    expect(walkIn.ok).toBe(true);
+    expect(e.dayOfSummary()).toEqual({ noShowCount: 1, used: 1, available: 0 });
+    expect(e.checkIn('V-1003', 'staff1').ok).toBe(false);
+    expect(e.addDayOfWalkIn('二番目の飛び入り', 'staff1').ok).toBe(false);
+  });
+
+  it('減員で超過しても既存の確定・取り置きを残し、追加の繰り上げを止める', () => {
+    const e = engine();
+    expect(e.cancelEventRegistration('A', 'V-1001', 'A').ok).toBe(true);
+    expect(reg(e, 'V-1003').status).toBe('offered');
+
+    expect(e.setCapacity('venue_general', 1, 'staff1').ok).toBe(true);
+    expect(e.overage('venue_general')).toBe(1);
+    expect(reg(e, 'V-1004').status).toBe('waiting');
+
+    expect(e.acceptOffer('C', reg(e, 'V-1003').offer?.token ?? '', 'C').ok).toBe(true);
+    expect(reg(e, 'V-1003').status).toBe('confirmed');
+    expect(reg(e, 'V-1004').status).toBe('waiting');
+    expect(e.overage('venue_general')).toBe(1);
+  });
+});
+EOF
+pnpm test 2>&1 | tail -100
+$ ng test --watch=false
+❯ Building...
+✔ Building...
+Application bundle generation failed. [0.893 seconds] - 2026-12-11T07:40:45.672Z
+
+✘ [ERROR] TS2552: Cannot find name 'firstCheckedInAt'. Did you mean 'firstCheckedAt'? [plugin angular-compiler]
+
+    /work/src/app/core/engine.spec.ts:256:46:
+      256 │     expect(reg(e, 'V-1002').checkedInAt).toBe(firstCheckedInAt);
+          ╵                                               ~~~~~~~~~~~~~~~~
+
+  'firstCheckedAt' is declared here.
+
+    /work/src/app/core/engine.spec.ts:245:10:
+      245 │     const firstCheckedAt = reg(e, 'V-1002').checkedInAt;
+          ╵           ~~~~~~~~~~~~~~
+
+
+[ELIFECYCLE] Test failed. See above for more details.
+[0m
+[0m$ [0mcd /work && perl -0pi -e "s/firstCheckedInAt/firstCheckedAt/g" src/app/core/engine.spec.ts && pnpm test 2>&1 | tail -120
+$ ng test --watch=false
+❯ Building...
+✔ Building...
+Application bundle generation complete. [0.757 seconds] - 2026-12-11T07:40:48.563Z
+
+
+[1m[30m[46m RUN [49m[39m[22m [36mv5.1.2 [39m[90m/work[39m
+
+ [31m❯[39m [30m[43m study-meetup [49m[39m src/app/core/engine.spec.ts [2m([22m[2m12 tests[22m[2m | [22m[31m4 failed[39m[2m)[22m[32m 22[2mms[22m[39m
+   [31m❯[39m 期限と繰り上げ [2m(3)[22m
+[31m     [31m×[31m 案内期限ちょうどの承諾を拒否し、次の人へ案内する[39m[32m 12[2mms[22m[39m
+[31m     [31m×[31m 10分進めるとCの期限切れ→D、30分一括ではC→D→Fと連続して繰り上げる[39m[32m 1[2mms[22m[39m
+   [31m❯[39m 参加方法変更とハンズオン [2m(2)[22m
+[31m     [31m×[31m 片方のハンズオンを確定すると、もう片方の待ちと取り置きを解放する[39m[32m 2[2mms[22m[39m
+   [31m❯[39m 古いプレビューの拒否 [2m(4)[22m
+[31m     [31m×[31m 定員が変わった古い抽選プレビューは公開できない[39m[32m 1[2mms[22m[39m
+
+[31m⎯⎯⎯⎯⎯⎯⎯[39m[1m[41m Failed Tests 4 [49m[22m[31m⎯⎯⎯⎯⎯⎯⎯[39m
+
+[41m[1m FAIL [22m[49m [30m[43m study-meetup [49m[39m src/app/core/engine.spec.ts[2m > [22m期限と繰り上げ[2m > [22m案内期限ちょうどの承諾を拒否し、次の人へ案内する
+[31m[1mAssertionError[22m: expected 'この案内はすでに終了しています。' to contain '期限'[39m
+
+Expected: "期限"
+Received: "この案内はすでに終了しています。"
+
+[36m [2m❯[22m src/app/core/engine.spec.ts:[2m52:40[22m[39m
+    [90m 50|[39m     [35mconst[39m deadlineAcceptance [33m=[39m e[33m.[39m[34macceptOffer[39m([32m'C'[39m[33m,[39m oldToken [33m??[39m [32m''[39m[33m,[39m [32m'C'[39m)[33m;[39m
+    [90m 51|[39m     [34mexpect[39m(deadlineAcceptance[33m.[39mok)[33m.[39m[34mtoBe[39m([35mfalse[39m)[33m;[39m
+    [90m 52|[39m     [34mexpect[39m(deadlineAcceptance[33m.[39mmessage)[33m.[39m[34mtoContain[39m([32m'期限'[39m)[33m;[39m
+    [90m   |[39m                                        [31m^[39m
+    [90m 53|[39m
+    [90m 54|[39m     [35mconst[39m dAcceptance [33m=[39m e[33m.[39m[34macceptOffer[39m([32m'D'[39m[33m,[39m d[33m.[39moffer[33m?.[39mtoken [33m??[39m [32m''[39m[33m,[39m [32m'D'[39m)[33m;[39m
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/4]⎯[22m[39m
+
+[41m[1m FAIL [22m[49m [30m[43m study-meetup [49m[39m src/app/core/engine.spec.ts[2m > [22m期限と繰り上げ[2m > [22m10分進めるとCの期限切れ→D、30分一括ではC→D→Fと連続して繰り上げる
+[31m[1mError[22m: registration not found: V-1005[39m
+[36m [2m❯[22m reg src/app/core/engine.spec.ts:[2m13:11[22m[39m
+    [90m 11|[39m   [35mconst[39m found [33m=[39m engine[33m.[39m[34mregistrationById[39m(id)[33m;[39m
+    [90m 12|[39m   [35mif[39m ([33m![39mfound) {
+    [90m 13|[39m     [35mthrow[39m [35mnew[39m [33mError[39m([32m`registration not found: [39m[36m${[39mid[36m}[39m[32m`[39m)[33m;[39m
+    [90m   |[39m           [31m^[39m
+    [90m 14|[39m   }
+    [90m 15|[39m   [35mreturn[39m found[33m;[39m
+[90m [2m❯[22m src/app/core/engine.spec.ts:[2m63:12[22m[39m
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/4]⎯[22m[39m
+
+[41m[1m FAIL [22m[49m [30m[43m study-meetup [49m[39m src/app/core/engine.spec.ts[2m > [22m参加方法変更とハンズオン[2m > [22m片方のハンズオンを確定すると、もう片方の待ちと取り置きを解放する
+[31m[1mAssertionError[22m: expected [ { id: 'X-1008', userId: 'A', …(7) } ] to have a length of 2 but got 1[39m
+
+- Expected
++ Received
+
+- 2
++ 1
+
+[36m [2m❯[22m src/app/core/engine.spec.ts:[2m146:20[22m[39m
+    [90m144|[39m       [33m.[39m[34mconcat[39m([34mactiveRegs[39m(e[33m,[39m [32m'A'[39m[33m,[39m [32m'hands_on_y'[39m))
+    [90m145|[39m       [33m.[39m[34mfilter[39m((r) [33m=>[39m r[33m.[39mstatus [33m===[39m [32m'offered'[39m)[33m;[39m
+    [90m146|[39m     [34mexpect[39m(offers)[33m.[39m[34mtoHaveLength[39m([34m2[39m)[33m;[39m
+    [90m   |[39m                    [31m^[39m
+    [90m147|[39m
+    [90m148|[39m     [35mconst[39m xOffer [33m=[39m offers[33m.[39m[34mfind[39m((r) [33m=>[39m r[33m.[39mrouteId [33m===[39m [32m'hands_on_x'[39m)[33m;[39m
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/4]⎯[22m[39m
+
+[41m[1m FAIL [22m[49m [30m[43m study-meetup [49m[39m src/app/core/engine.spec.ts[2m > [22m古いプレビューの拒否[2m > [22m定員が変わった古い抽選プレビューは公開できない
+[31m[1mAssertionError[22m: expected 'このプレビューは最新ではありません。プレビューを作り直してください。' to contain '定員'[39m
+
+Expected: "定員"
+Received: "このプレビューは最新ではありません。プレビューを作り直してください。"
+
+[36m [2m❯[22m src/app/core/engine.spec.ts:[2m185:32[22m[39m
+    [90m183|[39m     [35mconst[39m oldPublish [33m=[39m e[33m.[39m[34mpublishLottery[39m(key[33m,[39m [32m'staff1'[39m)[33m;[39m
+    [90m184|[39m     [34mexpect[39m(oldPublish[33m.[39mok)[33m.[39m[34mtoBe[39m([35mfalse[39m)[33m;[39m
+    [90m185|[39m     [34mexpect[39m(oldPublish[33m.[39mmessage)[33m.[39m[34mtoContain[39m([32m'定員'[39m)[33m;[39m
+    [90m   |[39m                                [31m^[39m
+    [90m186|[39m   })[33m;[39m
+    [90m187|[39m
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/4]⎯[22m[39m
+
+
+[2m Test Files [22m [1m[31m1 failed[39m[22m[90m (1)[39m
+[2m      Tests [22m [1m[31m4 failed[39m[22m[2m | [22m[1m[32m8 passed[39m[22m[90m (12)[39m
+[2m   Start at [22m 07:40:49
+[2m   Duration [22m 4.01s[2m (environment 92%, setup 5%, transform 2%, tests 1%)[22m
+
+[ELIFECYCLE] Test failed. See above for more details.
+[0m
+[0m$ [0mcd /work && perl -0pi -e "s/    if \(routeId === 'venue_general' && route\.mode === 'lottery'\) \{\n      this\.s\.lotteryPreview = undefined;\n    \}\n//" src/app/core/engine.ts && grep -n "lotteryPreview = undefined" src/app/core/engine.ts | head
+998:    this.s.lotteryPreview = undefined;
+1395:    this.s.lotteryPreview = undefined;
+1975:    this.s.lotteryPreview = undefined;
+[0m
+[0m$ [0mcd /work && grep -n "if (reg.status !== 'offered' || !reg.offer)" src/app/core/engine.ts
+811:    if (reg.status !== 'offered' || !reg.offer) {
+890:    if (reg.status !== 'offered' || !reg.offer) {
+[0m
+[0m$ [0mcd /work && sed -n '805,825p' src/app/core/engine.ts
+message: 'この通知の案内は最新ではありません。現在有効な案内を確認してください。',
+      };
+    }
+    if (reg.userId !== userId) {
+      return { ok: false, message: 'この案内はあなた宛てではありません。' };
+    }
+    if (reg.status !== 'offered' || !reg.offer) {
+      return { ok: false, message: 'この案内はすでに終了しています。' };
+    }
+    if (this.s.now >= reg.offer.expiresAt) {
+      const routeId = reg.routeId;
+      this.endRegistration(reg, 'expired', reg.offer.expiresAt, '期限切れ');
+      for (const n of this.s.notifications) {
+        if (n.offerToken === token && !n.answeredAt && !n.resolution) {
+          n.resolution = 'expired';
+        }
+      }
+      this.notify(
+        userId,
+        'expired',
+        '案内の期限が切れました',
+[0m
+[0m✗ [0mEdit src/app/core/engine.ts failed
+[91m[1mError: [0mFound multiple matches for oldString. Provide more surrounding context to make the match unique.
+[0m
+[0m← [0mEdit src/app/core/engine.ts
+Index: /work/src/app/core/engine.ts
+===================================================================
+--- /work/src/app/core/engine.ts
++++ /work/src/app/core/engine.ts
+@@ -808,8 +808,17 @@
+ if (reg.userId !== userId) {
+   return { ok: false, message: 'この案内はあなた宛てではありません。' };
+ }
+ if (reg.status !== 'offered' || !reg.offer) {
++  if (reg.offer && this.s.now >= reg.offer.expiresAt) {
++    return {
++      ok: false,
++      message: `期限（${formatMinute(reg.offer.expiresAt)}）を過ぎているため承諾できません。`,
++    };
++  }
++  if (reg.endReason === 'closed') {
++    return { ok: false, message: '募集締切のため、この案内は承諾できません。' };
++  }
+   return { ok: false, message: 'この案内はすでに終了しています。' };
+ }
+ if (this.s.now >= reg.offer.expiresAt) {
+   const routeId = reg.routeId;
+
+[0m
+[0m$ [0mcd /work && sed -n '55,70p' src/app/core/engine.spec.ts && sed -n '130,150p' src/app/core/engine.spec.ts
+expect(dAcceptance.ok).toBe(true);
+    expect(reg(e, 'V-1004').status).toBe('confirmed');
+  });
+
+  it('10分進めるとCの期限切れ→D、30分一括ではC→D→Fと連続して繰り上げる', () => {
+    const e = engine();
+
+    expect(e.applyToRoute('F', 'venue_general', 'F').ok).toBe(true);
+    expect(reg(e, 'V-1005').status).toBe('waiting');
+
+    expect(e.cancelEventRegistration('A', 'V-1001', 'A').ok).toBe(true);
+    expect(reg(e, 'V-1003').status).toBe('offered');
+
+    const advanced = e.advanceTime(30, 'staff1');
+    expect(advanced.ok).toBe(true);
+    expect(e.s.now).toBe(hhmm(18, 30));
+    const e = engine();
+    const originalX = reg(e, 'X-1006');
+    originalX.status = 'ended';
+    originalX.endReason = 'cancelled';
+
+    expect(e.setCapacity('hands_on_x', 0, 'staff1').ok).toBe(true);
+    expect(e.setCapacity('hands_on_y', 0, 'staff1').ok).toBe(true);
+    expect(e.applyHandsOn('A', 'hands_on_x', 'A').ok).toBe(true);
+    expect(e.applyHandsOn('A', 'hands_on_y', 'A').ok).toBe(true);
+
+    expect(e.setCapacity('hands_on_y', 1, 'staff1').ok).toBe(true);
+    expect(e.setCapacity('hands_on_x', 1, 'staff1').ok).toBe(true);
+
+    const offers = activeRegs(e, 'A', 'hands_on_x')
+      .concat(activeRegs(e, 'A', 'hands_on_y'))
+      .filter((r) => r.status === 'offered');
+    expect(offers).toHaveLength(2);
+
+    const xOffer = offers.find((r) => r.routeId === 'hands_on_x');
+    const yReg = activeRegs(e, 'A', 'hands_on_y')[0];
+    expect(xOffer?.offer).toBeDefined();
+[0m
+[0m$ [0mcd /work && perl -0pi -e "s/    expect\(e\.applyToRoute\('F', 'venue_general', 'F'\)\.ok\)\.toBe\(true\);\n    expect\(reg\(e, 'V-1005'\)\.status\)\.toBe\('waiting'\);/    expect(e.applyToRoute('F', 'venue_general', 'F').ok).toBe(true);\n    expect(activeRegs(e, 'F', 'venue_general')[0].status).toBe('waiting');/" src/app/core/engine.spec.ts && perl -0pi -e "s/    expect\(e\.setCapacity\('hands_on_y', 1, 'staff1'\)\.ok\)\.toBe\(true\);/    expect(e.setCapacity('hands_on_y', 2, 'staff1').ok).toBe(true);/" src/app/core/engine.spec.ts && pnpm test 2>&1 | tail -80
+$ ng test --watch=false
+❯ Building...
+✔ Building...
+Application bundle generation complete. [0.913 seconds] - 2026-12-11T07:41:49.606Z
+
+
+[1m[30m[46m RUN [49m[39m[22m [36mv5.1.2 [39m[90m/work[39m
+
+ [31m❯[39m [30m[43m study-meetup [49m[39m src/app/core/engine.spec.ts [2m([22m[2m12 tests[22m[2m | [22m[31m1 failed[39m[2m)[22m[32m 18[2mms[22m[39m
+   [31m❯[39m 期限と繰り上げ [2m(3)[22m
+[31m     [31m×[31m 10分進めるとCの期限切れ→D、30分一括ではC→D→Fと連続して繰り上げる[39m[32m 5[2mms[22m[39m
+
+[31m⎯⎯⎯⎯⎯⎯⎯[39m[1m[41m Failed Tests 1 [49m[22m[31m⎯⎯⎯⎯⎯⎯⎯[39m
+
+[41m[1m FAIL [22m[49m [30m[43m study-meetup [49m[39m src/app/core/engine.spec.ts[2m > [22m期限と繰り上げ[2m > [22m10分進めるとCの期限切れ→D、30分一括ではC→D→Fと連続して繰り上げる
+[31m[1mError[22m: registration not found: V-1005[39m
+[36m [2m❯[22m reg src/app/core/engine.spec.ts:[2m13:11[22m[39m
+    [90m 11|[39m   [35mconst[39m found [33m=[39m engine[33m.[39m[34mregistrationById[39m(id)[33m;[39m
+    [90m 12|[39m   [35mif[39m ([33m![39mfound) {
+    [90m 13|[39m     [35mthrow[39m [35mnew[39m [33mError[39m([32m`registration not found: [39m[36m${[39mid[36m}[39m[32m`[39m)[33m;[39m
+    [90m   |[39m           [31m^[39m
+    [90m 14|[39m   }
+    [90m 15|[39m   [35mreturn[39m found[33m;[39m
+[90m [2m❯[22m src/app/core/engine.spec.ts:[2m73:17[22m[39m
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯[22m[39m
+
+
+[2m Test Files [22m [1m[31m1 failed[39m[22m[90m (1)[39m
+[2m      Tests [22m [1m[31m1 failed[39m[22m[2m | [22m[1m[32m11 passed[39m[22m[90m (12)[39m
+[2m   Start at [22m 07:41:49
+[2m   Duration [22m 972ms[2m (environment 67%, setup 20%, transform 10%, tests 2%, import 1%, worker 1%)[22m
+
+[ELIFECYCLE] Test failed. See above for more details.
+[0m
+[0m$ [0mcd /work && sed -n '60,82p' src/app/core/engine.spec.ts
+const e = engine();
+
+    expect(e.applyToRoute('F', 'venue_general', 'F').ok).toBe(true);
+    expect(activeRegs(e, 'F', 'venue_general')[0].status).toBe('waiting');
+
+    expect(e.cancelEventRegistration('A', 'V-1001', 'A').ok).toBe(true);
+    expect(reg(e, 'V-1003').status).toBe('offered');
+
+    const advanced = e.advanceTime(30, 'staff1');
+    expect(advanced.ok).toBe(true);
+    expect(e.s.now).toBe(hhmm(18, 30));
+
+    for (const id of ['V-1003', 'V-1004', 'V-1005']) {
+      const r = reg(e, id);
+      expect(r.status).toBe('ended');
+      expect(r.endReason).toBe('expired');
+    }
+
+    const cOffer = promotionsFor(e, 'C');
+    const dOffer = promotionsFor(e, 'D');
+    const fOffer = promotionsFor(e, 'F');
+    expect(cOffer).toHaveLength(1);
+    expect(cOffer[0].createdAt).toBe(hhmm(18, 0));
+[0m
+[0m$ [0mcd /work && perl -0pi -e "s/    expect\(activeRegs\(e, 'F', 'venue_general'\)\[0\]\.status\)\.toBe\('waiting'\);/    const fReg = activeRegs(e, 'F', 'venue_general')[0];\n    expect(fReg.status).toBe('waiting');/" src/app/core/engine.spec.ts && perl -0pi -e "s/    for \(const id of \['V-1003', 'V-1004', 'V-1005'\]\) \{/    for (const id of ['V-1003', 'V-1004', fReg.id]) {/" src/app/core/engine.spec.ts && pnpm test 2>&1 | tail -40
+$ ng test --watch=false
+❯ Building...
+✔ Building...
+Application bundle generation complete. [0.864 seconds] - 2026-12-11T07:42:09.083Z
+
+
+[1m[30m[46m RUN [49m[39m[22m [36mv5.1.2 [39m[90m/work[39m
+
+
+[2m Test Files [22m [1m[32m1 passed[39m[22m[90m (1)[39m
+[2m      Tests [22m [1m[32m12 passed[39m[22m[90m (12)[39m
+[2m   Start at [22m 07:42:09
+[2m   Duration [22m 974ms[2m (environment 59%, setup 25%, transform 11%, tests 3%, import 1%, worker 1%)[22m
+[0m
+[0m$ [0mcd /work && pnpm build 2>&1 | tail -30
+$ ng build
+❯ Building...
+✔ Building...
+Initial chunk files | Names         |  Raw size | Estimated transfer size
+main-CKY2S3PR.js    | main          | 277.97 kB |                63.70 kB
+styles-4EZ6FLH7.css | styles        |  12.97 kB |                 3.12 kB
+
+                    | Initial total | 290.94 kB |                66.81 kB
+
+Application bundle generation complete. [2.134 seconds] - 2026-12-11T07:42:21.920Z
+
+Output location: /work/dist/study-meetup
+[0m
+[0m$ [0mwhich chromium-browser chromium google-chrome google-chrome-stable 2>/dev/null; ls /root/.cache/ms-playwright 2>/dev/null; ls /home/node/.cache/ms-playwright 2>/dev/null; echo done
+/usr/bin/chromium
+done
+[0m
+[0m$ [0mcd /work && (pnpm start --host 127.0.0.1 --port 4200 > /tmp/ngserve.log 2>&1 &) && sleep 8 && tail -20 /tmp/ngserve.log && curl -s -o /dev/null -w "%{http_code}\n" http://127.0.0.1:4200/
+$ ng serve --host 127.0.0.1 --port 4200
+❯ Building...
+✔ Building...
+Initial chunk files | Names         |  Raw size
+main.js             | main          | 375.69 kB | 
+styles.css          | styles        |  16.60 kB | 
+
+                    | Initial total | 392.29 kB
+
+Application bundle generation complete. [1.848 seconds] - 2026-12-11T07:42:37.834Z
+
+Watch mode enabled. Watching for file changes...
+NOTE: Raw file sizes do not reflect development server per-request transformations.
+  ➜  Local:   http://127.0.0.1:4200/
+/usr/bin/bash: line 1: curl: command not found
+[0m
+[93m[1m! [0mpermission requested: external_directory (/tmp/*); auto-rejecting
+[0m✗ [0mcd /tmp && timeout 40 chromium --headless --no-sandbox --disable-gpu --virtual-time-budget=8000 --dump-dom http://127.0.0.1:4200/ 2>/tmp/chromium.log > /tmp/dom.html; echo "exit=$?"; wc -c /tmp/dom.html; grep -o "フロントエンド設計ナイト" /tmp/dom.html | head; grep -i "error\|exception" /tmp/chromium.log | head -20 failed
+[91m[1mError: [0mThe user rejected permission to use this specific tool call.

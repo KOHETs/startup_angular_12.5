@@ -1,0 +1,102 @@
+<div class="app-shell">
+  <header class="topbar">
+    <a class="brand" href="#top" aria-label="Meetup Desk ホーム"><span class="brand-mark">M</span><span>meetup<span class="brand-light">desk</span></span></a>
+    <div class="top-meta"><span class="live-dot"></span><span>デモ時刻</span><strong>{{ engine.clock() }}</strong><span class="date-label">2026.06.18 THU</span></div>
+    <div class="top-actions">
+      <label class="person-select"><span>操作する人</span><select [value]="currentId" (change)="setCurrent($any($event.target).value)">
+        <optgroup label="参加者"><option *ngFor="let p of people | slice:0:8" [value]="p.id">{{ p.id }} · {{ p.name }}</option></optgroup>
+        <optgroup label="運営スタッフ"><option *ngFor="let p of people | slice:8" [value]="p.id">{{ p.id }} · {{ p.name }}</option></optgroup>
+      </select></label>
+      <button class="reset-button" (click)="engine.reset(); venueDraftInput=state.venueDraft; toast='初期データに戻しました。'" title="デモ状態をリセット">↺ <span>リセット</span></button>
+    </div>
+  </header>
+
+  <main id="top">
+    <section class="hero">
+      <div class="hero-copy"><div class="eyebrow"><span class="eyebrow-line"></span> COMMUNITY · 2026</div><h1>つくる人が集まる、<br><em>木曜のテックナイト。</em></h1>
+        <p>現地とオンラインでつながる技術勉強会。申込から当日受付まで、運営と参加者の体験をお試しいただけます。</p>
+        <div class="hero-tags"><span>Angular Meetup #18</span><span>18:30 — 21:00</span><span>東京 · 渋谷</span></div>
+      </div>
+      <div class="hero-side"><div class="hero-date"><span>THU</span><strong>18</strong><span>JUN · 2026</span></div><div class="event-status"><span class="status-dot" [class.closed]="!engine.open()"></span>{{ engine.open() ? '参加受付中' : state.now >= state.closeAt ? '募集締切' : '募集開始前' }}</div></div>
+    </section>
+
+    <section class="toolbar">
+      <div class="view-switch" role="tablist"><button [class.active]="view==='participant'" (click)="setView('participant')">参加者ビュー</button><button [class.active]="view==='operator'" (click)="setView('operator')">運営ビュー <span class="staff-pill">STAFF</span></button></div>
+      <div class="clock-tools"><span class="clock-label">時刻を進める</span><button (click)="advance(1)">＋1分</button><button (click)="advance(10)">＋10分</button><button (click)="advance(30)">＋30分</button><span class="clock-now">{{ engine.clock() }}</span></div>
+    </section>
+    <div class="notice-bar" *ngIf="toast"><span>✦</span>{{ toast }}<button aria-label="閉じる" (click)="toast=''">×</button></div>
+
+    <ng-container *ngIf="view==='participant'; else operatorView">
+      <div class="content-grid">
+        <section class="main-column">
+          <article class="panel registration-panel">
+            <div class="panel-heading"><div><div class="section-kicker">YOUR SPACE</div><h2>参加申込</h2></div><span class="step-count">01 <i>/ 03</i></span></div>
+            <div class="profile-strip"><div class="avatar">{{ currentId }}</div><div><strong>{{ person.name }} さん</strong><small>{{ currentId }} · {{ person.kind === 'participant' ? '参加者' : person.kind === 'speaker' ? '登壇者' : '運営スタッフ' }}</small></div><span class="profile-status" *ngIf="mySignup">{{ statusLabel(mySignup.status) }}</span></div>
+            <ng-container *ngIf="mySignup as signup; else noSignup">
+              <div class="signup-ticket"><div class="ticket-top"><span>申込番号</span><strong>{{ signup.id }}</strong><span class="ticket-status" [class.waiting]="signup.status==='waiting'||signup.status==='offered'">{{ statusLabel(signup.status) }}</span></div><div class="ticket-info"><span>参加方法</span><strong>{{ signup.mode==='onsite' ? '現地参加' : 'オンライン' }} · {{ signup.route==='reserved' ? '招待枠' : signup.route==='day' ? '当日受付枠' : '一般枠' }}</strong></div>
+                <div class="offer-alert" *ngIf="signup.status==='offered'"><strong>席をご用意しました</strong><span>回答期限 {{ engine.clock(signup.offerUntil) }} まで</span><button class="button-primary small" (click)="acceptCurrentOffer(signup.offerToken)">案内を承諾</button><button class="text-button" (click)="declineCurrentOffer(signup.offerToken)">辞退する</button></div>
+              </div>
+              <div class="action-row" *ngIf="signup.status==='confirmed' && signup.route!=='day'"><span>参加方法の変更</span><button class="button-outline" [disabled]="signup.mode==='onsite'" (click)="switchMy('onsite')">現地へ</button><button class="button-outline" [disabled]="signup.mode==='online'" (click)="switchMy('online')">オンラインへ</button><button class="text-button danger-text" [disabled]="signup.checkedIn" (click)="cancel()">キャンセル</button></div>
+              <div class="helper" *ngIf="signup.checkedIn">受付済みのため、本人からキャンセルできません。</div>
+            </ng-container>
+            <ng-template #noSignup>
+              <div class="capacity-cards"><button class="capacity-card" [disabled]="!engine.open()||state.mode==='online-only'" (click)="signup('onsite')"><span class="capacity-icon">⌂</span><span class="capacity-title">現地参加</span><strong>{{ engine.remaining('onsite') }}<small> 席</small></strong><span>一般 {{ state.allocation==='lottery'&&!state.lotteryPublished ? '抽選' : '先着' }} · {{ engine.mainCapacity('onsite') }}名</span><b>申し込む <i>↗</i></b></button>
+                <button class="capacity-card online" [disabled]="!engine.open()" (click)="signup('online')"><span class="capacity-icon">◉</span><span class="capacity-title">オンライン</span><strong>{{ engine.remaining('online') }}<small> 席</small></strong><span>先着 · {{ engine.mainCapacity('online') }}名</span><b>申し込む <i>↗</i></b></button></div>
+              <div class="helper">申込や招待、待ち登録を含め、イベント本体の申込は一人1件です。</div>
+            </ng-template>
+            <div class="invite-response" *ngIf="inviteForCurrent as invite"><div><strong>登壇者・スタッフ招待</strong><small>{{ engine.clock(invite.until) }}までに回答してください</small></div><button class="button-primary small" (click)="answerInvite(true)">承諾</button><button class="button-outline" (click)="answerInvite(false)">辞退</button></div>
+          </article>
+
+          <article class="panel workshop-panel">
+            <div class="panel-heading"><div><div class="section-kicker">HANDS-ON · 19:00 — 20:00</div><h2>同時開催ハンズオン</h2></div><span class="subtle">現地確定者限定</span></div>
+            <div class="workshop-grid"><div class="workshop-card" *ngFor="let key of workshopKeys"><div class="workshop-label">TRACK {{ key }}</div><h3>{{ key==='X' ? 'Angularで作る業務UI' : '生成AIと開発フロー' }}</h3><p>{{ key==='X' ? '実践で学ぶコンポーネント設計' : '小さく始めるAI活用のコツ' }}</p><div class="workshop-foot"><span>{{ workshopOccupancy(key) }} / {{ state.capacity[key] }} 確定</span>
+                <ng-container *ngIf="mySignup?.mode==='onsite' && mySignup?.status==='confirmed'"><button *ngIf="!activeMyWorkshop(key)" class="mini-button" (click)="applyWorkshop(key)">＋ 申込</button><button *ngIf="workshopIsOffered(key)" class="mini-button" (click)="acceptWorkshop(key)">案内を承諾</button><button *ngIf="activeMyWorkshop(key)" class="mini-button light" (click)="cancelWorkshop(key)">{{ isWorkshopWaiting(key)?'待ちを解除':'取消' }}</button></ng-container>
+                <span *ngIf="myWorkshopStatus(key)" class="workshop-state">{{ workshopStatusLabel(key) }}</span>
+              </div></div></div>
+          </article>
+          <article class="panel venue-panel" *ngIf="state.venuePublished"><div class="section-kicker">EVENT UPDATE</div><h2>会場変更のお知らせ</h2><p>{{ state.venuePublished }}</p></article>
+        </section>
+
+        <aside class="side-column">
+          <article class="panel schedule-panel"><div class="panel-heading compact"><div><div class="section-kicker">SCHEDULE</div><h2>開催情報</h2></div><span class="calendar-icon">▦</span></div><div class="schedule-row"><span class="schedule-icon">◷</span><div><small>開催日時</small><strong>2026年6月18日（木）</strong><span>18:30 — 21:00</span></div></div><div class="schedule-row"><span class="schedule-icon">⌖</span><div><small>会場</small><strong>{{ state.venuePublished || '渋谷テックラウンジ 3F' }}</strong><span>オンライン配信あり</span></div></div><div class="schedule-foot"><span>募集締切</span><strong>{{ engine.clock(state.closeAt) }}</strong></div></article>
+          <article class="panel notice-panel"><div class="panel-heading compact"><div><div class="section-kicker">INBOX</div><h2>お知らせ <span class="unread-count">{{ unreadCount }}</span></h2></div><span class="inbox-icon">⌑</span></div><div class="empty-state" *ngIf="!myNotices.length"><span>✉</span><p>申込状況に更新があると<br>ここにお知らせが届きます。</p></div><div class="notice-item" *ngFor="let notice of myNotices"><span class="notice-dot" [class.read]="notice.read"></span><div><strong>{{ notice.title }}</strong><p>{{ notice.body }}</p><small>{{ engine.clock(notice.at) }} · {{ notice.answered ? '回答済み' : notice.read ? '既読' : '未読' }}</small><button *ngIf="notice.actionToken" class="notice-action" (click)="retryNoticeOffer(notice.actionToken)">{{ notice.answered ? 'この古い案内で承諾を試す' : '通知から承諾' }}</button></div><button *ngIf="!notice.read" class="read-button" (click)="answerNotice(notice.id)">既読</button></div></article>
+          <article class="help-card"><span class="help-mark">i</span><div><strong>デモのヒント</strong><p>最初に参加者 A の申込をキャンセル。Cへの案内と期限切れを確認できます。</p></div></article>
+        </aside>
+      </div>
+    </ng-container>
+
+    <ng-template #operatorView>
+      <div class="operator-heading"><div><div class="section-kicker">OPERATIONS CONSOLE</div><h2>イベント運営</h2><p>申込状況の確認、参加者対応、当日の受付を管理します。</p></div><div class="operator-identity"><span class="staff-avatar">{{ currentId }}</span><div><small>運営スタッフ</small><strong>{{ person.name }}</strong></div></div></div>
+      <nav class="operator-tabs"><button [class.active]="operatorTab==='overview'" (click)="operatorTab='overview'">募集・設定</button><button [class.active]="operatorTab==='checkin'" (click)="operatorTab='checkin'">当日受付 <span>{{ checkinPendingCount }}</span></button><button [class.active]="operatorTab==='history'" (click)="operatorTab='history'">操作履歴</button></nav>
+      <ng-container *ngIf="operatorTab==='overview'; else nonOverview">
+        <div class="ops-grid">
+          <section class="panel ops-main"><div class="panel-heading"><div><div class="section-kicker">LIVE CAPACITY</div><h2>募集状況</h2></div><span class="live-badge"><i></i> LIVE</span></div>
+            <div class="capacity-summary"><div class="capacity-large"><div><span>現地一般</span><strong>{{ generalOnsite }}<small> / {{ state.capacity.onsite }}</small></strong></div><div class="progress"><span [style.width.%]="onsitePercent"></span></div><small>待ち {{ onsiteWaiting }}名 · 回答待ち {{ onsiteOffered }}名 <b *ngIf="engine.overCapacity('onsite')">超過 {{ engine.overCapacity('onsite') }}</b></small></div>
+              <div class="mini-stat"><span>オンライン</span><strong>{{ onlineOccupied }}<small> / {{ state.capacity.online }}</small></strong><small>待ち {{ onlineWaiting }}名</small></div></div>
+            <div class="ops-subsection"><div class="subsection-title"><strong>現地一般の募集方式</strong><span>開始前のみ設定可能</span></div><div class="segmented"><button [class.selected]="state.allocation==='first-come'" (click)="setAllocation('first-come')">先着</button><button [class.selected]="state.allocation==='lottery'" (click)="setAllocation('lottery')">抽選</button></div><div class="lottery-tools"><button class="text-button" (click)="loadLotteryDemo()">↺ 抽選デモ応募者を読み込む</button></div><div class="lottery-tools" *ngIf="state.allocation==='lottery'"><label>シード <input [value]="state.lotterySeed" (input)="state.lotterySeed=$any($event.target).value; state.eventVersion++; engine.persist()"></label><button class="button-outline" (click)="showLotteryPreview()">抽選プレビュー</button><button class="button-primary small" [disabled]="!lotteryPreview||state.lotteryPublished" (click)="publishLottery()">結果を公開</button></div><div class="preview-box" *ngIf="lotteryPreview"><div><strong>当選候補</strong><span>{{ lotteryPreview.winners.join('、') || 'なし' }}</span></div><div><strong>待ち順</strong><span>{{ lotteryPreview.waiters.join(' → ') || 'なし' }}</span></div><small>シード・応募者・定員の一致を確認して公開します。</small></div></div>
+            <div class="ops-subsection"><div class="subsection-title"><strong>定員と確保枠</strong><span>減員時は確定・取り置きを維持</span></div><div class="capacity-edit-grid"><label *ngFor="let item of [{key:'onsite',label:'現地一般'},{key:'reserved',label:'登壇者・スタッフ'},{key:'online',label:'オンライン'},{key:'X',label:'ハンズオン X'},{key:'Y',label:'ハンズオン Y'}]"><span>{{ item.label }}</span><input type="number" min="0" [value]="$any(state.capacity)[item.key]" (change)="adjustCapacity($any(item.key),$event)"></label></div><div class="subsection-actions"><select [(ngModel)]="invitePerson"><option value="S1">森 運営（S1）へ招待</option><option value="S2">森 運営（S2）へ招待</option></select><button class="button-outline" (click)="invite()">招待を発行</button><button class="text-button" (click)="transferReserved()">未使用確保枠を一般へ移管 ↗</button></div></div>
+            <div class="ops-subsection time-settings"><div class="subsection-title"><strong>スケジュール設定</strong><span>デモ時刻 {{ engine.clock() }}</span></div><label *ngFor="let item of [{key:'openAt',label:'募集開始'},{key:'closeAt',label:'募集締切'},{key:'checkinAt',label:'受付開始'},{key:'dayReleaseAt',label:'当日枠の開放'}]"><span>{{ item.label }}</span><input type="time" [value]="timeValue($any(item.key))" (change)="changeTime($any(item.key),$event)"></label></div>
+          </section>
+          <section class="panel ops-side"><div class="panel-heading"><div><div class="section-kicker">WAITLIST</div><h2>待ち・回答待ち</h2></div><span class="count-pill">{{ pendingCount }}</span></div><div class="queue-list"><div class="queue-row" *ngFor="let signup of queuedSignups"><span class="queue-number">{{ signup.status==='offered' ? '↗' : (signup.waitOrder||'—') }}</span><div><strong>{{ signup.personId }} · {{ staffName(signup.personId) }}</strong><small>{{ signup.mode==='onsite'?'現地':'オンライン' }} · {{ statusLabel(signup.status) }}</small></div><small *ngIf="signup.offerUntil">{{ engine.clock(signup.offerUntil) }}まで</small></div><div class="empty-inline" *ngIf="pendingCount===0">待ち・回答待ちはありません</div></div>
+            <div class="impact-box"><div class="section-kicker">EVENT CHANGE</div><strong>現地開催をオンラインのみに変更</strong><p>受付開始前に切替できます。確定者、待ち・案内、招待、ハンズオンへの影響を確認します。</p><button class="button-outline" [disabled]="state.now>=state.checkinAt||state.mode==='online-only'" (click)="makeOnsitePreview()">影響をプレビュー</button><div class="preview-box" *ngIf="onsitePreview"><strong>対象 {{ onsitePreview.personIds.length }}名</strong><span>{{ onsitePreview.personIds.join('、') || '対象なし' }}</span><textarea [(ngModel)]="venueReason" rows="2"></textarea><button class="button-primary small" (click)="endOnsite()">この内容で現地開催を終了</button></div></div>
+            <div class="impact-box venue-editor"><div class="section-kicker">VENUE UPDATE</div><strong>会場変更のお知らせ</strong><textarea [(ngModel)]="venueDraftInput" (ngModelChange)="syncVenueDraft()" rows="2" placeholder="参加者に見せる会場変更のお知らせ"></textarea><button class="button-outline" (click)="makeVenuePreview()">通知対象をプレビュー</button><div class="preview-box" *ngIf="venuePreview"><strong>参加者に表示する内容</strong><span>{{ venueDraftInput }}</span><small>通知対象 {{ venuePreview.personIds.length }}名 · {{ venuePreview.personIds.join('、') }}</small><button class="button-primary small" (click)="publishVenue()">お知らせを公開</button></div></div>
+            <div class="impact-box"><div class="section-kicker">WORKSHOP</div><strong>ハンズオンを中止</strong><div class="inline-actions"><button class="button-outline" (click)="cancelWorkshopByStaff('X')">Xを中止</button><button class="button-outline" (click)="cancelWorkshopByStaff('Y')">Yを中止</button></div></div>
+          </section>
+        </div>
+      </ng-container>
+      <ng-template #nonOverview>
+        <section class="panel roster-panel" *ngIf="operatorTab==='checkin'; else historyView"><div class="panel-heading"><div><div class="section-kicker">CHECK-IN DESK</div><h2>当日受付名簿</h2><p>{{ engine.checkinOpen() ? '受付中 · 申込番号または名前で検索できます' : '受付開始は '+engine.clock(state.checkinAt)+' です' }}</p></div><button class="button-outline" (click)="downloadCsv()">↓ CSVを出力</button></div>
+          <div class="checkin-tools"><div class="search-box"><span>⌕</span><input placeholder="申込番号・名前で検索" [(ngModel)]="checkinQuery"><button *ngIf="checkinQuery" (click)="checkinQuery=''">×</button></div><span>名簿 {{ onsiteRoster.length }}名</span></div>
+          <div class="roster-table"><div class="roster-head"><span>申込番号</span><span>参加者</span><span>参加枠</span><span>受付状態</span><span></span></div><div class="roster-row" *ngFor="let signup of checkinRows"><span class="mono">{{ signup.id }}</span><strong>{{ signup.personId }} · {{ staffName(signup.personId) }}</strong><span>{{ signup.route==='reserved'?'登壇者・スタッフ':'現地一般' }}</span><span><i class="check-status" [class.checked]="signup.checkedIn"></i>{{ signup.checkedIn?'受付済み':'未受付' }}</span><button class="check-button" [disabled]="signup.checkedIn||!engine.checkinOpen()" (click)="checkIn(signup.id)">{{ signup.checkedIn?'✓ 済':'受付する' }}</button></div><div class="empty-inline" *ngIf="!checkinRows.length">条件に一致する現地確定者はいません</div></div>
+          <div class="batch-panel"><div><div class="section-kicker">BATCH CHECK-IN</div><strong>申込番号をまとめて受付</strong><p>改行・空白・カンマ区切りで入力。実行時に最新の状態で再判定します。</p></div><textarea [(ngModel)]="batchIds" placeholder="例：M-0001&#10;M-0002" rows="3"></textarea><button class="button-outline" (click)="batchResult=[]">プレビューを更新</button><div class="batch-results" *ngIf="batchIds"><div class="batch-row" *ngFor="let row of batchDisplayRows"><span class="mono">{{ row.value }}</span><strong [class.good]="row.status==='受付可能'||row.status==='受付完了'">{{ row.result }}</strong></div></div><button class="button-primary" [disabled]="!engine.checkinOpen()||!batchIds" (click)="runBatch()">受付可能な行を実行</button><div class="toast-inline" *ngIf="batchResult.length">実行結果を表示中。再実行時も二重受付にはなりません。</div></div>
+          <div class="day-release"><div class="day-copy"><div class="section-kicker">DAY-OF RELEASE · {{ engine.clock(state.dayReleaseAt) }} 以降</div><strong>未受付の一般参加者を欠席扱いにする</strong><p>欠席枠を当日受付用に切り替えます。確認を開いた後の別スタッフ受付は、古い状態として拒否されます。</p></div><div class="absence-list"><div class="absence-row" *ngFor="let signup of noShowCandidates"><span>{{ signup.id }} · {{ staffName(signup.personId) }}</span><button class="button-outline" (click)="captureAbsence(signup)">欠席扱いを確認</button></div><div class="empty-inline" *ngIf="!hasNoShowCandidates">欠席扱いにできる一般参加者はいません</div></div>
+            <div class="stale-dialog" *ngIf="absentSignupId"><div><strong>{{ absentSignupId }} を欠席扱いにしますか？</strong><small>確認時の状態 version {{ absentVersion }} · スタッフ S1</small></div><input [(ngModel)]="absentReason" aria-label="欠席理由"><div class="inline-actions"><button class="button-primary small" (click)="commitAbsence()">欠席扱いを確定</button><button class="button-outline" (click)="staleCheckin()">別スタッフ S2 が先に受付</button><button class="text-button" (click)="absentSignupId=''">閉じる</button></div></div>
+            <div class="walkin-row"><label>当日受付枠に入れる未申込者<select [(ngModel)]="selectedWalkIn"><option *ngFor="let p of people | slice:0:8" [value]="p.id">{{ p.id }} · {{ p.name }}</option></select></label><button class="button-primary small" [disabled]="state.now<state.dayReleaseAt" (click)="walkIn()">申込を確定して受付</button></div>
+          </div>
+        </section>
+        <ng-template #historyView><section class="panel history-panel"><div class="panel-heading"><div><div class="section-kicker">AUDIT TRAIL</div><h2>操作履歴</h2><p>操作した人・発生時刻・変更された枠や案内を時系列で確認できます。</p></div><span class="count-pill">{{ state.log.length }}</span></div><div class="history-list"><div class="history-row" *ngFor="let item of state.log"><span class="history-time">{{ engine.clock(item.at) }}</span><span class="history-dot"></span><div><strong>{{ item.message }}</strong><p>{{ item.detail }}</p></div><span class="history-actor">{{ item.actor==='system'?'SYSTEM':item.actor }}</span></div><div class="empty-state" *ngIf="!state.log.length"><span>◷</span><p>操作履歴はまだありません。</p></div></div></section></ng-template>
+      </ng-template>
+    </ng-template>
+    <footer><span>MEETUP DESK <i>·</i> DEMO MODE</span><span>架空データを使用しています。操作はこのブラウザに保存されます。</span></footer>
+  </main>
+</div>

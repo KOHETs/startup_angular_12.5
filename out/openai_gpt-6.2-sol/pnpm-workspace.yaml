@@ -1,0 +1,16 @@
+packages:
+  - '.'
+
+allowBuilds:
+  '@parcel/watcher': false
+  esbuild: false
+  lmdb: false
+  msgpackr-extract: false
+
+# The required Angular releases were published less than 72 hours before setup.
+minimumReleaseAgeExclude:
+  - '@angular/*@22.3.3'
+  - '@angular/*@22.3.1'
+  - '@angular-devkit/*@22.3.1'
+  - '@angular-devkit/*@0.2203.1'
+  - '@schematics/angular@22.3.1'

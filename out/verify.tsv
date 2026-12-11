@@ -1,0 +1,17 @@
+name	project	install	build	test	tests	readme
+anthropic_claude-haiku-5.5	anthropic_claude-haiku-5.5/kaigi-checkin	OK	OK	OK	Tests 21 passed (21)	# 技術勉強会 受付管理デモ（A
+anthropic_claude-opus-5.5	anthropic_claude-opus-5.5	OK	OK	OK	Tests 28 passed (28)	# 技術勉強会 募集・受付デモ�
+anthropic_claude-fable-5.2	anthropic_claude-fable-5.2	OK	OK	OK	Tests 57 passed (57)	# 勉強会 募集・受付デスク(Ang
+anthropic_claude-sonnet-5.5	anthropic_claude-sonnet-5.5	OK	OK	OK	Tests 60 passed (60)	# 技術勉強会 申込〜当日受付�
+meta_muse-ember-1.1_free	meta_muse-ember-1.1_free/app	OK	OK	OK	Tests 24 passed (24)	# 技術勉強会 運営デモ（Angular
+google_gemini-3.8-flash	google_gemini-3.8-flash	OK	OK	OK	Tests 10 passed (10)	# TechMeetup Pro - 技術勉強会 募�
+deepseek_deepseek-v4.1-flash-1017	deepseek_deepseek-v4.1-flash-1017	OK	OK	OK	Tests 12 passed (12)	# StudyMeetup
+openai_gpt-6.2-astra	openai_gpt-6.2-astra	FAIL			-	# Meetbase — 技術勉強会の運営�
+minimax_minimax-m3.1-flash	minimax_minimax-m3.1-flash	OK	OK	OK	Tests 22 passed (22)	# Angular 技術勉強会 募集・受�
+openai_gpt-6-luna	openai_gpt-6-luna	OK	OK	OK	Tests 8 passed (8)	# Tech Meetup Desk
+upstage_solar-mini-4-5	-	NO_PROJECT	-	-	-	-
+xiaomi_mimo-v2.6-flash	xiaomi_mimo-v2.6-flash/tech-meetup	OK	OK	OK	Tests 2 passed (2)	# TechMeetup
+nvidia_nemotron-3-ultra-550b-a55b_free	nvidia_nemotron-3-ultra-550b-a55b_free/event-management	OK	OK	FAIL	Tests 1 failed | 1 passed (2)	# 技術勉強会 申込管理システ�
+openai_gpt-6.2-sol	openai_gpt-6.2-sol	OK	OK	OK	-	# Meetup Desk
+tencent_hy4-flash	tencent_hy4-flash	OK	OK	OK	Tests 21 passed (21)	# 技術勉強会 募集〜当日受付 
+z-ai_glm-5.3-flash	z-ai_glm-5.3-flash	OK	OK	OK	Tests 13 passed (13)	# tech-event-hub — 技術勉強会 運
